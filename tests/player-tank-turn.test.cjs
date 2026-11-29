@@ -92,8 +92,8 @@ test('all tracked tanks steer on arcs for perpendicular and diagonal inputs at e
 test('trucks and armored cars steer smoothly on arcs and pivot before reversing at 30/60/120fps',()=>{
  const h=start();
  assert.equal(h.run(`(()=>{
-  const rate=202.5*Math.PI/180;
   for(const [kind,type] of [['truck',TRUCK_TYPE],['tank',ARMORED_TYPE]]){
+   const rate=(kind==='truck'?405:202.5)*Math.PI/180;
    for(const dt of [1/30,1/60,1/120])for(const desired of [-Math.PI/2,-Math.PI/4,Math.PI/4,Math.PI/2,Math.PI]){
     for(const key of Object.keys(keys))keys[key]=false;
     p.x=480;p.y=5000;p.body=0;p.ang=.7;p.tank={kind,t:type,f:100,v:120};
