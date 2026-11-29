@@ -626,7 +626,7 @@ function drawDecisiveDesertRadios(cx,cy){
  for(let i=DECISIVE_DESERT_START;i<ZONES.length;i++){
   const zone=ZONES[i];
   if(zone.y0<cy-100||zone.y1>cy+H+100)continue;
-  for(const q of zone.decisiveRadios)if(!q.got&&drawPointInView(q.x,q.y,cx,cy,100))drawRadioPickup(q.x,q.y,q.white,!q.white);
+  for(const q of zone.decisiveRadios)if(!q.got&&drawPointInView(q.x,q.y,cx,cy,100))drawRadioPickup(q.x,q.y,q.white);
  }
 }
 function enterDecisiveFacility(){
