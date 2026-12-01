@@ -442,7 +442,7 @@ function drawJungleCoversAboveGrass(list,cx,cy){
 // Brief cosmetic flocks share the game update clock; no images or timers are needed.
 let jungleStartledBirds=[];
 function startleJungleBirds(tree,hitX,hitY){
- if(stageMode!=='escapeTest'||!tree||!['fern_tree','broadleaf_tree'].includes(tree.jungleAsset)||jungleStartledBirds.length>15||jungleStartledBirds.some(b=>b.tree===(tree._fragmentGroup||tree)))return;
+ if(!(stageMode==='escapeTest'||areaDebugEnabled&&selectedAreaDebug==='密林')||!tree||!['fern_tree','broadleaf_tree'].includes(tree.jungleAsset)||jungleStartledBirds.length>15||jungleStartledBirds.some(b=>b.tree===(tree._fragmentGroup||tree)))return;
  const source=tree.fr?{x:tree.ox0,y:tree.oy0,w:tree.ow0,h:tree.oh0}:tree;
  const x=Number.isFinite(hitX)?Math.max(source.x+12,Math.min(source.x+source.w-12,hitX)):source.x+source.w/2;
  const y=Number.isFinite(hitY)?Math.max(source.y+12,Math.min(source.y+source.h-12,hitY)):source.y+source.h/2;
