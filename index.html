@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.01.2142</title>
+<title>こっそり戦車大作戦 2026.12.01.2207</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1032,7 +1032,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.01.2142',FILE_CREATED_AT='2026/12/01 21:42',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.01.2207',FILE_CREATED_AT='2026/12/01 22:07',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -1135,13 +1135,13 @@ const canvasUp=()=>{mdown=false;};cv.addEventListener('pointerup',canvasUp);cv.a
 // プレイヤーが使用できる戦車の燃料容量は従来値の1.3倍。
 const PLAYER_TANK_FUEL_SCALE=1.3;
 const TYPES=[
- {id:'t34',cannonSe:'cannon7',n:'T-34(ソ連)',hp:8,armor:0.9,turnRate:382.5,pivotRate:427.5,ramSpeed:0.95,vrng:288,cmax:11,vmax:72,fmax:81*PLAYER_TANK_FUEL_SCALE,sp:99,cdmg:2.7,ccd:2.42,cspd:558,crng:504,vcd:.165,col:'#556a34'},
- {id:'tiger',cannonSe:'cannon2',n:'Tiger I(独)',hp:16,armor:1.8,turnRate:225,pivotRate:202.5,ramSpeed:1.3,vrng:318,cmax:9,vmax:54,fmax:72*PLAYER_TANK_FUEL_SCALE,sp:72,cdmg:5.4,ccd:3.08,cspd:648,crng:684,vcd:.22,col:'#8f8666'},
- {id:'type10',cannonSe:'cannon',n:'10式(日)',hp:12,armor:1.25,turnRate:405,pivotRate:450,ramSpeed:0.85,vrng:324,cmax:14,vmax:90,fmax:117*PLAYER_TANK_FUEL_SCALE,sp:126,cdmg:3.6,ccd:1.65,cspd:630,crng:630,vcd:.121,col:'#4e6350'},
- {id:'m1',cannonSe:'cannon4',n:'M1 エイブラムス(米)',hp:15,armor:1.65,turnRate:337.5,pivotRate:315,ramSpeed:1.2,vrng:330,cmax:13,vmax:108,fmax:126*PLAYER_TANK_FUEL_SCALE,sp:113,cdmg:4.5,ccd:1.87,cspd:720,crng:738,vcd:.11,col:'#a78957'},
- {id:'sherman',cannonSe:'cannon5',n:'M4 シャーマン(米)',hp:10,armor:1.05,turnRate:360,pivotRate:382.5,ramSpeed:1,vrng:306,cmax:14,vmax:90,fmax:100*PLAYER_TANK_FUEL_SCALE,sp:104,cdmg:3.15,ccd:2.2,cspd:576,crng:540,vcd:.154,col:'#68744a'},
- {id:'churchill',cannonSe:'cannon6',n:'チャーチル(英)',hp:18,armor:1.95,turnRate:180,pivotRate:157.5,ramSpeed:1.6,vrng:294,cmax:14,vmax:80,fmax:85*PLAYER_TANK_FUEL_SCALE,sp:55,cdmg:3.6,ccd:2.65,cspd:576,crng:558,vcd:.19,col:'#59634b'},
- {id:'kingtiger',cannonSe:'cannon3',n:'キングタイガー(独)',hp:20,armor:2.1,turnRate:202.5,pivotRate:180,ramSpeed:1.5,vrng:312,cmax:8,vmax:54,fmax:65*PLAYER_TANK_FUEL_SCALE,sp:62,cdmg:6.3,ccd:3.52,cspd:684,crng:720,vcd:.22,col:'#a18b58'}];
+ {id:'t34',cannonSe:'cannon7',n:'T-34(ソ連)',hp:8,armor:0.9,turnRate:382,pivotRate:436,ramSpeed:1.13,vrng:288,cmax:11,vmax:72,fmax:81*PLAYER_TANK_FUEL_SCALE,sp:105,cdmg:2.7,ccd:2.82,cspd:558,crng:504,vcd:.165,col:'#556a34'},
+ {id:'tiger',cannonSe:'cannon2',n:'Tiger I(独)',hp:16,armor:1.8,turnRate:256,pivotRate:298,ramSpeed:1.41,vrng:318,cmax:12,vmax:54,fmax:72*PLAYER_TANK_FUEL_SCALE,sp:90,cdmg:5.4,ccd:2.12,cspd:648,crng:684,vcd:.22,col:'#8f8666'},
+ {id:'type10',cannonSe:'cannon',n:'10式(日)',hp:12,armor:1.25,turnRate:400,pivotRate:450,ramSpeed:0.85,vrng:324,cmax:8,vmax:90,fmax:117*PLAYER_TANK_FUEL_SCALE,sp:120,cdmg:3.6,ccd:3.52,cspd:630,crng:630,vcd:.121,col:'#4e6350'},
+ {id:'m1',cannonSe:'cannon4',n:'M1 エイブラムス(米)',hp:15,armor:1.65,turnRate:346,pivotRate:367,ramSpeed:0.98,vrng:330,cmax:9,vmax:108,fmax:126*PLAYER_TANK_FUEL_SCALE,sp:113,cdmg:4.5,ccd:3.19,cspd:720,crng:738,vcd:.11,col:'#a78957'},
+ {id:'sherman',cannonSe:'cannon5',n:'M4 シャーマン(米)',hp:10,armor:1.05,turnRate:364,pivotRate:408,ramSpeed:1.08,vrng:306,cmax:10,vmax:90,fmax:100*PLAYER_TANK_FUEL_SCALE,sp:108,cdmg:3.15,ccd:2.96,cspd:576,crng:540,vcd:.154,col:'#68744a'},
+ {id:'churchill',cannonSe:'cannon6',n:'チャーチル(英)',hp:18,armor:1.95,turnRate:220,pivotRate:270,ramSpeed:1.6,vrng:294,cmax:14,vmax:80,fmax:85*PLAYER_TANK_FUEL_SCALE,sp:80,cdmg:3.6,ccd:1.65,cspd:576,crng:558,vcd:.19,col:'#59634b'},
+ {id:'kingtiger',cannonSe:'cannon3',n:'キングタイガー(独)',hp:20,armor:2.1,turnRate:238,pivotRate:284,ramSpeed:1.53,vrng:312,cmax:13,vmax:54,fmax:65*PLAYER_TANK_FUEL_SCALE,sp:84,cdmg:6.3,ccd:1.84,cspd:684,crng:720,vcd:.22,col:'#a18b58'}];
 const ARMORED_TYPE={id:'armored',n:'装甲車',hp:7.5,armor:1.1,cmax:0,vmax:120,fmax:95,sp:130.5,cdmg:0,ccd:1,cspd:0,crng:0,vcd:.12,col:'#73806a'};
 const TRUCK_TYPE={id:'truck',turnRate:810,pivotRate:810,n:'トラック',hp:5,fmax:100,sp:217.5,cdmg:0,ccd:1,cspd:0,crng:0,vcd:1,col:'#65705a'};
 const FIGHTER_TYPE={id:'fighter',n:'戦闘機',hp:8,fmax:100,sp:260,cdmg:0,ccd:2.2,cspd:0,crng:0,vcd:1,col:'#64788f'};

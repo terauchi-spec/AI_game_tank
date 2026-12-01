@@ -4,9 +4,9 @@ const section=(s,a,b)=>s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)));
 function harness(){const c={Math,WW:960,WH:15000,p:{x:480,y:14000},cars:[]};vm.createContext(c);vm.runInContext(section(html,'const PLAYER_TANK_FUEL_SCALE=','const ARMORED_TYPE='),c);c.types=vm.runInContext('TYPES',c);vm.runInContext(section(html,'function spawnAreaDebugPlayerTanks(','function setupAreaDebugStage('),c);return c;}
 test('seven unique tanks keep core weapons and mobility while giving each model distinct roles',()=>{
  const c=harness(),t=c.types;assert.deepEqual(Array.from(t,v=>v.id),['t34','tiger','type10','m1','sherman','churchill','kingtiger']);
- assert.deepEqual(Array.from(t.slice(0,4),v=>[v.hp,v.armor,v.sp,v.cdmg,v.ccd]),[[8,.9,99,2.7,2.42],[16,1.8,72,5.4,3.08],[12,1.25,126,3.6,1.65],[15,1.65,113,4.5,1.87]]);
+ assert.deepEqual(Array.from(t.slice(0,4),v=>[v.hp,v.armor,v.sp,v.cdmg,v.ccd]),[[8,.9,105,2.7,2.82],[16,1.8,90,5.4,2.12],[12,1.25,120,3.6,3.52],[15,1.65,113,4.5,3.19]]);
  for(const v of t)for(const k of ['hp','armor','cmax','vmax','fmax','sp','cdmg','ccd','cspd','crng','vcd'])assert.ok(Number.isFinite(v[k])&&v[k]>0,v.id+' '+k);
- const [s,ch,k]=t.slice(4);assert.ok(s.sp>ch.sp&&s.ccd<ch.ccd);assert.ok(ch.armor>t[1].armor&&ch.sp<t[1].sp);assert.ok(k.cdmg>t[1].cdmg&&k.armor>t[1].armor&&k.ccd>t[1].ccd);
+ const [s,ch,k]=t.slice(4);assert.ok(s.sp>ch.sp&&s.ccd>ch.ccd);assert.ok(ch.armor>t[1].armor&&ch.sp<t[1].sp);assert.ok(k.cdmg>t[1].cdmg&&k.armor>t[1].armor&&k.ccd<t[1].ccd);
 });
 test('normal random vehicle selection can produce every new tank without increasing vehicle count',()=>{
  const c=harness();Object.assign(c,{TRUCK_TYPE:{},ARMORED_TYPE:{},freeSpot:(x,y)=>({x,y})});vm.runInContext(section(html,'function spawnRandomVehicles(','function ensurePlayerVehicleSpawns('),c);

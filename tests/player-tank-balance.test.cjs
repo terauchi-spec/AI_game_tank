@@ -2,13 +2,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),path=requ
 const {createGameEngine}=require('./helpers/game-engine.cjs');
 const root=path.join(__dirname,'..');
 const expected=[
- ['t34',.9,382.5,427.5,.95,288,1,1],
- ['tiger',1.8,225,202.5,1.3,318,2,2],
- ['type10',1.25,405,450,.85,324,2,2],
- ['m1',1.65,337.5,315,1.2,330,2,2],
- ['sherman',1.05,360,382.5,1,306,1,1],
- ['churchill',1.95,180,157.5,1.6,294,2,2],
- ['kingtiger',2.1,202.5,180,1.5,312,2,2]
+ ['t34',.9,382,436,1.13,288,1,1],
+ ['tiger',1.8,256,298,1.41,318,2,2],
+ ['type10',1.25,400,450,0.85,324,2,2],
+ ['m1',1.65,346,367,0.98,330,2,2],
+ ['sherman',1.05,364,408,1.08,306,1,1],
+ ['churchill',1.95,220,270,1.6,294,2,2],
+ ['kingtiger',2.1,238,284,1.53,312,2,2]
 ];
 function start(){
  const h=createGameEngine(root,{touch:true,seed:17});
@@ -110,4 +110,13 @@ test('bazooka infantry damage is half a heart across stages and stops at 100px',
   }
   return true;
  })()`),true);
+});
+
+test('mobility uses requested bounds and slower tanks gain reload, ammunition and crushing advantages',()=>{
+ const h=start();
+ assert.equal(h.run(`(()=>{const sorted=[...TYPES].sort((a,b)=>a.sp-b.sp);for(const [key,min,max] of [['sp',80,120],['turnRate',220,400],['pivotRate',270,450]])if(Math.min(...TYPES.map(t=>t[key]))!==min||Math.max(...TYPES.map(t=>t[key]))!==max)return false;for(let i=1;i<sorted.length;i++){const slow=sorted[i-1],fast=sorted[i];if(!(slow.ccd<fast.ccd&&slow.cmax>fast.cmax&&slow.ramSpeed>fast.ramSpeed))return false;}return true;})()`),true);
+});
+test('actual main-gun fire uses each new reload interval, ammunition capacity and original shot damage',()=>{
+ const h=start();
+ assert.equal(h.run(`(()=>{for(const t of TYPES){p.x=480;p.y=5000;p.body=0;p.ang=.7;p.cc=0;p.tank={kind:'tank',t,f:t.fmax,ch:0,c:t.cmax,v:t.vmax};bullets=[];keys.KeyD=true;update(.01);keys.KeyD=false;const b=bullets.find(b=>b.from==='p'&&b.k==='c');if(!b||p.tank.c!==t.cmax-1||Math.abs(p.cc-t.ccd)>1e-9||b.dmg!==t.cdmg)return false;const count=scoreStats.cannonShots;keys.KeyD=true;update(.1);keys.KeyD=false;if(scoreStats.cannonShots!==count)return false;}return true;})()`),true);
 });
