@@ -340,11 +340,11 @@ function drawEscapeVipSprite(ctx,x,y,face,moving,actor=null){
  const stride=moving?Math.sin(performance.now()*.018)*3:0;
  ctx.save();ctx.translate(x,y);ctx.rotate(face);
  ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(-1,2,10,11,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle='#37303f';ctx.fillRect(-10+stride,-6,9,4);ctx.fillRect(-10-stride,2,9,4);
  ctx.fillStyle='#a73d6b';ctx.beginPath();ctx.ellipse(-1,0,7,10,0,0,Math.PI*2);ctx.fill();
  ctx.fillStyle='#44302d';ctx.beginPath();ctx.ellipse(2,0,8,6.7,0,0,Math.PI*2);ctx.fill();
  ctx.fillRect(-9,-2.5,10,5);
  ctx.fillStyle='#e9b58f';ctx.beginPath();ctx.ellipse(6,0,4.6,4.8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#37303f';ctx.fillRect(4+stride,-8,7,3.5);ctx.fillRect(4-stride,4.5,7,3.5);
  ctx.restore();
 }
 function drawEscapeVip(cx,cy){
