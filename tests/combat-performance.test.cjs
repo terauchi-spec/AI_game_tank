@@ -5,7 +5,7 @@ const root=path.join(__dirname,'..'),html=fs.readFileSync(path.join(root,'index.
 const separation=html.slice(html.indexOf('function separateEnemyUnits('),html.indexOf('function separateFootPlayerEnemyTanks('));
 function random(seed){return()=>((seed=(seed*1664525+1013904223)>>>0)/2**32);}
 function separate(code,data,blocked=false){
- const c={humans:structuredClone(data.humans),etanks:structuredClone(data.etanks),TANK_HIT:28,WW:960,WH:12800,lastEnemySeparationAt:-1e9,performance:{now:()=>1000},mazeComparisonEnemyFrozen:o=>!!o.frozen,hitsC:(x,y)=>blocked&&x>470&&x<490&&y>400&&y<700};
+ const c={roadTruckBlocksEnemyTank:()=>false,humans:structuredClone(data.humans),etanks:structuredClone(data.etanks),TANK_HIT:28,WW:960,WH:12800,lastEnemySeparationAt:-1e9,performance:{now:()=>1000},mazeComparisonEnemyFrozen:o=>!!o.frozen,hitsC:(x,y)=>blocked&&x>470&&x<490&&y>400&&y<700};
  vm.createContext(c);vm.runInContext(code+';separateEnemyUnits(true);',c);
  return JSON.stringify([c.humans,c.etanks]);
 }

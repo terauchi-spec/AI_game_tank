@@ -86,7 +86,7 @@ test('five gun hits destroy the truck once, leave a wreck and cancel pending dro
 });
 test('swept gunfire hits a moving truck even when its endpoint is past the vehicle',()=>{
  const h=targetTruck();h.run("b={x:650,y:5000,k:'v',from:'p'};roadTruckEvents[0].state='entering';");
- assert.equal(h.run('hitRoadTruckBullet(b,300,5000)'),true);assert.equal(h.run('roadTruckEvents[0].hp'),4);assert.equal(h.run('b.x'),447);
+ assert.equal(h.run('hitRoadTruckBullet(b,300,5000)'),true);assert.equal(h.run('roadTruckEvents[0].hp'),3);assert.equal(h.run('b.x'),447);
 });
 test('a nearer wall blocks truck damage while a wall beyond the truck does not',()=>{
  const h=targetTruck();h.run("covers=[{kd:1,x:360,y:4950,w:24,h:100}];rebuildSpatialGrid();b={x:700,y:5000,k:'v',from:'p'};");
@@ -140,4 +140,46 @@ test('desert town roads always schedule traffic, with opposite lanes for a four-
  assert.ok(h.run('roadTruckEvents[1].dir===-roadTruckEvents[2].dir&&roadTruckEvents[1].y!==roadTruckEvents[2].y'));
  h.run("p.y=4860;for(const t of roadTruckEvents)t.arrivalDelay=0;updateRoadTrucks(.1)");
  assert.ok(h.run("roadTruckEvents.every(t=>t.state==='entering')"));
+});
+
+test('ordinary SMG bullets destroy traffic on the third hit and damaged traffic has no health bar',()=>{
+ const h=targetTruck();
+ for(let hit=1;hit<=3;hit++){
+  h.run("b={x:650,y:5000,k:'v',from:'p'};hitRoadTruckBullet(b,300,5000)");
+  assert.equal(h.run('roadTruckEvents[0].hp'),Math.max(0,5-hit*2));
+  assert.equal(h.run('tankWrecks.length'),hit===3?1:0);
+ }
+ const render=targetTruck();
+ assert.equal(render.run(`(()=>{damageRoadTruck(roadTruckEvents[0],1);let bars=0,shapes=0;g={fillRect(){bars++}};truckShape=()=>shapes++;drawRoadTrucks(0,4700);return shapes===1&&bars===0})()`),true);
+});
+test('traffic yields to enemy tanks, resumes after they leave, and tanks cannot drive or be pushed into traffic',()=>{
+ for(const dir of [1,-1]){
+  const h=targetTruck();h.c.direction=dir;
+  assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];t.state='leaving';t.dir=direction;t.x=direction>0?300:660;t.previousX=t.x;etanks=[{x:480,y:5000,alive:true,body:0}];updateRoadTrucks(1);if(Math.abs(t.x-480)<ROAD_TRUCK_HALF_LENGTH+TANK_HIT||t.state==='destroyed')return false;const e=etanks[0];if(!enemyTankObjectBlocked(e,t.x,5000))return false;const before=e.x;mv(e,t.x-e.x,0,TANK_HIT);if(e.x!==before)return false;etanks=[];const x=t.x;updateRoadTrucks(.1);return (t.x-x)*direction>0;})()`),true);
+ }
+});
+test('swept contact destroys both the road truck and a player tank but preserves debug invincibility',()=>{
+ const h=targetTruck();
+ assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];t.state='leaving';t.x=300;t.dir=1;p.x=480;p.y=5000;p.tank={kind:'tank',t:TYPES[0],f:100,c:10,v:30};debugInvincible=false;areaDebugEnabled=false;updateRoadTrucks(1);return t.state==='destroyed'&&p.tank===null&&tankWrecks.length===2;})()`),true);
+ const debug=targetTruck();
+ assert.equal(debug.run(`(()=>{p.x=480;p.y=5000;p.tank={kind:'tank',t:TYPES[0],f:100,ch:0};debugInvincible=true;roadTruckContacts();return roadTruckEvents[0].state==='destroyed'&&!!p.tank;})()`),true);
+});
+test('walking reinforcements and partner are hit by swept traffic; airborne soldiers and enemy passengers are spared',()=>{
+ const h=targetTruck();
+ assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];t.state='leaving';t.x=300;t.dir=1;allies=[{x:480,y:5000,alive:true,chute:0},{x:500,y:5000,alive:true,chute:2},{x:490,y:5060,alive:true,chute:0}];partner={x:520,y:5000,hp:3,down:false};humans=[{x:480,y:5000,alive:true}];updateRoadTrucks(1);return !allies[0].alive&&allies[1].alive&&allies[2].alive&&partner.down&&partner.hp===0&&humans[0].alive&&t.hp===5;})()`),true);
+});
+test('a player tank and allied soldier moving into a stopped road truck are hit after actor movement',()=>{
+ const h=targetTruck();
+ assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];t.t=100;p.x=300;p.y=5000;p.tank={kind:'tank',t:TYPES[0],f:100};debugInvincible=false;areaDebugEnabled=false;updateRoadTrucks(.01);p.x=650;roadTruckContacts();return t.state==='destroyed'&&!p.tank;})()`),true);
+ const a=targetTruck();
+ assert.equal(a.run(`(()=>{roadTruckEvents[0].t=100;allies=[{x:300,y:5000,alive:true}];updateRoadTrucks(.01);allies[0].x=650;roadTruckContacts();return !allies[0].alive;})()`),true);
+});
+test('normal game update catches a player tank driving into an unloading truck',()=>{
+ const h=createGameEngine(root);
+ assert.equal(h.run(`(()=>{stageMode='beginner';reset(false);state='play';debugInvincible=false;areaDebugEnabled=false;covers=[];objects=[];humans=[];etanks=[];cars=[];water=[];mud=[];bushes=[];allies=[];partner=null;hound=null;mission=null;items=[];bombs=[];bullets=[];rebuildSpatialGrid();p.x=410;p.y=5000;p.body=p.ang=0;p.tank={kind:'tank',t:TYPES[2],f:100,c:10,v:30};roadTruckEvents=[{x:480,y:5000,previousX:480,hp:5,maxHp:5,state:'unloading',t:100,kind:'truck',body:0,dir:1,speed:190,road:{y:4952,h:96}}];keys.ArrowRight=true;update(.1);keys.ArrowRight=false;return !p.tank&&roadTruckEvents[0].state==='destroyed'&&tankWrecks.length===2;})()`),true);
+});
+
+test('enemy crowd separation cannot push a tank into an active traffic hull',()=>{
+ const h=targetTruck();
+ assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];const e={x:t.x-ROAD_TRUCK_HALF_LENGTH-TANK_HIT-1,y:t.y,alive:true},other={x:e.x-10,y:e.y,alive:true};etanks=[e,other];humans=[];separateEnemyUnits(true);return etanks.every(q=>!circleHitsRect(q.x,q.y,TANK_HIT,{x:t.x-ROAD_TRUCK_HALF_LENGTH,y:t.y-ROAD_TRUCK_HALF_WIDTH,w:ROAD_TRUCK_HALF_LENGTH*2,h:ROAD_TRUCK_HALF_WIDTH*2}));})()`),true);
 });

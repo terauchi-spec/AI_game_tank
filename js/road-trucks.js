@@ -45,8 +45,33 @@ function roadTruckDropSoldier(truck){
  }
  return false;
 }
+// A short swept slab test also handles low-frame-rate traffic and actor movement.
+function roadTruckBlocksEnemyTank(self,x,y){
+ if(!roadTruckEvents.length)return false;
+ return roadTruckEvents.some(t=>roadTruckActive(t)&&roadTruckSegmentT(self,{x,y},t,TANK_HIT)!=null);
+}
+function roadTruckContacts(){
+ for(const t of roadTruckEvents){
+  if(!roadTruckActive(t))continue;
+  const touches=(a,r)=>{
+   const start={x:(a.roadTruckPrevX??a.x)-(t.previousX??t.x)+t.x,y:a.roadTruckPrevY??a.y};
+   return roadTruckSegmentT(start,a,t,r)!=null;
+  };
+  if(p?.tank?.kind==='tank'&&p.tank.t.id!=='armored'&&touches(p,TANK_HIT)){
+   damageRoadTruck(t,t.hp,p.x,p.y);wreck();continue;
+  }
+  for(const a of allies||[])if(a.alive&&!(a.chute>0)&&touches(a,8)){
+   a.alive=false;if(typeof rememberFallenAlly==='function')rememberFallenAlly(a,t.dir,0);
+   burst(a.x,a.y,18,'#8fd7ff',180);sfx('soldierHit',a);
+  }
+  if(partner&&!partner.down&&!partner.vehicle&&!(partner.chute>0)&&touches(partner,8)){
+   partner.hp=0;partner.down=true;burst(partner.x,partner.y,18,'#8fd7ff',180);sfx('soldierHit',partner);say('相棒が倒れた！触れて救助しよう');
+  }
+ }
+}
 function updateRoadTrucks(dt){
  if(state!=='play'||!roadTruckEvents.length)return;
+ for(const a of [p,...(allies||[]),partner])if(a){a.roadTruckPrevX=a.x;a.roadTruckPrevY=a.y;}
  const cy=Math.max(0,Math.min(WH-H,p.y-H*.6)),cx=Math.max(0,Math.min(WW-W,p.x-W/2));
  for(const truck of roadTruckEvents){
   if(truck.state==='done'||truck.state==='destroyed')continue;
@@ -57,6 +82,7 @@ function updateRoadTrucks(dt){
    if(truck.arrivalDelay>1e-9)continue;
    truck.x=truck.dir>0?Math.max(-80,cx-80):Math.min(WW+80,cx+W+80);
    truck.stopX=Math.max(100,Math.min(WW-100,cx+W*(.35+R()*.30)));
+   if((etanks||[]).some(e=>e.alive&&roadTruckSegmentT(truck,truck,e,TANK_HIT)!=null))continue;
    truck.state='entering';
   }
   truck.previousX=truck.x;
@@ -68,19 +94,25 @@ function updateRoadTrucks(dt){
    }
    continue;
   }
-  const next=truck.x+truck.dir*truck.speed*dt;
+  let next=truck.x+truck.dir*truck.speed*dt;
+  // Traffic yields to tanks instead of passing through their hulls.
+  for(const e of etanks||[])if(e.alive){
+   const at=roadTruckSegmentT(truck,{x:next,y:truck.y},e,TANK_HIT);
+   if(at!=null)next=truck.x+(next-truck.x)*Math.max(0,at-.001);
+  }
   if(truck.state==='entering'&&truck.unload&&truck.dir*(next-truck.stopX)>=0){
    truck.x=truck.stopX;truck.state='unloading';truck.t=.65;
   }else{
    truck.x=next;
-   if(truck.dir>0?truck.x>WW+90:truck.x<-90)truck.state='done';
+   // Contacts are resolved before an offscreen truck becomes inactive.
   }
  }
+ roadTruckContacts();
+ for(const t of roadTruckEvents)if(roadTruckActive(t)&&(t.dir>0?t.x>WW+90:t.x<-90))t.state='done';
 }
 function drawRoadTrucks(cx,cy){
  for(const truck of roadTruckEvents)if(roadTruckActive(truck)&&drawPointInView(truck.x,truck.y,cx,cy,90)){
   truckShape(truck.x,truck.y,truck.body,28,true);
-  if(truck.hp<truck.maxHp){g.fillStyle='#341c1c';g.fillRect(truck.x-22,truck.y-30,44,4);g.fillStyle='#f09372';g.fillRect(truck.x-22,truck.y-30,44*truck.hp/truck.maxHp,4);}
  }
 }
 function roadTruckActive(t){return t.hp>0&&t.state!=='waiting'&&t.state!=='done'&&t.state!=='destroyed';}
@@ -131,7 +163,7 @@ function hitRoadTruckBullet(b,ox,oy){
  for(const h of humans)if(h.alive){const at=gunTowerSegmentT(a,end,h,b.k==='v'&&b.from==='p'?18:10);if(at!=null&&at<nearer)nearer=at;}
  for(const e of etanks)if(e.alive){const at=gunTowerSegmentT(a,end,e,TANK_HIT);if(at!=null&&at<nearer)nearer=at;}
  if(nearer<first){const at=Math.min(first,nearer+.001);b.x=ox+(end.x-ox)*at;b.y=oy+(end.y-oy)*at;return false;}
- b.x=hit.x;b.y=hit.y;damageRoadTruck(target,b.k==='c'?5:b.k==='s'?2:1,hit.x,hit.y);
+ b.x=hit.x;b.y=hit.y;damageRoadTruck(target,b.k==='c'?5:2,hit.x,hit.y);
  if(b.k==='c'){cannonImpact(hit.x,hit.y,b.from);explode(hit.x,hit.y,28,false,b.from,b.actionId||0);}
  return true;
 }
