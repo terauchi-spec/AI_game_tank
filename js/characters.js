@@ -86,8 +86,12 @@ function drawEscapeVipParts(im,stride){
   const step=side*stride;
   part(side<0?3:4,-12+step*3.2,side*5.1-4.3);
  }
- // Contralateral arm swing: each arm moves opposite its same-side leg.
- for(const side of [-1,1])part(side<0?1:2,-10-side*stride*3,side<0?-13:5);
+ // Open the arms outward from covered shoulder anchors, matching the relaxed
+ // reference pose. Keep contralateral sliding along the world-facing X axis.
+ for(const side of [-1,1]){
+  g.save();g.translate(-9-side*stride*3,side*7);g.rotate(side*.42);
+  part(side<0?1:2,0,-4);g.restore();
+ }
  part(0,-14,-11.3);
 }
 function drawEscapeVipArtwork(x,y,face,moving,actor){
