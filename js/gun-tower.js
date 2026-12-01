@@ -239,7 +239,7 @@ function updateGatlingBullet(b,ox,oy,expired){
  let hit=null;
  // Strictly closer replaces the winner; equal-distance hits keep the original scan priority.
  const consider=(t,o,type)=>{if(!hit||t<hit.t)hit={t,o,type};};
- const add=(o,r,type)=>{if(o.x<minX-r||o.x>maxX+r||o.y<minY-r||o.y>maxY+r)return;const t=gunTowerSegmentT(a,end,o,r);if(t!=null)consider(t,o,type);};
+ const add=(o,r,type)=>{if((type==='player'||type==='partner')&&armoredCarActor(o)){const point=armoredCarBulletImpact(o,a,end);if(point)consider(Math.hypot(point.x-a.x,point.y-a.y)/(Math.hypot(end.x-a.x,end.y-a.y)||1),o,type);return;}if(o.x<minX-r||o.x>maxX+r||o.y<minY-r||o.y>maxY+r)return;const t=gunTowerSegmentT(a,end,o,r);if(t!=null)consider(t,o,type);};
  const bp=segmentBaseImpact(a,end,1);if(bp)consider(Math.min(1,Math.hypot(bp.x-ox,bp.y-oy)/(Math.hypot(end.x-ox,end.y-oy)||1)),bp,'base');
  const box=[minX-2,minY-2,maxX+2,maxY+2];
  // Geometry uses the same segment helpers as other weapons; find the first impact by bisection.

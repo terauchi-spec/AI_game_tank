@@ -42,3 +42,26 @@ remain unchanged; URL versions invalidate cached images.
 Hull uses the same canvas dimensions. Turret content is fitted back into
 the original 270×470 source crop, bounds (19,16)-(251,453), retaining the
 (135,321) rotation pivot before reduction to 147×256 WebP.
+
+## Approved shortened six-wheel redesign (2026-12-01)
+
+The new approved sheet is `approved-short-six-wheel-sheet.png`, preserved unchanged.
+The middle hull and right gun mount are cropped into versioned PNG originals and
+lightweight WebP runtime assets, leaving all previous artwork intact.
+`short-six-wheel-alignment.json` records exact crops, pivots and shared scale.
+Runtime hull length is 72px; hull width is 41.26px and outer tire span about 45.6px.
+This is slightly larger than the friendly truck and narrower than tracked tanks.
+Six existing animated pixel tires remain procedural. The hull and gun use exactly
+the same scale, with independent body and gun headings. No extra tire images load.
+
+The directional chassis collider uses three overlapping radius-22 circles at
+longitudinal offsets -14/0/14, rotating with the body, independently of gun aim.
+Movement, coasting, companion driving, ordinary/gatling bullets, commander rockets,
+mines, infantry crushing and enemy-tank contact use this footprint. Turning into
+scenery is blocked. Other vehicle colliders, armor, ammunition and weapon balance
+are retained. Existing pixel wreck rendering remains unchanged.
+
+Validation: native Canvas composites at three body/gun angles reviewed alongside
+the truck; tests cover component aspect ratios/pivots, six tires, cache reuse,
+normal movement, narrow side clearance, nose/side bullet hits, rotated collision,
+wall-adjacent turning and coasting/companion footprints. No iPhone hardware test.

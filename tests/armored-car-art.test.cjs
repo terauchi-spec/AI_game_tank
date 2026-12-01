@@ -12,13 +12,13 @@ function harness(){
  for(const p of ['js/player-tank-art.js','js/truck-art.js','js/armored-car-art.js'])vm.runInContext(fs.readFileSync(path.join(root,p),'utf8'),c);
  vm.runInContext(html.slice(html.indexOf('function truckShape('),html.indexOf('function fighterShape(')),c);
  vm.runInContext(html.slice(html.indexOf('function armoredShape('),html.indexOf('function enemyIsWalking(')),c);
- return{c,commands,rasters,images,canvases,depth:()=>depth,ready(){c.loadArmoredCarArtwork();Object.assign(images[0],{complete:true,naturalWidth:157,naturalHeight:256});Object.assign(images[1],{complete:true,naturalWidth:147,naturalHeight:256});}};
+ return{c,commands,rasters,images,canvases,depth:()=>depth,ready(){c.loadArmoredCarArtwork();Object.assign(images[0],{complete:true,naturalWidth:147,naturalHeight:256});Object.assign(images[1],{complete:true,naturalWidth:132,naturalHeight:256});}};
 }
 test('armored car loads two source images once and keeps the complete pixel fallback until both images are ready',()=>{
  const h=harness();h.c.loadArmoredCarArtwork();h.c.loadArmoredCarArtwork();
- assert.equal(h.images.length,2);assert.equal(h.images[0].src,'assets/vehicles/player/armored/hull.webp?v=2026.11.22.0840');assert.equal(h.images[1].src,'assets/vehicles/player/armored/turret.webp?v=2026.11.22.0840');
+ assert.equal(h.images.length,2);assert.equal(h.images[0].src,'assets/vehicles/player/armored/hull-short-six-wheel.webp?v=2026.12.01.2312');assert.equal(h.images[1].src,'assets/vehicles/player/armored/turret-short-six-wheel.webp?v=2026.12.01.2312');
  assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);
- Object.assign(h.images[0],{complete:true,naturalWidth:157,naturalHeight:256});
+ Object.assign(h.images[0],{complete:true,naturalWidth:147,naturalHeight:256});
  assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);
  h.c.armoredShape(0,0,0,0);assert.equal(h.rasters.length,0);assert.ok(h.commands.some(c=>c[0]==='fillRect'));assert.equal(h.depth(),0);
 });
@@ -27,14 +27,14 @@ test('six pixel tires precede separate aspect-correct hull and turret images wit
  h.c.armoredShape(10,20,.3,1.2,{});
  assert.equal(h.rasters.length,6);assert.equal(h.canvases.length,1);
  const stamps=h.commands.filter(c=>c[0]==='drawImage');assert.equal(stamps.length,2);
- assert.ok(Math.abs(stamps[0][4]/stamps[0][5]-157/256)<1e-12);
- assert.ok(Math.abs(stamps[1][4]/stamps[1][5]-147/256)<1e-12);
+ assert.ok(Math.abs(stamps[0][4]/stamps[0][5]-400/698)<1e-12);
+ assert.ok(Math.abs(stamps[1][4]/stamps[1][5]-158/307)<1e-12);
  assert.equal(h.commands.filter(c=>c[0]==='raster').length,6);
  assert.equal(h.commands.slice(0,h.commands.findIndex(c=>c[0]==='drawImage')).filter(c=>c[0]==='raster').length,6);
  const rotations=h.commands.filter(c=>c[0]==='rotate').map(c=>c[1]);assert.deepEqual(rotations,[.3+Math.PI/2,1.2+Math.PI/2]);
  assert.equal(new Set(h.rasters.map(a=>a[5])).size,2);assert.equal(new Set(h.rasters.map(a=>a[6])).size,3);
  const left=Math.min(...h.rasters.map(a=>a[5])),right=Math.max(...h.rasters.map(a=>a[5]+a[7]));
- assert.ok(Math.abs(right-left-29*1.76)<1e-9);
+ assert.ok(Math.abs(right-left-442*72/698)<1e-9);
  assert.equal(h.c.g.globalAlpha,.45);assert.equal(h.c.g.imageSmoothingEnabled,false);assert.equal(h.depth(),0);
 });
 test('truck and armored cars share a single tread strip and keep per-vehicle signed motion phases',()=>{

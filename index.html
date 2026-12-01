@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.01.2243</title>
+<title>こっそり戦車大作戦 2026.12.01.2312</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1018,7 +1018,7 @@ body.stage-preparing #stageLoadingScreen{display:flex;align-items:center;justify
 
 <script src="js/player-tank-art.js?v=2026.11.22.1924"></script>
 <script src="js/truck-art.js?v=2026.11.22.0840"></script>
-<script src="js/armored-car-art.js?v=2026.11.22.0840"></script>
+<script src="js/armored-car-art.js?v=2026.12.01.2312"></script>
 <script src="js/audio.js?v=2026.11.17.1611"></script>
 <script src="js/bgm.js?v=2026.11.19.2241"></script>
 <script src="js/audio-recovery.js?v=2026.10.28.1725"></script>
@@ -1032,7 +1032,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.01.2243',FILE_CREATED_AT='2026/12/01 22:43',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.01.2312',FILE_CREATED_AT='2026/12/01 23:12',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -3567,7 +3567,7 @@ function segmentBaseImpact(a,b,r=2){
  return null;
 }
 const inBase=(x,y)=>base?.decisiveFortress?decisiveFortressHits(base,x,y):baseFragmentAliveAt(x,y);
-const hitsC=(x,y,r)=>nearbyCovers(x,y,r+6).some(c=>circleHitsCover(x,y,r,c))||nearbyObjects(x,y,r+6).some(o=>circleHitsObject(x,y,r,o))||circleHitsBase(x,y,r);
+const hitsC=(x,y,r,actor=null)=>actor&&armoredCarActor(actor)?armoredCarTerrainBlocked(actor,x,y):nearbyCovers(x,y,r+6).some(c=>circleHitsCover(x,y,r,c))||nearbyObjects(x,y,r+6).some(o=>circleHitsObject(x,y,r,o))||circleHitsBase(x,y,r);
 const waterAt=(x,y,r=0)=>water.find(c=>c.oasis?oasisContains(c,x,y,r):x+r>c.x&&x-r<c.x+c.w&&y+r>c.y&&y-r<c.y+c.h)||null;
 const inWaterAt=(x,y,r=0)=>!!waterAt(x,y,r);
 const RIVER_CURRENT_SPEED=12;
@@ -3576,7 +3576,7 @@ function pushByRiverCurrent(o,dt,r=8,weight=1){
  const w=waterAt(o.x,o.y,Math.min(r,4));if(!w||w.oasis)return false;
  const dx=riverFlowDir(w)*riverFlowSpeed(w)*weight*dt,nx=o.x+dx;
  if(nx<=r||nx>=WW-r)return false;
- if(hitsC(nx,o.y,r)||enemyTankObjectBlocked(o,nx,o.y)||tankBlocked(o,nx,o.y,r)||enemyUnitBlocked(o,nx,o.y,r))return false;
+ if(hitsC(nx,o.y,r,o)||enemyTankObjectBlocked(o,nx,o.y)||tankBlocked(o,nx,o.y,r)||enemyUnitBlocked(o,nx,o.y,r))return false;
  o.x=nx;return true;
 }
 function applyRiverCurrents(dt){
@@ -3693,7 +3693,7 @@ function terrainMoveScale(o,dx,dy,r){
  }
  return 1;
 }
-function mv(o,dx,dy,r,slowOverride=null){if(stageMode==='training'&&o===p&&training?.step===6)return;if(stageMode==='indoor'&&o===p&&indoorWorld?.stairMoveLock>0)return;if(mazeComparisonEnemyFrozen(o))return;const slow=Number.isFinite(slowOverride)?slowOverride:terrainMoveScale(o,dx,dy,r);dx*=slow;dy*=slow;const nx=o.x+dx;if(!(stageMode==='indoor'&&(indoorFloorEdgeBlocked(o,nx,o.y,r)||o.indoorGuard&&indoorGuardStairBlocked(o,nx,o.y,r)))&&nx>r&&nx<WW-r&&!hitsC(nx,o.y,r)&&!enemyTankObjectBlocked(o,nx,o.y)&&!tankBlocked(o,nx,o.y,r)&&!enemyUnitBlocked(o,nx,o.y,r)&&(!o.dogHandler||dogHandlerStepAllowed(o,nx,o.y)))o.x=nx;const top=frontlineMovementTop(o,r),ny=top>r?Math.max(top,o.y+dy):o.y+dy;if(!(stageMode==='indoor'&&(indoorFloorEdgeBlocked(o,o.x,ny,r)||o.indoorGuard&&indoorGuardStairBlocked(o,o.x,ny,r)))&&ny>r&&ny<WH-r&&!hitsC(o.x,ny,r)&&!enemyTankObjectBlocked(o,o.x,ny)&&!tankBlocked(o,o.x,ny,r)&&!enemyUnitBlocked(o,o.x,ny,r)&&(!o.dogHandler||dogHandlerStepAllowed(o,o.x,ny)))o.y=ny;}
+function mv(o,dx,dy,r,slowOverride=null){if(stageMode==='training'&&o===p&&training?.step===6)return;if(stageMode==='indoor'&&o===p&&indoorWorld?.stairMoveLock>0)return;if(mazeComparisonEnemyFrozen(o))return;const slow=Number.isFinite(slowOverride)?slowOverride:terrainMoveScale(o,dx,dy,r);dx*=slow;dy*=slow;const nx=o.x+dx;if(!(stageMode==='indoor'&&(indoorFloorEdgeBlocked(o,nx,o.y,r)||o.indoorGuard&&indoorGuardStairBlocked(o,nx,o.y,r)))&&nx>r&&nx<WW-r&&!hitsC(nx,o.y,r,o)&&!enemyTankObjectBlocked(o,nx,o.y)&&!tankBlocked(o,nx,o.y,r)&&!enemyUnitBlocked(o,nx,o.y,r)&&(!o.dogHandler||dogHandlerStepAllowed(o,nx,o.y)))o.x=nx;const top=frontlineMovementTop(o,r),ny=top>r?Math.max(top,o.y+dy):o.y+dy;if(!(stageMode==='indoor'&&(indoorFloorEdgeBlocked(o,o.x,ny,r)||o.indoorGuard&&indoorGuardStairBlocked(o,o.x,ny,r)))&&ny>r&&ny<WH-r&&!hitsC(o.x,ny,r,o)&&!enemyTankObjectBlocked(o,o.x,ny)&&!tankBlocked(o,o.x,ny,r)&&!enemyUnitBlocked(o,o.x,ny,r)&&(!o.dogHandler||dogHandlerStepAllowed(o,o.x,ny)))o.y=ny;}
 let lastEnemySeparationAt=-1e9;
 function separateEnemyUnits(force=false){
  const now=performance.now();if(!force&&now-lastEnemySeparationAt<100)return;lastEnemySeparationAt=now;
@@ -4350,7 +4350,7 @@ function updateCommanderRocket(b,ox,oy,expired){
  for(let i=1;i<=steps;i++){
   const q={x:ox+(b.x-ox)*i/steps,y:oy+(b.y-oy)*i/steps},travelled=Math.hypot(q.x-b.sx,q.y-b.sy);
   if(q.x<left||q.x>left+W||q.y<top||q.y>top+H)return true;
-  const hit=hitsC(q.x,q.y,3)||(vip?.hp>0&&D(vip,q)<12)||(playerExposed&&D(q,p)<(p.tank?TANK_HIT:10))||(allies||[]).some(a=>a.alive&&D(a,q)<10)||travelled>48&&(humans.some(h=>h!==b.commanderShooter&&h.alive&&D(h,q)<11)||etanks.some(e=>e.alive&&D(e,q)<TANK_HIT));
+  const hit=hitsC(q.x,q.y,3)||(vip?.hp>0&&D(vip,q)<12)||(playerExposed&&(p.tank?.t?.id==='armored'?armoredCarCircleHit(p,q.x,q.y,3):D(q,p)<(p.tank?TANK_HIT:10)))||(allies||[]).some(a=>a.alive&&D(a,q)<10)||travelled>48&&(humans.some(h=>h!==b.commanderShooter&&h.alive&&D(h,q)<11)||etanks.some(e=>e.alive&&D(e,q)<TANK_HIT));
   if(hit){const tree=nearbyCovers(q.x,q.y,6).find(c=>circleHitsCover(q.x,q.y,3,c));startleJungleBirds(tree,q.x,q.y);if(scoreStats&&!scoreStats.finalized){const wall=nearbyCovers(q.x,q.y,4).find(c=>(c.playerBuilt||c.pb)&&circleHitsCover(q.x,q.y,3,c));if(wall)scoreStats.wallBlocks++;}commanderRocketBlast(q.x,q.y);return true;}
  }
  if(expired){commanderRocketBlast(b.x,b.y);return true;}
@@ -4459,9 +4459,10 @@ function playerTankTurnRate(vehicle,pivoting=false){
 }
 // Ground vehicles share bounded steering; reverse inputs finish their pivot before driving.
 function turnPlayerTankBody(desired,dt){
- const vehicle=p.tank;
+ const vehicle=p.tank,previousBody=p.body;vehicle.armoredTurnBlocked=false;
  vehicle.playerPivoting=!!(vehicle.playerPivoting||Math.abs(Math.atan2(Math.sin(desired-p.body),Math.cos(desired-p.body)))>Math.PI/2+1e-9);
  const ready=turnEnemyTankBody(p,desired,dt*playerTankTurnRate(vehicle,vehicle.playerPivoting)/(Math.PI/2));
+ if(armoredCarActor(p)&&armoredCarTerrainBlocked(p,p.x,p.y)){p.body=previousBody;vehicle.armoredTurnBlocked=true;return false;}
  vehicle.playerPivoting=vehicle.playerPivoting&&!ready;
  return ready;
 }
@@ -4950,7 +4951,7 @@ function truckTankCrashFx(x,y,e,actionId=0){
 function truckLikeVehicle(v){return !!(v&&(v.kind==='truck'||v.t&&v.t.id==='armored'));}
 function checkDrivenTruckCrash(){
  if(!truckLikeVehicle(p.tank))return false;
- const e=(etanks||[]).find(q=>q.alive&&Math.hypot(q.x-p.x,q.y-p.y)<TANK_HIT+21);
+ const e=(etanks||[]).find(q=>q.alive&&(armoredCarActor(p)?armoredCarCircleHit(p,q.x,q.y,TANK_HIT):Math.hypot(q.x-p.x,q.y-p.y)<TANK_HIT+21));
  if(!e)return false;
  if(!beginPlayerDamage())return false;
  const actionId=newCombatAction('truckRam');truckTankCrashFx((p.x+e.x)/2,(p.y+e.y)/2,e,actionId);const name=p.tank.t.n;wreck();say(name+'と敵戦車が衝突・爆発!');return true;
@@ -4961,7 +4962,7 @@ function updateCoastingTrucks(dt){
   mv(v,Math.cos(v.body)*sp*dt,Math.sin(v.body)*sp*dt,v.t.id==='armored'?TANK_HIT:20);v.coastT=Math.max(0,v.coastT-dt);
   if(Math.hypot(v.x-ox,v.y-oy)<.08){v.coastT=0;continue;}
   let crushed=false;
-  for(const h of (humans||[]))if(h.alive&&Math.hypot(h.x-v.x,h.y-v.y)<29){if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(h,h.x-v.x,h.y-v.y);h.alive=false;recordPlayerKill(v.coastActionId||0,'',h);burst(h.x,h.y,14,'#c05a3a',200);crushed=true;}
+  for(const h of (humans||[]))if(h.alive&&(v.t.id==='armored'?armoredCarCircleHit(v,h.x,h.y,8):Math.hypot(h.x-v.x,h.y-v.y)<29)){if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(h,h.x-v.x,h.y-v.y);h.alive=false;recordPlayerKill(v.coastActionId||0,'',h);burst(h.x,h.y,14,'#c05a3a',200);crushed=true;}
   if(crushed){sfx('crush');shake=Math.max(shake,5);}
   const e=(etanks||[]).find(q=>q.alive&&Math.hypot(q.x-v.x,q.y-v.y)<TANK_HIT+21);
   if(e){spawnVehicleWreck(v,v.x,v.y,v.body,v.body,e.x,e.y);truckTankCrashFx((v.x+e.x)/2,(v.y+e.y)/2,e,v.coastActionId||0);cars.splice(i,1);}
@@ -5463,6 +5464,7 @@ function updateHQSpawn(dt){if(stageMode!=='base'||areaDebugEnabled){baseSpawnT=9
  baseSpawnT-=dt;if(baseSpawnT<=0){baseSpawnT+=interval;const activeHQ=(humans||[]).filter(h=>h.alive&&h.hq).length;if(activeHQ<Math.round(8*scale))spawnHQEnemy();}}
 function enemyPlayerBulletImpact(b,ox,oy){
  if(b.from!=='e'||b.commanderRocket||p.dig>0||(stageMode==='indoor'&&rescueStairSafeArea(p)))return null;
+ if(p.tank?.t?.id==='armored')return armoredCarBulletImpact(p,{x:ox,y:oy},b);
  const dx=b.x-ox,dy=b.y-oy,rx=ox-p.x,ry=oy-p.y,r=p.tank?TANK_HIT:9;
  const c=rx*rx+ry*ry-r*r,a=dx*dx+dy*dy;
  if(c<=0)return{x:ox,y:oy};
@@ -5549,12 +5551,12 @@ function playerTankContactEffect(vehicle,rect,dx,dy){
 }
 function playerMove(dx,dy,r,dt,slowOverride=null){
  if(p.tank?.kind==='tower')return 0;
- const ox=p.x,oy=p.y,moveR=(p.tank&&p.tank.kind==='tank')?TANK_HIT:r;
+ const ox=p.x,oy=p.y,moveR=(p.tank&&p.tank.kind==='tank')?(armoredCarActor(p)?22:TANK_HIT):r;
  if(p.tank&&p.tank.kind==='fighter'){p.x=Math.max(r,Math.min(WW-r,p.x+dx));p.y=Math.max(frontlineMovementTop(p,r),Math.min(WH-r,p.y+dy));return Math.hypot(p.x-ox,p.y-oy);}
  const trackedTank=!!(p.tank&&p.tank.kind==='tank'&&!truckLikeVehicle(p.tank));
  if(trackedTank)p.tank.ramFx=Math.max(0,(p.tank.ramFx||0)-dt);
  if(p.tank&&p.tank.kind!=='fighter'){
-  const len=Math.hypot(dx,dy)||1,nx=p.x+dx,ny=p.y+dy,hitObject=nearbyObjects(nx,ny,moveR+10).find(o=>circleHitsObject(nx,ny,moveR,o));
+  const len=Math.hypot(dx,dy)||1,nx=p.x+dx,ny=p.y+dy,hitObject=nearbyObjects(nx,ny,moveR+10).find(o=>armoredCarActor(p)?armoredCarCircles(p,nx,ny,(cx,cy,cr)=>circleHitsObject(cx,cy,cr,o)):circleHitsObject(nx,ny,moveR,o));
   if(hitObject){const damaged=damageObject(hitObject,'vehicle');if(damaged&&trackedTank)playerTankContactEffect(p.tank,objectHitRect(hitObject),dx,dy);sfx('drillBreak');shake=Math.max(shake,4);alertEnemiesNear(hitObject.x+hitObject.w/2,hitObject.y+hitObject.h/2,100);}
   if(p.tank.kind==='tank'&&!truckLikeVehicle(p.tank)){
    const hitCover=nearbyCovers(nx,ny,moveR+8).find(c=>circleHitsCover(nx,ny,moveR,c));
@@ -6336,7 +6338,7 @@ function update(dt){
    const desired=Math.atan2(iy,ix),previousBody=p.body;
    const pivoting=steeringVehicle&&(V.playerPivoting||Math.abs(Math.atan2(Math.sin(desired-previousBody),Math.cos(desired-previousBody)))>Math.PI/2+1e-9);
    const ready=!steeringVehicle||turnPlayerTankBody(desired,dt);
-   if(ready||steeringVehicle&&!pivoting){
+   if((ready||steeringVehicle&&!pivoting)&&!V?.armoredTurnBlocked){
     const digSwimSlow=(p.dig>0&&inWaterAt(p.x,p.y,r))?.6:null;
     const turn=steeringVehicle&&!pivoting?Math.atan2(Math.sin(p.body-previousBody),Math.cos(p.body-previousBody)):0;
     if(Math.abs(turn)>1e-9){
@@ -6459,7 +6461,7 @@ function update(dt){
   if(h.areaDebugStatic){h.st=0;h.target=null;h.lost=0;h.sus=0;h.cd=99;h.burstLeft=0;h.plantT=0;continue;}
   if(h.houndPinned){h.st=0;h.target=null;h.lost=0;h.sus=0;h.cd=0;h.burstLeft=0;h.plantT=0;continue;}
   // 気絶中を含め、戦車・トラックと接触した敵兵は轢かれる。
-  if(p.tank&&p.tank.kind!=='fighter'&&p.tank.kind!=='tower'&&D(h,p)<TANK_HIT+8){if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(h,h.x-p.x,h.y-p.y);h.alive=false;recordPlayerKill(newCombatAction('vehicleCrush'),'',h);burst(h.x,h.y,14,'#c05a3a',200);sfx('crush');shake=Math.max(shake,5);continue;}
+  if(p.tank&&p.tank.kind!=='fighter'&&p.tank.kind!=='tower'&&(armoredCarActor(p)?armoredCarCircleHit(p,h.x,h.y,8):D(h,p)<TANK_HIT+8)){if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(h,h.x-p.x,h.y-p.y);h.alive=false;recordPlayerKill(newCombatAction('vehicleCrush'),'',h);burst(h.x,h.y,14,'#c05a3a',200);sfx('crush');shake=Math.max(shake,5);continue;}
   if(h.stun>0){h.stun=Math.max(0,h.stun-dt);h.grapple=Math.max(0,(h.grapple||0)-dt);h.sus=0;h.st=0;h.target=null;h.lost=0;continue;}
   if(h.stunRecover>0){
    h.stunRecover=Math.max(0,h.stunRecover-dt);h.sus=0;h.st=0;h.target=null;h.lost=0;h.wallFollow=null;h.burstLeft=0;h.cd=0;continue;
@@ -6561,11 +6563,11 @@ function update(dt){
    const houndStep=hound&&hound.stun<=0&&D(hound,b)<14;if(houndStep){stunHound(5);sfx('explosion');fb(b.x,b.y,28);burst(b.x,b.y,34,'#ff8a3a',300);shake=Math.max(shake,10);bombs.splice(i,1);continue;}
    const allyStep=(allies||[]).find(a=>a.alive&&!(a.chute>0)&&D(a,b)<14);if(allyStep){for(const a of (allies||[]))if(a.alive&&!(a.chute>0)&&D(a,b)<34){a.alive=false;if(typeof rememberFallenAlly==='function')rememberFallenAlly(a,a.x-b.x,a.y-b.y);burst(a.x,a.y,18,'#8fd7ff',180);}sfx('explosion');fb(b.x,b.y,28);burst(b.x,b.y,34,'#ff8a3a',300);shake=Math.max(shake,10);bombs.splice(i,1);say('増援が地雷でやられた!');continue;}
    const tk=etanks.find(e=>e.alive&&Math.hypot(e.x-b.x,e.y-b.y)<TANK_HIT);if(tk){destroyEnemyTank(tk,b.x,b.y);burst(tk.x,tk.y,45,'#ff6a2a',360);shake=12;bombs.splice(i,1);continue;}
-   if(!(p.dig>0)&&(!p.tank||p.tank.kind!=='fighter')&&D(b,p)<(p.tank?TANK_HIT:14)&&!(stageMode==='indoor'&&rescueStairSafeArea(p))){bombs.splice(i,1);burst(b.x,b.y,40,'#ff8a3a',320);shake=14;if(beginPlayerDamage()){if(p.tank)wreck();else{triggerPlayerDeath();}}}
+   if(!(p.dig>0)&&(!p.tank||p.tank.kind!=='fighter')&&(armoredCarActor(p)?armoredCarCircleHit(p,b.x,b.y,0):D(b,p)<(p.tank?TANK_HIT:14))&&!(stageMode==='indoor'&&rescueStairSafeArea(p))){bombs.splice(i,1);burst(b.x,b.y,40,'#ff8a3a',320);shake=14;if(beginPlayerDamage()){if(p.tank)wreck();else{triggerPlayerDeath();}}}
    else if(b.t<=0){stunHoundAtBlast(b.x,b.y,95);bombs.splice(i,1);burst(b.x,b.y,30,'#ff9a2a',240);burst(b.x,b.y,10,'#fff3b0',300);}
    continue;}
   if(!b.armed&&D(b,p)>36)b.armed=true;
-  const stepped=b.armed&&!(p.dig>0)&&(!p.tank||p.tank.kind!=='fighter')&&D(b,p)<(p.tank?TANK_HIT:14),tk=etanks.some(e=>e.alive&&Math.hypot(e.x-b.x,e.y-b.y)<TANK_BOMB_HIT),hm=humans.some(h=>h.alive&&!(h.stun>0)&&!(h.stunRecover>0)&&Math.hypot(h.x-b.x,h.y-b.y)<14);
+  const stepped=b.armed&&!(p.dig>0)&&(!p.tank||p.tank.kind!=='fighter')&&(armoredCarActor(p)?armoredCarCircleHit(p,b.x,b.y,0):D(b,p)<(p.tank?TANK_HIT:14)),tk=etanks.some(e=>e.alive&&Math.hypot(e.x-b.x,e.y-b.y)<TANK_BOMB_HIT),hm=humans.some(h=>h.alive&&!(h.stun>0)&&!(h.stunRecover>0)&&Math.hypot(h.x-b.x,h.y-b.y)<14);
   const truck=roadTruckOnBomb(b);
   if(stepped||tk||hm||truck){bombs.splice(i,1);
    const actionId=newCombatAction('bomb');
@@ -9339,7 +9341,7 @@ function reportGameError(error){
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
 <script src="js/training.js?v=2026.10.31.0728"></script>
-<script src="js/gun-tower.js?v=2026.11.28.1341"></script>
+<script src="js/gun-tower.js?v=2026.12.01.2312"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>

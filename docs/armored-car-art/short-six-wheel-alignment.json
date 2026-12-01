@@ -1,0 +1,30 @@
+{
+  "hullCrop": [
+    785,
+    86,
+    1185,
+    784
+  ],
+  "turretCrop": [
+    1353,
+    290,
+    1511,
+    597
+  ],
+  "hullPivot": [
+    199,
+    344
+  ],
+  "turretPivot": [
+    79,
+    256
+  ],
+  "sourceScale": 0.10315186246418338,
+  "length": 72,
+  "collisionRadius": 22,
+  "collisionOffsets": [
+    -14,
+    0,
+    14
+  ]
+}
