@@ -441,12 +441,15 @@ function drawJungleCoversAboveGrass(list,cx,cy){
 
 // Brief cosmetic flocks share the game update clock; no images or timers are needed.
 let jungleStartledBirds=[];
-function startleJungleBirds(tree){
- if(stageMode!=='escapeTest'||!tree||!['fern_tree','broadleaf_tree'].includes(tree.jungleAsset)||jungleStartledBirds.length>15||jungleStartledBirds.some(b=>b.tree===tree))return;
+function startleJungleBirds(tree,hitX,hitY){
+ if(stageMode!=='escapeTest'||!tree||!['fern_tree','broadleaf_tree'].includes(tree.jungleAsset)||jungleStartledBirds.length>15||jungleStartledBirds.some(b=>b.tree===(tree._fragmentGroup||tree)))return;
+ const source=tree.fr?{x:tree.ox0,y:tree.oy0,w:tree.ow0,h:tree.oh0}:tree;
+ const x=Number.isFinite(hitX)?Math.max(source.x+12,Math.min(source.x+source.w-12,hitX)):source.x+source.w/2;
+ const y=Number.isFinite(hitY)?Math.max(source.y+12,Math.min(source.y+source.h-12,hitY)):source.y+source.h/2;
  const count=2+(Math.random()<.5?0:1),direction=Math.random()<.5?-1:1;
  for(let i=0;i<count;i++){
-  const angle=-Math.PI/2+direction*(.45+Math.random()*.65),speed=85+Math.random()*40;
-  jungleStartledBirds.push({tree,x:tree.x+tree.w*(.35+Math.random()*.3),y:tree.y+tree.h*(.3+Math.random()*.25),vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:2.2,phase:Math.random()*Math.PI*2});
+  const angle=-Math.PI/2+direction*(.45+i*.24+Math.random()*.12),speed=95+Math.random()*20;
+  jungleStartledBirds.push({tree:tree._fragmentGroup||tree,x:x+direction*(i-(count-1)/2)*18,y:y-8-i*6-Math.random()*6,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:3.2,phase:Math.random()*Math.PI*2});
  }
 }
 function updateJungleBirds(dt){
@@ -457,9 +460,9 @@ function updateJungleBirds(dt){
 function drawJungleBirds(cx,cy){
  for(const b of jungleStartledBirds){
   if(!drawPointInView(b.x,b.y,cx,cy,30))continue;
-  g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx)+Math.PI/2);g.globalAlpha*=Math.min(1,b.life/.45,(2.2-b.life)/.12);
+  g.save();g.translate(b.x,b.y);g.rotate(Math.atan2(b.vy,b.vx)+Math.PI/2);g.globalAlpha=Math.min(1,b.life/.55);g.scale(1.4,1.4);
   const wing=Math.sin(b.phase)*7;
-  g.strokeStyle='#ffffff';g.lineWidth=2.5;g.lineCap='round';g.beginPath();g.moveTo(-9,wing);g.quadraticCurveTo(-4,-3,0,1);g.quadraticCurveTo(4,-3,9,wing);g.stroke();
+  g.lineCap='round';g.beginPath();g.moveTo(-9,wing);g.quadraticCurveTo(-4,-3,0,1);g.quadraticCurveTo(4,-3,9,wing);g.strokeStyle='#354638';g.lineWidth=4;g.stroke();g.strokeStyle='#ffffff';g.lineWidth=2.5;g.stroke();
   g.fillStyle='#ffffff';g.beginPath();g.ellipse(0,0,2,5,0,0,Math.PI*2);g.fill();g.restore();
  }
 }

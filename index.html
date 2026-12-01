@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.01.2051</title>
+<title>こっそり戦車大作戦 2026.12.01.2114</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1032,7 +1032,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.01.2051',FILE_CREATED_AT='2026/12/01 20:51',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.01.2114',FILE_CREATED_AT='2026/12/01 21:14',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -4351,7 +4351,7 @@ function updateCommanderRocket(b,ox,oy,expired){
   const q={x:ox+(b.x-ox)*i/steps,y:oy+(b.y-oy)*i/steps},travelled=Math.hypot(q.x-b.sx,q.y-b.sy);
   if(q.x<left||q.x>left+W||q.y<top||q.y>top+H)return true;
   const hit=hitsC(q.x,q.y,3)||(vip?.hp>0&&D(vip,q)<12)||(playerExposed&&D(q,p)<(p.tank?TANK_HIT:10))||(allies||[]).some(a=>a.alive&&D(a,q)<10)||travelled>48&&(humans.some(h=>h!==b.commanderShooter&&h.alive&&D(h,q)<11)||etanks.some(e=>e.alive&&D(e,q)<TANK_HIT));
-  if(hit){const tree=nearbyCovers(q.x,q.y,6).find(c=>circleHitsCover(q.x,q.y,3,c));startleJungleBirds(tree);if(scoreStats&&!scoreStats.finalized){const wall=nearbyCovers(q.x,q.y,4).find(c=>(c.playerBuilt||c.pb)&&circleHitsCover(q.x,q.y,3,c));if(wall)scoreStats.wallBlocks++;}commanderRocketBlast(q.x,q.y);return true;}
+  if(hit){const tree=nearbyCovers(q.x,q.y,6).find(c=>circleHitsCover(q.x,q.y,3,c));startleJungleBirds(tree,q.x,q.y);if(scoreStats&&!scoreStats.finalized){const wall=nearbyCovers(q.x,q.y,4).find(c=>(c.playerBuilt||c.pb)&&circleHitsCover(q.x,q.y,3,c));if(wall)scoreStats.wallBlocks++;}commanderRocketBlast(q.x,q.y);return true;}
  }
  if(expired){commanderRocketBlast(b.x,b.y);return true;}
  return false;
@@ -6586,7 +6586,7 @@ function update(dt){
    const hitObject=objectsInBox(minX,minY,maxX,maxY).find(o=>segmentHitsObject(segA,segB,o,b.k==='c'?2:0));
    if(hitObject){dead=true;if(b.k==='c'){damageObject(hitObject,'cannonDirect');}else if(b.k==='s'){damageObject(hitObject,'sniper');fb(b.x,b.y,10);burst(b.x,b.y,8,'#ffb86c',170);burst(b.x,b.y,6,'#e7e2c9',135);shake=Math.max(shake,2.2);}else{damageObject(hitObject,'mg');burst(b.x,b.y,4,'#b9b39a',90);}}
    if(!dead){const hitCover=coversInBox(minX,minY,maxX,maxY).find(c=>segmentHitsCover(segA,segB,c,b.k==='c'?2:0));
-    if(hitCover){dead=true;if(b.k==='c')startleJungleBirds(hitCover);if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
+    if(hitCover){dead=true;if(b.k==='c')startleJungleBirds(hitCover,b.x,b.y);if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
    }
   }
   if(!dead&&b.from==='e'&&b.k==='c'&&hitGunTowerByEnemyCannon(b,ox,oy))dead=true;
@@ -8363,7 +8363,6 @@ function drawWorld(near,cx,cy,shakeX,shakeY){
   drawObject(o);
  }
  if(jungleCoversOnTop)drawJungleCoversAboveGrass(visibleCovers,cx,cy);
- drawJungleBirds(cx,cy);
  // アンテナ上部・ロケット全体をすべての草むらより前面に重ねる。
  drawFrontlineAntennas(cx,cy,true);
  // 草むらに隠れた歩兵（プレイヤー・味方・敵兵）の輪郭強調は行わない。
@@ -8395,6 +8394,8 @@ function drawWorld(near,cx,cy,shakeX,shakeY){
  for(const q of parts){const psz=q.sz||4,dy=q.y-(q.z||0);if(q.x+psz<cx-30||q.x-psz>cx+W+30||dy+psz<cy-30||dy-psz>cy+H+30)continue;g.globalAlpha=q.tankContact?Math.min(1,q.life/.12):Math.min(1,q.life*2);g.fillStyle=q.col;if(q.tankContact){const w=q.sparkVertical?3.6:psz,h=q.sparkVertical?psz:3.6;g.fillRect(q.x-w/2,dy-h/2,w,h);}else if(q.arcFrag){g.save();g.translate(q.x,dy);g.rotate(q.rot||0);g.fillRect(-psz/2,-psz/2,psz,Math.max(2,psz*.65));g.restore();}else if(q.rescueCross){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();const a=psz/2,b=psz/6;g.moveTo(q.x-b,dy-a);g.lineTo(q.x+b,dy-a);g.lineTo(q.x+b,dy-b);g.lineTo(q.x+a,dy-b);g.lineTo(q.x+a,dy+b);g.lineTo(q.x+b,dy+b);g.lineTo(q.x+b,dy+a);g.lineTo(q.x-b,dy+a);g.lineTo(q.x-b,dy+b);g.lineTo(q.x-a,dy+b);g.lineTo(q.x-a,dy-b);g.lineTo(q.x-b,dy-b);g.closePath();g.stroke();g.fill();}else if(q.waterRipple){const k=1-q.life/(q.ttl||.5);g.save();g.strokeStyle=q.col;g.globalAlpha=Math.max(0,(1-k)*.72);g.lineWidth=1.7;g.beginPath();g.ellipse(q.x,dy,psz*(.45+k*.78),psz*(.20+k*.30),0,0,6.28);g.stroke();g.restore();}else g.fillRect(q.x-psz/2,dy-psz/2,psz,psz);}g.globalAlpha=1;
  let explosionComposing=false;for(const f of fx){if(f.x+f.max<cx-40||f.x-f.max>cx+W+40||f.y+f.max<cy-40||f.y-f.max>cy+H+40)continue;if(!explosionComposing){g.save();g.globalCompositeOperation='lighter';explosionComposing=true;}const t=1-f.l/.45,r=f.max*(.35+.65*t),gr=g.createRadialGradient(f.x,f.y,0,f.x,f.y,r);gr.addColorStop(0,'rgba(255,250,200,'+(1-t)+')');gr.addColorStop(.45,'rgba(255,140,30,'+.8*(1-t)+')');gr.addColorStop(1,'rgba(160,30,0,0)');g.fillStyle=gr;g.beginPath();g.arc(f.x,f.y,r,0,6.28);g.fill();}if(explosionComposing)g.restore();
  drawSpinifexScatters(cx,cy);drawPartnerOrderSignal();
+ // Flying birds stay visible above canopy debris and shell explosions.
+ drawJungleBirds(cx,cy);
  g.restore();
  g=gm;gm.imageSmoothingEnabled=false;if(!MOBILE_VIEW)gm.drawImage(oc,0,0,W,H);drawFrontlineCargoNative(cx,cy);drawWeatherOverlay();
  if(stageMode==='indoor')drawInfiltrationLighting(cx,cy);
@@ -9342,7 +9343,7 @@ function reportGameError(error){
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>
 <script src="js/jungle-placement-masks.js?v=2026.11.08.2145"></script>
-<script src="js/jungle.js?v=2026.12.01.2051"></script>
+<script src="js/jungle.js?v=2026.12.01.2114"></script>
 <script src="js/escape-test.js?v=2026.11.17.1619"></script>
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
