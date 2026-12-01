@@ -58,3 +58,20 @@ test('normal drawVehicle passes the persistent truck object while parked and dri
  assert.equal(c.seen.length,2);assert.equal(c.seen[0][5],v);assert.equal(c.seen[1][5],v);
  assert.equal(c.seen[0][4],false);c.drawVehicle(v,12,20,0,0,'turret');assert.equal(c.seen.length,2);
 });
+test('blue enemy trucks share one separate body image and fit the existing road collision box',()=>{
+ const h=harness();h.ready();const friendly=h.images[0];h.c.loadTruckArtwork(true);const enemy=h.images[1];
+ assert.ok(enemy.src.includes('/assets/vehicles/enemy/truck/body-blue.webp'));
+ Object.assign(enemy,{complete:true,naturalWidth:159,naturalHeight:256});const v={};
+ h.commands.length=0;h.rasters.length=0;h.c.truckShape(100,200,0,28,true,v);
+ const image=h.commands.find(c=>c[0]==='drawImage');assert.equal(image[1],enemy);
+ assert.ok(Math.abs(image[5]-66)<1e-10);assert.ok(image[4]<44);assert.equal(h.rasters.length,4);
+ const span=Math.max(...h.rasters.map(a=>a[5]+a[7]))-Math.min(...h.rasters.map(a=>a[5]));assert.ok(span<=44);
+ h.rasters.length=0;h.c.truckShape(106,200,0,28,true,v);assert.equal(h.rasters[0][2],3);
+ h.rasters.length=0;h.c.truckShape(106,200,0,28,true,v);assert.equal(h.rasters[0][2],3);
+ h.c.loadTruckArtwork();h.c.loadTruckArtwork(true);assert.equal(h.images.length,2);assert.equal(h.c.loadTruckArtwork(),friendly);
+});
+test('enemy body loading retries are bounded and leave the friendly truck cache intact',()=>{
+ const h=harness();h.ready();let now=0;h.c.Date={now:()=>now};const friendly=h.c.loadTruckArtwork(),enemy=h.c.loadTruckArtwork(true);
+ for(let i=0;i<6;i++){enemy.onerror();now+=1000;h.c.loadTruckArtwork(true);}
+ assert.ok(enemy.src.endsWith('&retry=2'));assert.equal(h.c.loadTruckArtwork(),friendly);assert.equal(h.images.length,2);
+});

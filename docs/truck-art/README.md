@@ -2,8 +2,7 @@
 
 The approved four-wheel truck uses one transparent body sprite plus four pixel
 tires underneath. Vehicle definitions, movement, boarding, coasting, collisions,
-health, fuel and existing pixel wreck rendering are unchanged. Blue road trucks
-keep their original renderer. Armored cars reuse the same pixel tread strip
+health, fuel and existing pixel wreck rendering are unchanged. Blue road trucks now use the approved blue WebP body with the same shared tire strip. Armored cars reuse the same pixel tread strip
 through their own WebP hull/turret renderer.
 
 - `approved-truck-master.png`: approved generated PNG, preserved as supplied.
@@ -39,3 +38,16 @@ top-down geometry, dark hardware, transparent tire openings and thin outlines.
 Truck canopy uses warm khaki sage #a7ae82. Runtime dimensions and draw sizes
 remain unchanged; URL versions invalidate cached images.
 Truck uses the same source crop as before.
+
+## Enemy blue truck (2026-12-01)
+
+Preserve `enemy-blue-approved-sheet.png` as supplied. Crop the right tire-free body
+at (833,18)-(1415,957) into `enemy-blue-body-master.png`; runtime uses only
+`assets/vehicles/enemy/truck/body-blue.webp`. Four black pixel tires animate using
+the persistent road event's signed displacement, with no new canvas allocations.
+The road chassis remains 66px long to fit the existing 33px collision half-length;
+its width and four tires fit within the existing 22px collision half-width.
+Load one enemy body only when a stage schedules traffic. Two bounded retries
+recover transient loading failures. The old blue pixel truck remains the fallback.
+Enemy road speed, unloading, collision, SMG three-hit destruction, hidden health
+bar, wrecks and all friendly artwork/gameplay remain unchanged.

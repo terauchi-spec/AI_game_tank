@@ -183,3 +183,6 @@ test('enemy crowd separation cannot push a tank into an active traffic hull',()=
  const h=targetTruck();
  assert.equal(h.run(`(()=>{const t=roadTruckEvents[0];const e={x:t.x-ROAD_TRUCK_HALF_LENGTH-TANK_HIT-1,y:t.y,alive:true},other={x:e.x-10,y:e.y,alive:true};etanks=[e,other];humans=[];separateEnemyUnits(true);return etanks.every(q=>!circleHitsRect(q.x,q.y,TANK_HIT,{x:t.x-ROAD_TRUCK_HALF_LENGTH,y:t.y-ROAD_TRUCK_HALF_WIDTH,w:ROAD_TRUCK_HALF_LENGTH*2,h:ROAD_TRUCK_HALF_WIDTH*2}));})()`),true);
 });
+test('road truck drawing forwards its persistent event for tire animation',()=>{
+ const h=targetTruck();assert.equal(h.run(`(()=>{let owner=null;truckShape=(x,y,body,sz,enemy,v)=>{if(enemy)owner=v};drawRoadTrucks(0,4700);return owner===roadTruckEvents[0];})()`),true);
+});

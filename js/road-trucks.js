@@ -15,6 +15,7 @@ function setupRoadTruckEvents(){
    addRoadTruckEvent(road,dir,R);
   }
  }
+ if(roadTruckEvents.length)loadTruckArtwork(true);
 }
 function addRoadTruckEvent(road,dir,random=R){
  const unload=random()<.5,passengers=unload?1+(random()*3|0):0;
@@ -112,7 +113,7 @@ function updateRoadTrucks(dt){
 }
 function drawRoadTrucks(cx,cy){
  for(const truck of roadTruckEvents)if(roadTruckActive(truck)&&drawPointInView(truck.x,truck.y,cx,cy,90)){
-  truckShape(truck.x,truck.y,truck.body,28,true);
+  truckShape(truck.x,truck.y,truck.body,28,true,truck);
  }
 }
 function roadTruckActive(t){return t.hp>0&&t.state!=='waiting'&&t.state!=='done'&&t.state!=='destroyed';}
