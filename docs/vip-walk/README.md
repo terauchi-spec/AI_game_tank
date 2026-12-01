@@ -1,0 +1,1 @@
+Approved four-frame female VIP walking artwork. Original PNG retained here. Runtime atlas: assets/characters/escape-vip-walk.webp (four 192×192 cells facing right). Hair anchors aligned at (112,96); last two frames mirror lateral stride to alternate feet. Fixed scale .34, no per-frame stretching.

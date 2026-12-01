@@ -1,5 +1,5 @@
-// Individual transparent WebP cutouts, not animation sheets. The textures are
-// decoded once; cached cutout parts articulate limbs without frame atlases.
+// Transparent WebP artwork is decoded once. Soldiers use cached limb poses;
+// the rescued VIP uses a four-frame walking atlas.
 const CHARACTER_GRAPHICS_SCALE=.84; // 5% larger than the previous .8 display scale; gameplay radii stay unchanged.
 const CHARACTER_GRAPHICS_MODE='webp'; // Set to 'legacy' to restore all original character drawing.
 const CHARACTER_ART={},CHARACTER_GAIT=new WeakMap(),CHARACTER_LAYERS=new WeakMap(),CHARACTER_POSES=new WeakMap();
@@ -70,15 +70,25 @@ function characterGait(actor,x,y,moving,now,jog=true){
 }
 function loadEscapeVipArtwork(){
  if(CHARACTER_GRAPHICS_MODE!=='webp'||CHARACTER_ART.escapeVip)return;
- CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-magenta.webp?v='+GAME_VERSION);
+ CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-walk.webp?v='+GAME_VERSION);
+}
+// Advance only with actual travel; reuse the shared distance-coupled gait state.
+function escapeVipWalkFrame(actor,x,y,moving,now){
+ characterGait(actor,x,y,moving,now,false);
+ const anim=actor&&CHARACTER_GAIT.get(actor);
+ if(!moving||(anim&&now-anim.lastMove>=100))return 1;
+ const phase=anim?anim.phase:now/110;
+ return Math.floor(phase/(Math.PI/2))%4;
 }
 function drawEscapeVipArtwork(x,y,face,moving,actor){
  const im=CHARACTER_ART.escapeVip;
  if(CHARACTER_GRAPHICS_MODE!=='webp'||!assetOK(im))return false;
- const stride=characterGait(actor,x,y,moving,performance.now(),false);
+ const frame=escapeVipWalkFrame(actor,x,y,moving,performance.now());
  g.save();g.imageSmoothingEnabled=true;g.translate(x,y);g.scale(CHARACTER_GRAPHICS_SCALE,CHARACTER_GRAPHICS_SCALE);
  g.fillStyle='rgba(8,12,9,.30)';g.beginPath();g.ellipse(1,3,11,7,0,0,Math.PI*2);g.fill();
- g.rotate(face);drawOverheadCutout(im,32,32*im.naturalHeight/im.naturalWidth,stride);
+ g.rotate(face);
+ const cell=im.naturalWidth/4;
+ g.drawImage(im,frame*cell,0,cell,im.naturalHeight,-40*112/192,-20,40,40);
  g.restore();return true;
 }
 function prepareCharacterLayers(im,includePack=true){
@@ -126,40 +136,7 @@ function drawCommanderRadio(pack,width){
  g.strokeStyle='#d3d5b8';g.lineWidth=.65;g.beginPath();g.moveTo(-18.4,-12.4);g.lineTo(-20.6,-20);g.stroke();
  g.restore();
 }
-function escapeVipBodyLayer(im){
- let layers=CHARACTER_LAYERS.get(im);
- if(layers?.vipCore)return layers.vipCore;
- const core=document.createElement('canvas');core.width=im.naturalWidth;core.height=im.naturalHeight;
- const q=core.getContext('2d');q.drawImage(im,0,0);
- // Remove only the two rear leg strips; retain the original waist silhouette.
- for(const y of [.28,.51])q.clearRect(0,y*core.height,core.width*.26,core.height*.21);
- CHARACTER_LAYERS.set(im,{vipCore:core});return core;
-}
-function composeEscapeVipCutout(im,width,height,stride){
- const left=-width*.60,top=-height*.50,iw=im.naturalWidth,ih=im.naturalHeight,core=escapeVipBodyLayer(im);
- const arm=.24,hip=.26;
- const drawRegion=(source,x,y,w,h)=>g.drawImage(source,
-  x*iw,y*ih,w*iw,h*ih,left+x*width,top+y*height,w*width,h*height);
- // Reverse the existing shoes toward local +X, the direction she faces.
- // The body hides the upper legs, leaving alternating toes visible in front.
- for(const side of [-1,1]){
-  const step=side*stride,reach=width*(.08+.20*Math.max(0,step)-.04*Math.max(0,-step));
-  const fw=width*hip,fh=height*(.5-arm),fy=side*height*.24;
-  g.save();g.translate(reach+fw/2,fy);g.scale(-1,1);
-  g.drawImage(im,0,(side<0?arm:.5)*ih,hip*iw,(.5-arm)*ih,-fw/2,-fh/2,fw,fh);
-  g.restore();
- }
- drawRegion(core,0,arm,1,1-2*arm);
- // Opposite arm swing and existing nine-pose cache remain unchanged.
- for(const side of [-1,1]){
-  const edge=side<0?arm:1-arm,shear=-stride*.48;
-  g.save();g.transform(1,0,shear,1,-shear*(top+edge*height),0);
-  drawRegion(im,0,side<0?0:edge,1,arm);
-  g.restore();
- }
-}
 function composeOverheadCutout(im,width,height,stride=0,armed=false,radio=false){
- if(im===CHARACTER_ART.escapeVip){composeEscapeVipCutout(im,width,height,stride);return;}
  const left=-width*.60,top=-height*.50,layers=CHARACTER_LAYERS.get(im);
  const trousers=(im===CHARACTER_ART.player||im===CHARACTER_ART.player_plain||im===CHARACTER_ART.player_blue)?'#77734f':im===CHARACTER_ART.white||im===CHARACTER_ART.white_commander?'#d0cdbd':'#7c97b5';
  if(!layers){g.drawImage(im,left,top,width,height);return;}

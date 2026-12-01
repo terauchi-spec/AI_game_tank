@@ -26,27 +26,26 @@ test('the three rescue briefings share the transparent illustration and use the 
  assert.ok(art[20]&0x10);
 });
 
-test('all three rescues load the transparent VIP artwork and share its cached walking poses',()=>{
+test('all three rescues load the transparent VIP artwork and share its walking atlas',()=>{
  const h=start();
- const asset='assets/characters/escape-vip-magenta.webp';
+ const asset='assets/characters/escape-vip-walk.webp';
  const bytes=fs.readFileSync(path.join(root,asset));
  assert.equal(bytes.toString('ascii',8,12),'WEBP');
  assert.ok(bytes[20]&0x10,'WebP has a transparent alpha channel');
- assert.ok(bytes.length<=12500);
+ assert.ok(bytes.length<=35000);
  for(const [mode,beginner,advanced] of [['escapeTest',true,false],['escapeTest',false,false],['indoor',false,true]]){
   const variant=createGameEngine(root,{seed:7});
   variant.c.rescueVariant={mode,beginner,advanced};
   variant.run('stageMode=rescueVariant.mode;rescueBeginner=rescueVariant.beginner;rescueAdvancedTest=rescueVariant.advanced;reset(false)');
-  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-magenta\.webp\?v=/);
+  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-walk\.webp\?v=/);
  }
  assert.equal(h.run(`(()=>{
   let now=1000;performance.now=()=>now;
   const vip=mission.vip,im=CHARACTER_ART.escapeVip;
   drawEscapeVipArtwork(vip.x,vip.y,0,false,vip);
-  const poses=CHARACTER_POSES.get(im);
-  if(!poses?.has('free:0'))return false;
-  for(let i=0;i<48;i++){now+=30;vip.x+=2;drawEscapeVipArtwork(vip.x,vip.y,0,true,vip);}
-  return poses.has('free:4')&&poses.has('free:-4')&&poses.size<=9;
+  const frames=new Set();
+  for(let i=0;i<80;i++){now+=30;vip.x+=2;frames.add(escapeVipWalkFrame(vip,vip.x,vip.y,true,now));drawEscapeVipArtwork(vip.x,vip.y,0,true,vip);}
+  return frames.size===4&&!CHARACTER_POSES.has(im)&&escapeVipWalkFrame(vip,vip.x,vip.y,false,now)===1;
  })()`),true);
 });
 // Search for a continuous vehicle-width passage. Supplies placed after terrain
