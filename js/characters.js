@@ -1,5 +1,5 @@
 // Transparent WebP artwork is decoded once. Soldiers use cached limb poses;
-// the rescued VIP uses a four-frame walking atlas.
+// the rescued VIP slides four independent limbs beneath her head and torso.
 const CHARACTER_GRAPHICS_SCALE=.84; // 5% larger than the previous .8 display scale; gameplay radii stay unchanged.
 const CHARACTER_GRAPHICS_MODE='webp'; // Set to 'legacy' to restore all original character drawing.
 const CHARACTER_ART={},CHARACTER_GAIT=new WeakMap(),CHARACTER_LAYERS=new WeakMap(),CHARACTER_POSES=new WeakMap();
@@ -70,25 +70,33 @@ function characterGait(actor,x,y,moving,now,jog=true){
 }
 function loadEscapeVipArtwork(){
  if(CHARACTER_GRAPHICS_MODE!=='webp'||CHARACTER_ART.escapeVip)return;
- CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-walk.webp?v='+GAME_VERSION);
+ CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-parts.webp?v='+GAME_VERSION);
 }
-// Advance only with actual travel; reuse the shared distance-coupled gait state.
-function escapeVipWalkFrame(actor,x,y,moving,now){
- characterGait(actor,x,y,moving,now,false);
- const anim=actor&&CHARACTER_GAIT.get(actor);
- if(!moving||(anim&&now-anim.lastMove>=100))return 1;
- const phase=anim?anim.phase:now/110;
- return Math.floor(phase/(Math.PI/2))%4;
+// Five static source regions, not animation frames. Continuous displacement
+// uses the same distance-coupled gait as the player; no per-frame allocations.
+const ESCAPE_VIP_PARTS=[[152,135.2],[150,48],[150,48],[172.8,51.6],[172.8,50]];
+function drawEscapeVipParts(im,stride){
+ const cell=im.naturalWidth/5,unit=32/192;
+ const part=(index,x,y)=>{
+  const [w,h]=ESCAPE_VIP_PARTS[index];
+  g.drawImage(im,index*cell,0,w/192*cell,h/192*im.naturalHeight,x,y,w*unit,h*unit);
+ };
+ // Both toes point forward. Hide generous hip overlap under the fixed core.
+ for(const side of [-1,1]){
+  const step=side*stride;
+  part(side<0?3:4,-12+step*3.2,side*5.1-4.3);
+ }
+ // Contralateral arm swing: each arm moves opposite its same-side leg.
+ for(const side of [-1,1])part(side<0?1:2,-10-side*stride*3,side<0?-13:5);
+ part(0,-14,-11.3);
 }
 function drawEscapeVipArtwork(x,y,face,moving,actor){
  const im=CHARACTER_ART.escapeVip;
  if(CHARACTER_GRAPHICS_MODE!=='webp'||!assetOK(im))return false;
- const frame=escapeVipWalkFrame(actor,x,y,moving,performance.now());
+ const stride=characterGait(actor,x,y,moving,performance.now(),false);
  g.save();g.imageSmoothingEnabled=true;g.translate(x,y);g.scale(CHARACTER_GRAPHICS_SCALE,CHARACTER_GRAPHICS_SCALE);
  g.fillStyle='rgba(8,12,9,.30)';g.beginPath();g.ellipse(1,3,11,7,0,0,Math.PI*2);g.fill();
- g.rotate(face);
- const cell=im.naturalWidth/4;
- g.drawImage(im,frame*cell,0,cell,im.naturalHeight,-40*112/192,-20,40,40);
+ g.rotate(face);drawEscapeVipParts(im,stride);
  g.restore();return true;
 }
 function prepareCharacterLayers(im,includePack=true){

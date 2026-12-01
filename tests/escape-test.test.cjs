@@ -26,9 +26,9 @@ test('the three rescue briefings share the transparent illustration and use the 
  assert.ok(art[20]&0x10);
 });
 
-test('all three rescues load the transparent VIP artwork and share its walking atlas',()=>{
+test('all three rescues load the transparent VIP artwork and share its modular sliding artwork',()=>{
  const h=start();
- const asset='assets/characters/escape-vip-walk.webp';
+ const asset='assets/characters/escape-vip-parts.webp';
  const bytes=fs.readFileSync(path.join(root,asset));
  assert.equal(bytes.toString('ascii',8,12),'WEBP');
  assert.ok(bytes[20]&0x10,'WebP has a transparent alpha channel');
@@ -37,15 +37,15 @@ test('all three rescues load the transparent VIP artwork and share its walking a
   const variant=createGameEngine(root,{seed:7});
   variant.c.rescueVariant={mode,beginner,advanced};
   variant.run('stageMode=rescueVariant.mode;rescueBeginner=rescueVariant.beginner;rescueAdvancedTest=rescueVariant.advanced;reset(false)');
-  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-walk\.webp\?v=/);
+  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-parts\.webp\?v=/);
  }
  assert.equal(h.run(`(()=>{
   let now=1000;performance.now=()=>now;
   const vip=mission.vip,im=CHARACTER_ART.escapeVip;
   drawEscapeVipArtwork(vip.x,vip.y,0,false,vip);
-  const frames=new Set();
-  for(let i=0;i<80;i++){now+=30;vip.x+=2;frames.add(escapeVipWalkFrame(vip,vip.x,vip.y,true,now));drawEscapeVipArtwork(vip.x,vip.y,0,true,vip);}
-  return frames.size===4&&!CHARACTER_POSES.has(im)&&escapeVipWalkFrame(vip,vip.x,vip.y,false,now)===1;
+  const steps=new Set();
+  for(let i=0;i<80;i++){now+=30;vip.x+=2;drawEscapeVipArtwork(vip.x,vip.y,0,true,vip);steps.add(CHARACTER_GAIT.get(vip).phase);}
+  return steps.size===80&&!CHARACTER_POSES.has(im)&&characterGait(vip,vip.x,vip.y,false,now,false)===0;
  })()`),true);
 });
 // Search for a continuous vehicle-width passage. Supplies placed after terrain
