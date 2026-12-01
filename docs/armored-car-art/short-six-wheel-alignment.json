@@ -26,5 +26,8 @@
     -14,
     0,
     14
-  ]
+  ],
+  "bodyScale": 1.05,
+  "turretScale": 1.3,
+  "runtimeHullLength": 75.6
 }

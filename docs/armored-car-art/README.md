@@ -65,3 +65,13 @@ Validation: native Canvas composites at three body/gun angles reviewed alongside
 the truck; tests cover component aspect ratios/pivots, six tires, cache reuse,
 normal movement, narrow side clearance, nose/side bullet hits, rotated collision,
 wall-adjacent turning and coasting/companion footprints. No iPhone hardware test.
+
+## Size and loading adjustment (2026-12-01)
+
+The approved source PNG/WebP files are unchanged. Render the body and six tires
+at 1.05 times their initial size (75.6px hull length), and the gun mount at
+1.30 times its initial size, independently of the body multiplier. Scale each
+component around its own mounting pivot. The three-circle chassis collider
+uses the same 1.05 multiplier for radius and longitudinal offsets.
+Failed image requests retry at most twice, one second apart, with cache-busting
+URLs; successful layers remain cached. There are no new timers or image objects.

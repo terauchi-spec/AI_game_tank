@@ -16,7 +16,7 @@ function harness(){
 }
 test('armored car loads two source images once and keeps the complete pixel fallback until both images are ready',()=>{
  const h=harness();h.c.loadArmoredCarArtwork();h.c.loadArmoredCarArtwork();
- assert.equal(h.images.length,2);assert.equal(h.images[0].src,'assets/vehicles/player/armored/hull-short-six-wheel.webp?v=2026.12.01.2312');assert.equal(h.images[1].src,'assets/vehicles/player/armored/turret-short-six-wheel.webp?v=2026.12.01.2312');
+ assert.equal(h.images.length,2);assert.equal(h.images[0].src,'/assets/vehicles/player/armored/hull-short-six-wheel.webp?v=2026.12.01.2312');assert.equal(h.images[1].src,'/assets/vehicles/player/armored/turret-short-six-wheel.webp?v=2026.12.01.2312');
  assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);
  Object.assign(h.images[0],{complete:true,naturalWidth:147,naturalHeight:256});
  assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);
@@ -34,7 +34,7 @@ test('six pixel tires precede separate aspect-correct hull and turret images wit
  const rotations=h.commands.filter(c=>c[0]==='rotate').map(c=>c[1]);assert.deepEqual(rotations,[.3+Math.PI/2,1.2+Math.PI/2]);
  assert.equal(new Set(h.rasters.map(a=>a[5])).size,2);assert.equal(new Set(h.rasters.map(a=>a[6])).size,3);
  const left=Math.min(...h.rasters.map(a=>a[5])),right=Math.max(...h.rasters.map(a=>a[5]+a[7]));
- assert.ok(Math.abs(right-left-442*72/698)<1e-9);
+ assert.ok(Math.abs(right-left-442*72*1.05/698)<1e-9);
  assert.equal(h.c.g.globalAlpha,.45);assert.equal(h.c.g.imageSmoothingEnabled,false);assert.equal(h.depth(),0);
 });
 test('truck and armored cars share a single tread strip and keep per-vehicle signed motion phases',()=>{
@@ -54,4 +54,30 @@ test('parked and driven armored cars use the same persistent vehicle object; tur
  const v={kind:'tank',t:{id:'armored'}};c.drawVehicle(v,10,20,0,.2);c.p.tank=v;c.drawVehicle(v,12,20,0,.4);
  assert.equal(c.seen.length,2);assert.equal(c.seen[0][4],v);assert.equal(c.seen[1][4],v);
  c.drawVehicle(v,12,20,0,.4,'turret');assert.equal(c.seen.length,2);
+});
+
+test('a failed initial image retries after one second and returns to the approved artwork',()=>{
+ const h=harness();let now=0;h.c.Date={now:()=>now};h.c.loadArmoredCarArtwork();
+ const hull=h.images[0],turret=h.images[1];hull.complete=true;hull.onerror();
+ Object.assign(turret,{complete:true,naturalWidth:132,naturalHeight:256});
+ assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);assert.ok(!hull.src.includes('retry='));
+ now=1000;assert.equal(h.c.drawArmoredCarArt(0,0,0,0),false);assert.ok(hull.src.endsWith('&retry=1'));
+ Object.assign(hull,{complete:true,naturalWidth:147,naturalHeight:256});hull.onload();
+ assert.equal(h.c.drawArmoredCarArt(0,0,0,0),true);assert.equal(h.images.length,2);
+});
+test('persistent image failures have bounded retries and do not reload a successful layer',()=>{
+ const h=harness();let now=0;h.c.Date={now:()=>now};h.c.loadArmoredCarArtwork();
+ const image=h.images[0],good=h.images[1],goodSrc=good.src;
+ for(let i=0;i<6;i++){image.onerror();now+=1000;h.c.loadArmoredCarArtwork();}
+ assert.ok(image.src.endsWith('&retry=2'));assert.equal(good.src,goodSrc);assert.equal(h.images.length,2);
+});
+
+test('body grows five percent while the gun grows thirty percent around their independent pivots',()=>{
+ const h=harness();h.ready();h.c.armoredShape(0,0,0,0,{});const stamps=h.commands.filter(c=>c[0]==='drawImage');
+ assert.ok(Math.abs(stamps[0][5]-72*1.05)<1e-10);
+ assert.ok(Math.abs(stamps[0][4]-400*72/698*1.05)<1e-10);
+ assert.ok(Math.abs(stamps[1][4]-158*72/698*1.3)<1e-10);
+ assert.ok(Math.abs(stamps[1][5]-307*72/698*1.3)<1e-10);
+ assert.ok(Math.abs(stamps[1][2]+79*72/698*1.3)<1e-10);
+ assert.ok(Math.abs(stamps[1][3]+256*72/698*1.3)<1e-10);
 });

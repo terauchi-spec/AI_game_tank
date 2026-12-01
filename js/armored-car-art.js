@@ -1,10 +1,23 @@
 // Approved armored car: independently rotating WebP hull/turret over six pixel tires.
-const armoredCarArtwork=new Map();
+const ARMORED_CAR_BODY_SCALE=1.05,ARMORED_CAR_TURRET_SCALE=1.3;
+const armoredCarArtwork=new Map(),armoredCarLoadState=new Map();
 function armoredCarImage(layer){
  let image=armoredCarArtwork.get(layer);
  if(!image){
   image=new Image();image.decoding='async';
-  image.src='assets/vehicles/player/armored/'+layer+'-short-six-wheel.webp?v=2026.12.01.2312';armoredCarArtwork.set(layer,image);
+  const load={retries:0,failed:false,nextRetryAt:0};
+  armoredCarArtwork.set(layer,image);armoredCarLoadState.set(layer,load);
+  image.onload=()=>{load.failed=false;};
+  image.onerror=()=>{load.failed=true;load.nextRetryAt=Date.now()+1000;};
+  image.src='/assets/vehicles/player/armored/'+layer+'-short-six-wheel.webp?v=2026.12.01.2312';
+ }else{
+  const load=armoredCarLoadState.get(layer);
+  // A transient initial failure must not permanently lock this vehicle to pixel art.
+  // Retry only failed images, at most twice, never create a polling timer.
+  if(load.failed&&load.retries<2&&Date.now()>=load.nextRetryAt){
+   load.failed=false;load.retries++;
+   image.src='/assets/vehicles/player/armored/'+layer+'-short-six-wheel.webp?v=2026.12.01.2312&retry='+load.retries;
+  }
  }
  return image;
 }
@@ -14,7 +27,7 @@ function drawArmoredCarArt(x,y,body,ang,vehicle=null){
  if(!hull.complete||!(hull.naturalWidth>0)||!turret.complete||!(turret.naturalWidth>0))return false;
  if(typeof sharedVehicleTireStrip!=='function')return false;
  // Match the legacy outer tire width while retaining the approved source aspect ratio.
- const height=72,width=height*400/698,scale=height/698;
+ const height=72*ARMORED_CAR_BODY_SCALE,width=height*400/698,scale=height/698;
  const tireWidth=46*scale,tireHeight=134*scale;
  const phase=((truckTirePhase(vehicle,x,y,body)%4)+4)%4,strip=sharedVehicleTireStrip();
  g.save();g.translate(x,y);g.rotate(body+Math.PI/2);
@@ -26,15 +39,15 @@ function drawArmoredCarArt(x,y,body,ang,vehicle=null){
  }
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
  g.drawImage(hull,-199*scale,-344*scale,width,height);g.restore();
- // Both components use the same original-sheet pixel scale.
- const turretWidth=158*scale,turretHeight=307*scale;
+ // Scale the gun independently, retaining its original mounting pivot.
+ const turretScale=72/698*ARMORED_CAR_TURRET_SCALE,turretWidth=158*turretScale,turretHeight=307*turretScale;
  g.save();g.translate(x,y);g.rotate(ang+Math.PI/2);
  g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
- g.drawImage(turret,-79*scale,-256*scale,turretWidth,turretHeight);
+ g.drawImage(turret,-79*turretScale,-256*turretScale,turretWidth,turretHeight);
  g.restore();return true;
 }
 
-// Three overlapping circles follow the visible 72x46px chassis, not the gun barrel.
+// Three overlapping circles follow the visible enlarged chassis, not the gun barrel.
 // Reuse the same footprint for movement, shots, crushing and enemy vehicle contact.
 function armoredCarActor(actor){
  const v=actor===p?p.tank:actor?.vehicle||actor;
@@ -43,7 +56,7 @@ function armoredCarActor(actor){
 function armoredCarCircles(actor,x,y,test){
  const body=actor===p?p.body:actor?.vehicle?actor.face:actor.body||0;
  const ux=Math.cos(body),uy=Math.sin(body);
- for(const d of [-14,0,14])if(test(x+ux*d,y+uy*d,22))return true;
+ for(const d of [-14,0,14])if(test(x+ux*d*ARMORED_CAR_BODY_SCALE,y+uy*d*ARMORED_CAR_BODY_SCALE,22*ARMORED_CAR_BODY_SCALE))return true;
  return false;
 }
 function armoredCarTerrainBlocked(actor,x,y){
