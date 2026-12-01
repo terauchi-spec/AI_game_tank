@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.11.29.1431</title>
+<title>こっそり戦車大作戦 2026.12.01.2051</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1032,7 +1032,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.11.29.1431',FILE_CREATED_AT='2026/11/29 14:31',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.01.2051',FILE_CREATED_AT='2026/12/01 20:51',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -3184,6 +3184,7 @@ function rollRiverCrossing(ry,{jungle=false,chance=.75,maxWidth=jungle?250:600}=
  return {x:0,y:ry-riverH/2,w:WW,h:riverH,bridge:bridges[bridges.length-1]};
 }
 function reset(rerollSkills=true){
+ jungleStartledBirds.length=0;
  if(typeof clearFallenEnemies==='function'){clearFallenEnemies();loadFallenEnemyArtwork();}
  if(typeof decisiveBattle!=='undefined'){if(isDecisiveFacility())indoorWorld=null;decisiveBattle=null;desertTownEvents=null;}
  if(typeof stopGameAudio==='function')stopGameAudio();
@@ -3832,7 +3833,7 @@ function spawnRescueCross(actor){
  trimParts(1);parts.push({x:actor.x,y:actor.y-24,vx:0,vy:-32,life:.8,col:'#ef333e',sz:22,rescueCross:true});
 }
 function cannonCoverDebris(x,y,col='#8a7a55',amount=3){amount=Math.min(amount,MAX_PARTS);trimParts(amount);for(let i=0;i<amount;i++){const a=R()*6.28318,s=70+R()*150;parts.push({x:x+(R()-.5)*16,y:y+(R()-.5)*12,vx:Math.cos(a)*s,vy:Math.sin(a)*s*.58,z:2+R()*6,vz:105+R()*155,g:360,life:1.05+R()*.75,col,sz:5+R()*7,arcFrag:1,rot:R()*6.28,vr:(R()-.5)*9});}}
-function updateParts(dt){updateSpinifexScatters(dt);trimParts();let w=0;for(let i=0;i<parts.length;i++){const q=parts[i];q.life-=dt;if(q.life<=0)continue;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.arcFrag){q.vz-=q.g*dt;q.z=Math.max(0,(q.z||0)+q.vz*dt);q.rot=(q.rot||0)+(q.vr||0)*dt;if(q.z<=0&&q.vz<0){q.z=0;q.vz*=-.22;q.vx*=.68;q.vy*=.68;}}if(!q.rescueCross){q.vx*=q.arcFrag?.985:.93;q.vy*=q.arcFrag?.985:.93;}parts[w++]=q;}parts.length=w;}
+function updateParts(dt){updateJungleBirds(dt);updateSpinifexScatters(dt);trimParts();let w=0;for(let i=0;i<parts.length;i++){const q=parts[i];q.life-=dt;if(q.life<=0)continue;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.arcFrag){q.vz-=q.g*dt;q.z=Math.max(0,(q.z||0)+q.vz*dt);q.rot=(q.rot||0)+(q.vr||0)*dt;if(q.z<=0&&q.vz<0){q.z=0;q.vz*=-.22;q.vx*=.68;q.vy*=.68;}}if(!q.rescueCross){q.vx*=q.arcFrag?.985:.93;q.vy*=q.arcFrag?.985:.93;}parts[w++]=q;}parts.length=w;}
 function digUsesWaterFx(x,y,pad=11){
  return (water||[]).some(w=>w.oasis?oasisContains(w,x,y,pad):x>=w.x-pad&&x<=w.x+w.w+pad&&y>=w.y-pad&&y<=w.y+w.h+pad);
 }
@@ -4350,7 +4351,7 @@ function updateCommanderRocket(b,ox,oy,expired){
   const q={x:ox+(b.x-ox)*i/steps,y:oy+(b.y-oy)*i/steps},travelled=Math.hypot(q.x-b.sx,q.y-b.sy);
   if(q.x<left||q.x>left+W||q.y<top||q.y>top+H)return true;
   const hit=hitsC(q.x,q.y,3)||(vip?.hp>0&&D(vip,q)<12)||(playerExposed&&D(q,p)<(p.tank?TANK_HIT:10))||(allies||[]).some(a=>a.alive&&D(a,q)<10)||travelled>48&&(humans.some(h=>h!==b.commanderShooter&&h.alive&&D(h,q)<11)||etanks.some(e=>e.alive&&D(e,q)<TANK_HIT));
-  if(hit){if(scoreStats&&!scoreStats.finalized){const wall=nearbyCovers(q.x,q.y,4).find(c=>(c.playerBuilt||c.pb)&&circleHitsCover(q.x,q.y,3,c));if(wall)scoreStats.wallBlocks++;}commanderRocketBlast(q.x,q.y);return true;}
+  if(hit){const tree=nearbyCovers(q.x,q.y,6).find(c=>circleHitsCover(q.x,q.y,3,c));startleJungleBirds(tree);if(scoreStats&&!scoreStats.finalized){const wall=nearbyCovers(q.x,q.y,4).find(c=>(c.playerBuilt||c.pb)&&circleHitsCover(q.x,q.y,3,c));if(wall)scoreStats.wallBlocks++;}commanderRocketBlast(q.x,q.y);return true;}
  }
  if(expired){commanderRocketBlast(b.x,b.y);return true;}
  return false;
@@ -6585,7 +6586,7 @@ function update(dt){
    const hitObject=objectsInBox(minX,minY,maxX,maxY).find(o=>segmentHitsObject(segA,segB,o,b.k==='c'?2:0));
    if(hitObject){dead=true;if(b.k==='c'){damageObject(hitObject,'cannonDirect');}else if(b.k==='s'){damageObject(hitObject,'sniper');fb(b.x,b.y,10);burst(b.x,b.y,8,'#ffb86c',170);burst(b.x,b.y,6,'#e7e2c9',135);shake=Math.max(shake,2.2);}else{damageObject(hitObject,'mg');burst(b.x,b.y,4,'#b9b39a',90);}}
    if(!dead){const hitCover=coversInBox(minX,minY,maxX,maxY).find(c=>segmentHitsCover(segA,segB,c,b.k==='c'?2:0));
-    if(hitCover){dead=true;if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
+    if(hitCover){dead=true;if(b.k==='c')startleJungleBirds(hitCover);if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
    }
   }
   if(!dead&&b.from==='e'&&b.k==='c'&&hitGunTowerByEnemyCannon(b,ox,oy))dead=true;
@@ -8362,6 +8363,7 @@ function drawWorld(near,cx,cy,shakeX,shakeY){
   drawObject(o);
  }
  if(jungleCoversOnTop)drawJungleCoversAboveGrass(visibleCovers,cx,cy);
+ drawJungleBirds(cx,cy);
  // アンテナ上部・ロケット全体をすべての草むらより前面に重ねる。
  drawFrontlineAntennas(cx,cy,true);
  // 草むらに隠れた歩兵（プレイヤー・味方・敵兵）の輪郭強調は行わない。
@@ -9340,7 +9342,7 @@ function reportGameError(error){
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>
 <script src="js/jungle-placement-masks.js?v=2026.11.08.2145"></script>
-<script src="js/jungle.js?v=2026.11.15.0256"></script>
+<script src="js/jungle.js?v=2026.12.01.2051"></script>
 <script src="js/escape-test.js?v=2026.11.17.1619"></script>
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
