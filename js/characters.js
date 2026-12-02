@@ -74,7 +74,7 @@ function loadEscapeVipArtwork(){
 }
 // Five static parts: upper body, paired slacks, paired shoes. All decode once.
 // Coordinates reproduce the approved front/back preview at one tenth scale.
-const ESCAPE_VIP_PARTS=[[256,256,40.1,40.1],[61,38,9.5,5.9],[61,38,9.5,5.9],[56,24,8.8,3.8],[56,24,8.8,3.8]];
+const ESCAPE_VIP_PARTS=[[256,256,40.1,40.1],[61,38,9.5,5.9],[61,38,9.5,5.9],[56,24,13.2,5.7],[56,24,13.2,5.7]];
 function drawEscapeVipParts(im,stride){
  const cell=im.naturalWidth/5;
  const part=(index,x,y)=>{
@@ -84,8 +84,8 @@ function drawEscapeVipParts(im,stride){
  for(const side of [-1,1]){
   const step=side*stride,index=side<0?0:1;
   // Heel moves farther than trousers; trousers cover the ankle connection.
-  part(3+index,-6.9+step*12.96,side*6.1-1.9);
-  part(1+index,-7.3+step*9.84,side*5.9-2.9);
+  part(3+index,-9.1+step*15.552,side*6.1-2.85);
+  part(1+index,-7.3+step*11.808,side*5.9-2.9);
  }
  // Torso occludes hips, with the same subtle counter-motion as the preview.
  const phaseBob=stride===0?0:(1-2*stride*stride)*.11;
