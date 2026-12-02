@@ -84,8 +84,8 @@ function drawEscapeVipParts(im,stride){
  for(const side of [-1,1]){
   const step=side*stride,index=side<0?0:1;
   // Heel moves farther than trousers; trousers cover the ankle connection.
-  part(3+index,-6.9+step*10.8,side*6.1-1.9);
-  part(1+index,-7.3+step*8.2,side*5.9-2.9);
+  part(3+index,-6.9+step*12.96,side*6.1-1.9);
+  part(1+index,-7.3+step*9.84,side*5.9-2.9);
  }
  // Torso occludes hips, with the same subtle counter-motion as the preview.
  const phaseBob=stride===0?0:(1-2*stride*stride)*.11;
@@ -95,7 +95,7 @@ function drawEscapeVipArtwork(x,y,face,moving,actor){
  const im=CHARACTER_ART.escapeVip;
  if(CHARACTER_GRAPHICS_MODE!=='webp'||!assetOK(im))return false;
  const stride=characterGait(actor,x,y,moving,performance.now(),false);
- g.save();g.imageSmoothingEnabled=true;g.translate(x,y);g.scale(CHARACTER_GRAPHICS_SCALE,CHARACTER_GRAPHICS_SCALE);
+ g.save();g.imageSmoothingEnabled=true;g.translate(x,y);g.scale(CHARACTER_GRAPHICS_SCALE*1.1,CHARACTER_GRAPHICS_SCALE*1.1);
  g.fillStyle='rgba(8,12,9,.30)';g.beginPath();g.ellipse(1,3,11,7,0,0,Math.PI*2);g.fill();
  g.rotate(face);drawEscapeVipParts(im,stride);
  g.restore();return true;
