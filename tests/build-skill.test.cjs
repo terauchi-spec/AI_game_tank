@@ -130,3 +130,11 @@ test('holding locks facing, starts small construction after threshold, stops on 
  c.p.x+=120;c.updateBuildHold(.2);assert.equal(c.builtWalls.length,2);c.keys.KeyS=false;c.updateBuildHold(.01);assert.equal(c.p.buildHold,null);assert.equal(c.p.scd,1.5);
  c.keys.KeyS=true;c.updateBuildHold(1);assert.equal(c.builtWalls.length,2,'cooldown blocks a new hold');
 });
+
+test('held small walls stay ahead of locked facing regardless of travel direction',()=>{
+ for(let i=0;i<8;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[0,0]]){
+  const c=harness();c.p.body=i*Math.PI/4;c.p.buildMoveX=dx;c.p.buildMoveY=dy;
+  assert.equal(c.placeBuildWall(true),true);safe(c,[]);
+  for(const q of c.builtWalls[0].parts)for(const [x,y] of [[q.x,q.y],[q.x+q.w,q.y+q.h]])assert.ok((x-c.p.x)*Math.cos(c.p.body)+(y-c.p.y)*Math.sin(c.p.body)>0);
+ }
+});
