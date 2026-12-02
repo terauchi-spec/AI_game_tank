@@ -93,7 +93,7 @@ function drawEscapeVipParts(im,stride){
  // Slide the exposed hands opposite their same-side feet. Keep head and shoulders fixed.
  for(const [sy,sh,swing] of [[0,64,1],[64,126,0],[190,66,-1]]){
   g.drawImage(im,0,sy/256*im.naturalHeight,cell,sh/256*im.naturalHeight,
-   torsoX+swing*stride*1.2,torsoY+sy/256*40.1,40.1,sh/256*40.1);
+   torsoX+swing*stride*1.8,torsoY+sy/256*40.1,40.1,sh/256*40.1);
  }
 }
 function drawEscapeVipArtwork(x,y,face,moving,actor){
