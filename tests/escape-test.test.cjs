@@ -28,7 +28,7 @@ test('the three rescue briefings share the transparent illustration and use the 
 
 test('all three rescues load the transparent VIP artwork and share its modular sliding artwork',()=>{
  const h=start();
- const asset='assets/characters/escape-vip-parts.webp';
+ const asset='assets/characters/escape-vip-front-back.webp';
  const bytes=fs.readFileSync(path.join(root,asset));
  assert.equal(bytes.toString('ascii',8,12),'WEBP');
  assert.ok(bytes[20]&0x10,'WebP has a transparent alpha channel');
@@ -37,7 +37,7 @@ test('all three rescues load the transparent VIP artwork and share its modular s
   const variant=createGameEngine(root,{seed:7});
   variant.c.rescueVariant={mode,beginner,advanced};
   variant.run('stageMode=rescueVariant.mode;rescueBeginner=rescueVariant.beginner;rescueAdvancedTest=rescueVariant.advanced;reset(false)');
-  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-parts\.webp\?v=/);
+  assert.match(variant.run('CHARACTER_ART.escapeVip.src'),/^assets\/characters\/escape-vip-front-back\.webp\?v=/);
  }
  assert.equal(h.run(`(()=>{
   let now=1000;performance.now=()=>now;

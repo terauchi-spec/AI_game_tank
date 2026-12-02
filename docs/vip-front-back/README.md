@@ -1,0 +1,1 @@
+Approved front/back walking preview implemented as continuous sliding, not animation frames. Source PNG originals retained. Runtime WebP five static cells: upper body, upper/lower slacks, upper/lower shoe. Coordinates reproduce the approved 560x480 preview at 1/10 scale. Shared distance-coupled player gait controls opposite leg motion; rear heel and slacks emerge behind torso.

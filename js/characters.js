@@ -70,29 +70,26 @@ function characterGait(actor,x,y,moving,now,jog=true){
 }
 function loadEscapeVipArtwork(){
  if(CHARACTER_GRAPHICS_MODE!=='webp'||CHARACTER_ART.escapeVip)return;
- CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-parts.webp?v='+GAME_VERSION);
+ CHARACTER_ART.escapeVip=makeAssetImage('assets/characters/escape-vip-front-back.webp?v='+GAME_VERSION);
 }
-// Five static source regions, not animation frames. Continuous displacement
-// uses the same distance-coupled gait as the player; no per-frame allocations.
-const ESCAPE_VIP_PARTS=[[152,135.2],[150,48],[150,48],[172.8,51.6],[172.8,50]];
+// Five static parts: upper body, paired slacks, paired shoes. All decode once.
+// Coordinates reproduce the approved front/back preview at one tenth scale.
+const ESCAPE_VIP_PARTS=[[256,256,40.1,40.1],[61,38,9.5,5.9],[61,38,9.5,5.9],[56,24,8.8,3.8],[56,24,8.8,3.8]];
 function drawEscapeVipParts(im,stride){
- const cell=im.naturalWidth/5,unit=32/192;
+ const cell=im.naturalWidth/5;
  const part=(index,x,y)=>{
-  const [w,h]=ESCAPE_VIP_PARTS[index];
-  g.drawImage(im,index*cell,0,w/192*cell,h/192*im.naturalHeight,x,y,w*unit,h*unit);
+  const [w,h,dw,dh]=ESCAPE_VIP_PARTS[index];
+  g.drawImage(im,index*cell,0,w/256*cell,h/256*im.naturalHeight,x,y,dw,dh);
  };
- // Both toes point forward. Hide generous hip overlap under the fixed core.
  for(const side of [-1,1]){
-  const step=side*stride;
-  part(side<0?3:4,-12+step*3.2,side*5.1-4.3);
+  const step=side*stride,index=side<0?0:1;
+  // Heel moves farther than trousers; trousers cover the ankle connection.
+  part(3+index,-6.9+step*10.8,side*6.1-1.9);
+  part(1+index,-7.3+step*8.2,side*5.9-2.9);
  }
- // Open the arms outward from covered shoulder anchors, matching the relaxed
- // reference pose. Keep contralateral sliding along the world-facing X axis.
- for(const side of [-1,1]){
-  g.save();g.translate(-9-side*stride*3,side*7);g.rotate(side*.42);
-  part(side<0?1:2,0,-4);g.restore();
- }
- part(0,-14,-11.3);
+ // Torso occludes hips, with the same subtle counter-motion as the preview.
+ const phaseBob=stride===0?0:(1-2*stride*stride)*.11;
+ part(0,-27.2-stride*.18,-17.6+phaseBob);
 }
 function drawEscapeVipArtwork(x,y,face,moving,actor){
  const im=CHARACTER_ART.escapeVip;
