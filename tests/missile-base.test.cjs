@@ -89,3 +89,8 @@ test('each destruction objective keeps the remaining building, rubble and ground
   })()`),id);
  }
 });
+
+test('missile movement walls are straight and ignore projecting side pillars',()=>{
+ const h=stage('base');
+ assert.equal(h.run(`(()=>{for(let row=8;row<=59;row++){const y=base.y+(row*8+4)/512*base.h;for(const sx of [20,750])if(circleHitsBase(base.x+sx/768*base.w,y,0,true))return false;for(const sx of [35,735])if(!circleHitsBase(base.x+sx/768*base.w,y,0,true))return false;}return true;})()`),true);
+});
