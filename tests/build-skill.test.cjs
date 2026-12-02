@@ -115,3 +115,18 @@ test('damaged wall pieces retain the original expiry and blink together',()=>{
  assert.ok(c.covers.every(q=>q.buildGroup.blinkHidden));
  c.now=11000;c.cleanBuiltWalls(500,500);assert.equal(c.covers.length,0);assert.equal(c.builtWalls.length,0);
 });
+
+test('small walls share exactly five normal wall units and destroyed groups release capacity',()=>{
+ const c=harness();for(let i=0;i<20;i++){c.p.x=100+i*120;assert.equal(c.placeBuildWall(true),true);}
+ assert.equal(c.placeBuildWall(true),false);assert.equal(c.placeBuildWall(),false);
+ const removed=c.builtWalls.slice(0,4).flatMap(w=>w.parts);c.covers=c.covers.filter(q=>!removed.includes(q));c.p.x=100;
+ assert.equal(c.placeBuildWall(),true);assert.equal(c.builtWalls.reduce((n,w)=>n+w.buildCost,0),440);
+});
+test('holding locks facing, starts small construction after threshold, stops on release and respects charge',()=>{
+ const c=harness();c.skill='build';c.keys={KeyS:true};c.p.scd=0;c.p.ang=0;c.setSkillCooldown=t=>{c.p.scd=t;};
+ c.updateBuildHold(.1);assert.equal(c.builtWalls.length,0);c.p.body=1;c.p.ang=2;c.updateBuildHold(.21);
+ assert.equal(c.p.body,0);assert.equal(c.p.ang,0);assert.equal(c.builtWalls.length,1);assert.equal(c.builtWalls[0].buildCost,22);
+ c.updateBuildHold(1);assert.equal(c.builtWalls.length,1,'standing cannot pile up walls');
+ c.p.x+=120;c.updateBuildHold(.2);assert.equal(c.builtWalls.length,2);c.keys.KeyS=false;c.updateBuildHold(.01);assert.equal(c.p.buildHold,null);assert.equal(c.p.scd,1.5);
+ c.keys.KeyS=true;c.updateBuildHold(1);assert.equal(c.builtWalls.length,2,'cooldown blocks a new hold');
+});

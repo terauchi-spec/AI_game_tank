@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.02.2244</title>
+<title>こっそり戦車大作戦 2026.12.03.0846</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -785,7 +785,7 @@ body.success-open .mission-briefing-image{transform-origin:center bottom;animati
 <li><strong>相棒：</strong>青いヘルメットラインの味方が敵司令本部を目指しつつプレイヤーの歩調を模倣します。プレイヤーの行動から潜入・慎重移動・通常前進・突破・戦闘・退避を判断し、約0.35秒ごとに移動先を選びます。草むらや遮蔽物を活用し、速度と距離を調整しながら同行します。交戦時は敵に援護射撃します。画面内にとどまり、敵の攻撃対象にもなります。HP3で、倒れると赤十字の救急箱アイコンが表示され、徒歩で触れると回復します。プレイヤーの設置爆弾の爆風で5秒間気絶し、接触すると早期復帰します。増援・相棒・猟犬を接触で救助すると赤十字が浮かんで消え、15秒間は再び気絶しません。味方兵・相棒は時間経過による気絶からの復帰後も5秒間再気絶しません。行動モードを問わず100px以内の敵兵に近づき、25px以内で羽交い絞めにして気絶させます。相棒が気絶中は敵兵と同じ星のアイコンが回転します。ルート線上・その50px以内に未搭乗の乗り物があれば、移動途中で搭乗してルートに沿って進みます。戦車は主砲・機銃、装甲車は機銃で援護し、武器を持たないトラックは体当たりで戦います。S短押しで手を振るハンドサインの吹き出しを出してプレイヤーへ戻るバックアップモード、0.18秒の長押しでプレイヤーだけの吹き出しにグーのハンドサインを表示して移動キーでルートを描き、離すと指差しのハンドサインへ切り替わり、すぐにルート移動を始めます。指差しの吹き出しは1秒間表示します。スキルボタンを押している間はプレイヤーが移動できません。青い破線の先端に進行方向の矢印を表示します。相棒がプレイヤーの乗り物に同乗すると機銃を相棒が担当し、プレイヤーは機銃を撃てません。プレイヤーが相棒の乗り物に同乗すると、相棒が設定済みルートを運転し、プレイヤーが機銃を担当します。同乗アイコンは車体に重ねて表示します。ルート作成中に壁に触れた場合は描き始めへ戻し、移動中に立ち往生した場合も開始地点へ戻ります。ルート確定後は指示線を表示しません。救助待ちや気絶中でも、画面外10秒またはプレイヤーから長時間離れると画面内の救助可能な場所へ復帰します。</li>
 <li><strong>増援：</strong>味方兵士がパラシュート降下して戦闘を援護。同時に最大5人。チャージ6秒。着地後、オブジェクトの爆風では吹き飛ばされますが、気絶しません。敵戦車の砲撃爆風では5秒間（制圧では10秒間）気絶します。気絶中は移動と射撃を停止し、頭上の星が目印になります。</li>
 <li><strong>突貫：</strong>正面にドリルを展開。持続5秒、終了後は6秒チャージ。遮蔽物の破壊に利用できます。</li>
-<li><strong>建築：</strong>移動中は進行方向の後ろ、停止中は正面にコンクリート防護壁を設置。周囲の空きに合わせて位置・サイズを調整。最大5枚、チャージ1.5秒。設置から10秒で消滅し、直前に3回明滅します。</li>
+<li><strong>建築：</strong>移動中は進行方向の後ろ、停止中は正面にコンクリート防護壁を設置。周囲の空きに合わせて位置・サイズを調整。短押しで通常壁、長押しで向きを固定して小壁を連続設置。合計は通常壁5枚分（小壁20個分）、チャージ1.5秒。設置から10秒で消滅し、直前に3回明滅します。</li>
 <li><strong>火炎：</strong>前方約20mまで火炎を伸ばし、長押しで連続放射。最大3秒分を蓄積し、消費分が徐々に回復します。</li>
 <li><strong>猟犬：</strong>犬がプレイヤーに追従。Sで前方へ走らせ、近くの敵兵に突撃して気絶させます。</li>
 <li><strong>狙撃：</strong>ライフルを展開し、1秒静止後にスコープで遠距離を狙います。倍率は1.5／2.5／3.5倍。射撃後の再装填は3秒。敵歩兵は貫通して一撃で倒せますが、地形・オブジェクト・戦車で弾が止まります。</li>
@@ -1027,7 +1027,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.02.2244',FILE_CREATED_AT='2026/12/02 22:44',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.03.0846',FILE_CREATED_AT='2026/12/03 08:46',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -2075,7 +2075,7 @@ const SK=[
  {id:'dig',n:'潜伏',d:'0.5秒の潜行準備の後、最大5秒間潜伏\n潜行1秒後に敵表示・草むら内の敵輪郭を非表示\n川では泳いで潜伏（移動60%）／泥で強制解除／解除後CT5秒'},
  {id:'decoy',n:'偽装',d:'身代わりを設置して\n敵の注意を5秒間そらす'},
  {id:'buddy',n:'増援',d:'味方兵士がパラシュート降下\n最大5人まで同時に援護\n移動速度は歩兵の90%'},
- {id:'build',n:'建築',d:'移動中は後ろ／停止中は正面に設置\n最大5枚／チャージ1.5秒\n10秒で消滅（直前に3回明滅）'},
+ {id:'build',n:'建築',d:'移動中は後ろ／停止中は正面に設置\n長押しで小壁を連続設置・向き固定\n合計は通常壁5枚分／チャージ1.5秒\n10秒で消滅（直前に3回明滅）'},
  {id:'flame',n:'火炎',d:'正面20mへ火炎放射（先端到達1秒）\n最大3秒・使用分×4秒で全回復\n回復中も再使用可能'},
  {id:'drill',n:'突貫',d:'正面にドリルを展開\n0.5秒で遮蔽物を破壊\n持続5秒'},
  {id:'hound',n:'猟犬',d:'猟犬が斜め後ろを追従\nSで正面へ3m自動ダッシュ（長押しで延長）→周囲10mの敵兵へ突撃\n敵がいなければ帰還／3秒噛みついて気絶\n帰還中に障害物へ当たるとS字で迷子→前方120°・50m＋全周15mで再発見'},
@@ -5595,8 +5595,9 @@ function buildWallParts(cx,cy,wa,length,born){
  }
  return parts;
 }
-function placeBuildWall(){
- if(activeBuiltWalls().length>=5){say('防護壁は最大5枚まで');return false;}
+function placeBuildWall(small=false){
+ const used=activeBuiltWalls().reduce((n,w)=>n+(w.buildCost||88),0),cost=small?22:88;
+ if(used+cost>440){say('防護壁は最大5枚まで');return false;}
  const mx=p.buildMoveX||0,my=p.buildMoveY||0,moving=Math.hypot(mx,my)>.01;
  const step=Math.PI/4,direction=moving?Math.atan2(my,mx)+Math.PI:p.body;
  const a=Math.round(direction/step)*step,wa=a+Math.PI/2,born=performance.now();
@@ -5615,7 +5616,7 @@ function placeBuildWall(){
   anchors.push({x,y,reachable:null});
  }
  // Prefer the original full wall. Shorten it progressively only when no nearby full wall fits.
- for(const length of [88,72,56,40,24,16])for(const center of anchors){
+ for(const length of (small?[22]:[88,72,56,40,24,16]))for(const center of anchors){
   if(center.reachable===null)center.reachable=
    !localCovers.some(o=>segmentHitsCover(p,center,o,2))&&
    !localObjects.some(o=>segmentHitsObject(p,center,o,2));
@@ -5628,12 +5629,25 @@ function placeBuildWall(){
    blockers.some(q=>ov2(q.rect,c,2))||objectRects.some(o=>ov2(o,c,2))||
    water.some(o=>ov2(o,c,2))||ov2(c,base,18));
   if(bad)continue;
-  const wall={parts,born,blinkHidden:false};
+  const wall={parts,born,blinkHidden:false,buildCost:cost};
   for(const part of parts)part.buildGroup=wall;
   covers.push(...parts);builtWalls.push(wall);
   burst(center.x,center.y,12,'#c6c9c5',75);sfx('build');say('コンクリート防護壁を設置');return true;
  }
  say('ここには建築できない');return false;
+}
+// Hold state lives on the current player and clears on release, pause or skill change.
+function updateBuildHold(dt){
+ const held=skill==='build'&&keys.KeyS&&!p.tank&&!(p.dig>0)&&!(p.digPrep>0)&&!(p.drill>0)&&!(p.grappleT>0);
+ if(!held){
+  if(p.buildHold){const h=p.buildHold;p.buildHold=null;if(h.allowed&&skill==='build'&&!keys.KeyS&&!p.tank&&!(p.dig>0)&&!(p.drill>0)&&!(p.grappleT>0)){if(h.time<.3){if(placeBuildWall())setSkillCooldown(1.5);}else if(h.placed)setSkillCooldown(1.5);}}
+  return;
+ }
+ if(!p.buildHold)p.buildHold={time:0,body:p.body,ang:p.ang,allowed:p.scd<=0,placed:false,wait:0,x:NaN,y:NaN};
+ const h=p.buildHold;h.time+=dt;h.wait=Math.max(0,h.wait-dt);p.body=h.body;p.ang=h.ang;skillReq=false;
+ if(!h.allowed||h.time<.3||h.wait>0||Math.hypot(p.x-h.x,p.y-h.y)<20)return;
+ h.wait=.12;
+ if(placeBuildWall(true)){h.placed=true;h.x=p.x;h.y=p.y;}
 }
 function cleanBuiltWalls(cy,cx){
  const keep=[],expired=new Set(),now=performance.now();
@@ -6325,6 +6339,7 @@ function update(dt){
  const autoFlight=debugMode===4;
  const ix=(partnerOrder.pressed||partnerOrder.drawing||isPartnerDrivenVehicle()||stageMode==='training'&&training?.step===6)?0:autoFlight?0:(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iy=(partnerOrder.pressed||partnerOrder.drawing||isPartnerDrivenVehicle()||stageMode==='training'&&training?.step===6)?0:autoFlight?-1:(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),il=Math.hypot(ix,iy)||1,V=p.tank,T=V&&V.t,isTruck=!!(V&&V.kind==='truck'),isWheeled=truckLikeVehicle(V),isFighter=!!(V&&V.kind==='fighter');
  const buildStartX=p.x,buildStartY=p.y;
+ if(skill==='build'&&keys.KeyS&&!p.tank&&!p.buildHold)p.buildHold={time:0,body:p.body,ang:p.ang,allowed:p.scd<=0,placed:false,wait:0,x:NaN,y:NaN};
  const prepDig=p.digPrep>0,sp=T?(debugMode>=3&&isFighter?T.sp*3:T.sp):150,r=T?(isFighter?24:isTruck?20:TANK_HIT):8;let frameMove=0;
  const areaDebugInfiniteFuel=!!(p.tank&&(p.tank.kind==='tank'||p.tank.kind==='truck')&&(areaDebugEnabled||p.tank.debugInfinite));
  const areaDebugInfiniteAmmo=!!(p.tank&&p.tank.kind==='tank'&&(areaDebugEnabled||p.tank.debugInfinite));
@@ -6352,7 +6367,7 @@ function update(dt){
     else V.f=FIGHTER_TYPE.fmax;
     if(isWheeled&&frameMove>0){V.lastDriveSpeed=frameMove/Math.max(.001,dt);V.lastDriveAt=performance.now();}
    }
-   if(!steeringVehicle){if(!p.flameActive)p.body=desired;else if(Number.isFinite(p.flameLockA))p.body=p.flameLockA;}
+   if(!steeringVehicle){if(p.buildHold&&keys.KeyS)p.body=p.buildHold.body;else if(!p.flameActive)p.body=desired;else if(Number.isFinite(p.flameLockA))p.body=p.flameLockA;}
    if(isTruck||isFighter)p.ang=p.body;
    if(isWheeled&&frameMove>0)checkDrivenTruckCrash();
   }else{V.playerPivoting=false;if(msgT<=0)say('ガソリン切れ!Aで降車');}
@@ -6361,6 +6376,7 @@ function update(dt){
  if((weather==='rain'||weather==='squall')&&zoneAt(p.y).n==='砂漠街')clearRainInDryArea();
  // Use this frame's actual movement so stopping or sliding along a wall updates placement immediately.
  if(skill==='build'){p.buildMoveX=p.x-buildStartX;p.buildMoveY=p.y-buildStartY;}
+ updateBuildHold(dt);
  // 潜伏前の0.5秒は静止して潜行アニメーションを再生。潜伏5秒は準備完了後に開始する。
  if(p.digPrep>0){
   p.digPrep=Math.max(0,p.digPrep-dt);
@@ -9334,7 +9350,7 @@ function reportGameError(error){
 <script src="js/intro.js?v=2026.11.19.2241"></script>
 <script src="js/unlocks.js?v=2026.11.11.2308"></script>
 <script src="js/enemy-bomber.js?v=2026.11.28.0033"></script>
-<script src="js/characters.js?v=2026.12.02.2244"></script>
+<script src="js/characters.js?v=2026.12.03.0846"></script>
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
 <script src="js/training.js?v=2026.10.31.0728"></script>
@@ -9666,7 +9682,7 @@ if(!window.PointerEvent){
  cv.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(!t)return;e.preventDefault();const r=cv.getBoundingClientRect();mx=(t.clientX-r.left)*W/r.width;my=(t.clientY-r.top)*H/r.height;if(state==='title')handleTitlePointer(mx,my);else if(state==='help')handleHelpPointer(mx,my);else if(state==='skill'){handleSkillMenuPointer(mx,my);}else if(state==='win'||state==='lose'){handleResultPointer(mx,my);}},{passive:false});
 }
 
-const clearInputs=()=>{if(typeof finishPartnerOrder==='function')finishPartnerOrder(false);resetContinuousTouch();cancelButtonHolds();for(const k in keys)keys[k]=false;for(const k in st)st[k]=0;end();stickPointerType='';buttonPointers.clear();actionPointer=null;actionKey=null;actionAimPointer=null;skillAimPointer=null;touchTurretAngle=null;analogStickX=0;analogStickY=0;dPressHandled=false;bombReq=false;cannonReq=false;interact=false;skillReq=false;knob.style.transform='';document.querySelectorAll('[data-k]').forEach(el=>el.classList.remove('on'));actionBtn.classList.remove('on');mdown=false;};
+const clearInputs=()=>{if(typeof p!=='undefined'&&p&&p.buildHold){if(p.buildHold.placed){p.scd=Math.max(p.scd,1.5);}p.buildHold=null;}if(typeof finishPartnerOrder==='function')finishPartnerOrder(false);resetContinuousTouch();cancelButtonHolds();for(const k in keys)keys[k]=false;for(const k in st)st[k]=0;end();stickPointerType='';buttonPointers.clear();actionPointer=null;actionKey=null;actionAimPointer=null;skillAimPointer=null;touchTurretAngle=null;analogStickX=0;analogStickY=0;dPressHandled=false;bombReq=false;cannonReq=false;interact=false;skillReq=false;knob.style.transform='';document.querySelectorAll('[data-k]').forEach(el=>el.classList.remove('on'));actionBtn.classList.remove('on');mdown=false;};
 window.trainingClearInputs=clearInputs;
 const resetBtn=document.getElementById('resetBtn');
 const backToTitle=e=>{
