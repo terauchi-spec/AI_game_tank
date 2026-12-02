@@ -3,20 +3,14 @@
 Both operation types use the adopted stick: 22% per-axis touch dead zone and a
 visible `停止` center. Mouse remains 30%; keyboard behavior is unchanged.
 The game defaults to **タイプ1：タップ** with the original right-hand buttons.
-The in-game ☰ pause menu offers **タイプ2：スライド** with the continuous-touch
-surface described below. Switching keeps the mission paused, clears all held
-inputs/aim/pending shots, and persists `1` or `2` as `tankGameControlTypeV1`.
-Failure to access storage does not block the current-session selection.
-
-Saved valid settings take precedence over the legacy `?continuousTouch=1` link.
-That link selects type 2 only when no valid saved preference exists. Slider
-handlers install lazily once, and remain guarded when switching back to type 1.
-There are no new polling timers or frame-loop work. The old 0.2s hold and full
-list recovery remain separate opt-in experiments and are not adopted here.
-
-Type 2 retains its narrower aim/partner-order drag region and main-gun firing
-on leaving B; the menu notes the aim limit. Type 1 retains the original aim and
-partner drag behavior. Full physical iPhone validation is still outstanding.
+The pause menu offers **タイプ2：大きなボタン**: square B/A/S buttons sized
+min(22vw, 92px), using the same tap and drag/release input as type 1.
+Switching stays paused, clears held inputs and aim, and persists 1 or 2 under
+tankGameControlTypeV1. Existing saved type 2 now selects the larger buttons.
+The retired continuousTouch URL no longer enables slide input. No slide surface
+listeners or extra timers are installed. Storage denial does not block switching.
+The stick dead zone, gameplay and button actions remain unchanged.
+Physical iPhone layout and comfort testing remain outstanding.
 
 The comparison snapshots below are historical and intentionally unchanged;
 their sensitivity settings do not describe the newly adopted game's defaults.
