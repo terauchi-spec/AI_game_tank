@@ -97,22 +97,22 @@ test('walls survive off-screen until ten seconds, then release collision and the
  c.now=11000;c.cleanBuiltWalls(500,500);assert.equal(c.builtWalls.length,0);assert.deepEqual(Array.from(c.covers),[unrelated]);
  assert.equal(c.placeBuildWall(),true);
 });
-test('last 1.5 seconds blink off and on exactly three times without dropping collision',()=>{
+test('walls remain visible and solid until expiry',()=>{
  const c=harness();c.placeBuildWall();const wall=c.builtWalls[0],count=c.covers.length;
  for(const [age,hidden] of [[0,false],[8499,false],[8500,true],[8750,false],[9000,true],[9250,false],[9500,true],[9750,false],[9999,false]]){
-  c.now=1000+age;c.cleanBuiltWalls(500,500);assert.equal(wall.blinkHidden,hidden,'age '+age);assert.equal(c.covers.length,count);
+  c.now=1000+age;c.cleanBuiltWalls(500,500);assert.equal(wall.blinkHidden,false,'age '+age);assert.equal(c.covers.length,count);
  }
  c.now=11000;c.cleanBuiltWalls(500,500);assert.equal(c.covers.length,0);
 });
-test('damaged wall pieces retain the original expiry and blink together',()=>{
+test('damaged wall pieces retain expiry without blinking',()=>{
  const c=harness();c.placeBuildWall();
  Object.assign(c,{coverFragmentRect:o=>o,coverHitCircle:()=>null,rockHitEllipse:()=>null,FRAG_COLORS:{1:['#777']},CCol:[],
   markFragmentRenderRemoved(){},markFragmentRenderDirty(){}});
  vm.runInContext(html.slice(html.indexOf('function carve('),html.indexOf('function useSkill(')),c);
  const wall=c.builtWalls[0],part=wall.parts[0];c.carve(part.x+part.w/2,part.y+part.h/2,7,false,null);
  assert.ok(c.covers.length>1);assert.ok(c.covers.every(q=>q.fr&&q.buildGroup===wall));
- c.now=9500;c.cleanBuiltWalls(500,500);assert.equal(c.builtWalls.length,1);assert.equal(wall.blinkHidden,true);
- assert.ok(c.covers.every(q=>q.buildGroup.blinkHidden));
+ c.now=9500;c.cleanBuiltWalls(500,500);assert.equal(c.builtWalls.length,1);assert.equal(wall.blinkHidden,false);
+ assert.ok(c.covers.every(q=>!q.buildGroup.blinkHidden));
  c.now=11000;c.cleanBuiltWalls(500,500);assert.equal(c.covers.length,0);assert.equal(c.builtWalls.length,0);
 });
 
@@ -137,4 +137,8 @@ test('held small walls stay ahead of locked facing regardless of travel directio
   assert.equal(c.placeBuildWall(true),true);safe(c,[]);
   for(const q of c.builtWalls[0].parts)for(const [x,y] of [[q.x,q.y],[q.x+q.w,q.y+q.h]])assert.ok((x-c.p.x)*Math.cos(c.p.body)+(y-c.p.y)*Math.sin(c.p.body)>0);
  }
+});
+
+test('normal and small walls emit placement smoke exactly once at expiry',()=>{
+ for(const small of [false,true]){const c=harness(),smoke=[];c.burst=(...args)=>smoke.push(args);c.placeBuildWall(small);const placed=smoke[0];c.now=10999;c.cleanBuiltWalls();assert.equal(smoke.length,1);c.now=11000;c.cleanBuiltWalls();assert.deepEqual(smoke[1],placed);c.cleanBuiltWalls();assert.equal(smoke.length,2);}
 });
