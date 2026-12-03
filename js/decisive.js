@@ -181,7 +181,7 @@ function addDesertTownBuildings(z){
   if(z.areaDebug||i===0){
    // Leave the opening on alternating sides so no northbound line crosses the town.
    const openRight=(z.areaDebug?i:z.decisiveArea)%2===1;
-   const emplace=R()<.35;
+   const emplace=R()<.8;
    for(let column=0;column<3;column++){
     const offset=column*(DESERT_SANDBAG_W+DESERT_TOWN_GATE_GAP);
     const x=openRight?offset:WW-offset-DESERT_SANDBAG_W;
