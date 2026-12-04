@@ -20,7 +20,7 @@ test('placement honors phase, inventory, overlap, entrances and generator safety
  const h=start();assert.equal(h.run("defensePlace('barrel',defenseState.generator.x,defenseState.generator.y)"),false);
  assert.equal(h.run("defensePlace('crate',defenseState.gates[0].x,defenseState.gates[0].y)"),false);
  for(const kind of ['crate','barrel','turret']){h.c.kind=kind;assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=90)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=90)if(defensePlace(kind,x,y))return true;return false;})()`),true);}
- assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),2);
+ assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),1);
  h.run("beginDefenseInvasion();updateDefenseMission(10);humans[0].x=cars[0].x;humans[0].y=cars[0].y;cars[0].reboardT=0;updateGunTowers(1)");assert.equal(h.run('!!cars[0].gunner'),false);assert.equal(h.run("defensePlace('crate',p.x,p.y)"),false);
 });
 test('generator damage is invasion-only and causes immediate failure at zero; results never enter regular records',()=>{
@@ -51,10 +51,10 @@ test('leaving the prototype restores the ordinary indoor mission and resets defe
 test('generator is centered inside the central room and exactly doubles both original dimensions across layouts',()=>{
  for(const seed of [1,7,17,42,87,123]){const h=start(seed);assert.equal(h.run(`(()=>{const d=defenseState,g=d.generator,r=d.generatorRoom,f=indoorWorld.floors[0].footprint;return g.x+g.w/2===f.x+f.w/2&&g.y+g.h/2===f.y+f.h/2&&g.w===d.originalGeneratorSize.w*2&&g.h===d.originalGeneratorSize.h*2&&g.x>r.x&&g.x+g.w<r.x+r.w&&g.y>r.y&&g.y+g.h<r.y+r.h;})()`),true);}
 });
-test('plan coordinates round-trip to world locations and exactly ten placed allies stay on station',()=>{
+test('plan coordinates round-trip to world locations and exactly ten placed allies explore without disappearing',()=>{
  const h=start();h.run('drawDefensePlan()');assert.equal(h.run(`(()=>{const t=defenseState.planTransform,p=defensePlanPoint(t.ox+480*t.scale,t.oy+10500*t.scale);return Math.abs(p.x-480)<1e-8&&Math.abs(p.y-10500)<1e-8;})()`),true);
  assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;let n=0;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=70)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=70)if(defensePlace('ally',x,y))n++;return n;})()`),10);assert.equal(h.run('defenseState.stock.ally'),0);
- h.run('const station=allies.map(a=>({x:a.x,y:a.y}));beginDefenseInvasion();updateDefenseMission(10);humans=[];p.x=900;p.y=11600;updateAlly(1)');assert.equal(h.run('allies.length'),10);assert.equal(h.run('allies.every((a,i)=>a.x===station[i].x&&a.y===station[i].y)'),true);
+ h.run('const station=allies.map(a=>({x:a.x,y:a.y}));beginDefenseInvasion();updateDefenseMission(10);humans=[];p.x=900;p.y=11600;updateAlly(1)');assert.equal(h.run('allies.length'),10);assert.equal(h.run('allies.some((a,i)=>a.x!==station[i].x||a.y!==station[i].y)'),true);
 });
 
 test('plan tap mapping excludes canvas border and page offsets',()=>{
@@ -71,5 +71,20 @@ test('turret is limited to a ninety-degree cone and rests two seconds after each
 test('selected facing is stored on turrets and allies; idle allies look around it and pixel turret renders',()=>{
  const h=start();h.run('defenseState.facing=Math.PI');for(const kind of ['turret','ally']){h.c.kind=kind;assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=80)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=80)if(defensePlace(kind,x,y))return true;return false;})()`),true);}
  assert.equal(h.run('cars[0].defenseFacing'),Math.PI);assert.equal(h.run('allies[0].defenseFacing'),Math.PI);
- h.run('drawDefensePixelTurret(cars[0],100,100,Math.PI);beginDefenseInvasion();const original=allies[0].face;updateAlly(.1)');assert.notEqual(h.run('allies[0].face'),Math.PI);assert.ok(Math.abs(h.run('allies[0].face')-Math.PI)<=Math.PI/4);
+ h.run('drawDefensePixelTurret(cars[0],100,100,Math.PI);beginDefenseInvasion();const original=allies[0].face;updateAlly(.1)');assert.notEqual(h.run('allies[0].face'),Math.PI);assert.equal(h.run('allies[0].defenseMode'),'探索');
+});
+
+test('waves split over five approaches, spawn one shield carrier per five enemies and cap turrets at two',()=>{
+ const h=start();assert.equal(h.run('defenseState.stock.turret'),2);h.run('beginDefenseInvasion();updateDefenseMission(10);for(let i=0;i<4;i++){for(const h of humans){h.x=300;h.y=10500;}defenseSpawnWave();}');
+ assert.equal(h.run('humans.length'),15);assert.equal(h.run('humans.filter(h=>h.defenseShield).length'),3);assert.equal(h.run('new Set(humans.map(h=>h.defenseRoute)).size'),5);assert.equal(h.run('defenseState.approaches.length'),5);
+});
+test('frontal MG rounds hit shields while rear MG, sniper and cannon attacks bypass them',()=>{
+ const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);humans=[{...humans[0],x:300,y:10542,defenseShield:true,defenseEntering:false,defenseRouteDone:true,face:0}];p.x=340;p.y=10542;debugInvincible=true;bullets=[{x:315,y:10542,vx:-200,vy:0,life:1,k:'v',from:'p'}];update(.05)");assert.equal(h.run('humans[0].alive'),true);
+ assert.equal(h.run("defenseShieldBlocks(humans[0],{k:'c',vx:-100,vy:0})"),false);assert.equal(h.run("defenseShieldBlocks(humans[0],{k:'s',vx:-100,vy:0})"),false);
+ h.run("bullets=[{x:285,y:10542,vx:200,vy:0,life:1,k:'v',from:'p'}];update(.05)");assert.equal(h.run('humans[0].alive'),false);
+});
+test('defense allies approach detected enemies and fire three-shot bursts with two-second rest',()=>{
+ const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const a={x:300,y:10500,id:99,alive:true,defensePlaced:true,defenseFacing:0,shotCd:0,burstLeft:3};const enemy={x:520,y:10500,alive:true};let moves=0,clock=0;const times=[];los=()=>true;indoorMoveGuardTo=()=>{moves++;return true};fire=()=>times.push(clock);for(let i=0;i<600;i++){clock+=.01;a.shotCd-=.01;updateDefenseAlly(a,enemy,.01)}");
+ assert.ok(h.run('moves')>0);assert.equal(h.run('a.defenseMode'),'発見');const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=6);for(let i=3;i<times.length;i+=3)assert.ok(times[i]-times[i-1]>=1.99&&times[i]-times[i-1]<2.03);
+ h.run('enemy.alive=false;updateDefenseAlly(a,null,4)');assert.equal(h.run('a.defenseMode'),'探索');
 });

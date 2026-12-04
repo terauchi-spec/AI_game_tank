@@ -260,6 +260,7 @@ function updateGatlingBullet(b,ox,oy,expired){
  if(!hit)return expired;
  const o=hit.o;b.x=ox+(end.x-ox)*hit.t;b.y=oy+(end.y-oy)*hit.t;
  if(hit.type==='human'){
+  if(typeof defenseShieldBlocks==='function'&&defenseShieldBlocks(o,b)){defenseShieldImpact(o,b);return true;}
   if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(o,b.vx,b.vy);o.alive=false;if(o.gunTower)releaseGunTower(o.gunTower);
   if(b.from==='p')recordPlayerKill(0,'mg',o);else if(b.from==='ally')recordSupportResult('kill','partner',o);burst(o.x,o.y,7,'#c05a3a',100);
  }else if(hit.type==='roadTruck')damageRoadTruck(o,1,b.x,b.y);
