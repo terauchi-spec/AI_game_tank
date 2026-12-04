@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.05.0110</title>
+<title>こっそり戦車大作戦 2026.12.05.0722</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -489,13 +489,22 @@ body.large-buttons .btns .b{width:var(--action-size);height:var(--action-size);b
 body.large-buttons .btns .b b{font-size:26px}
 body.large-buttons .btns .b small{font-size:11px}
 body.adopted-stick #continuousStop{display:flex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;height:22%;align-items:center;justify-content:center;border:1px dashed #e4f4daaa;border-radius:50%;font:8px system-ui;color:#fff;pointer-events:none}
-#defensePlacement{position:fixed;right:max(8px,env(safe-area-inset-right));top:140px;z-index:35;display:flex;flex-direction:column;gap:7px;width:66px;touch-action:none;font:11px system-ui;color:#fff;text-align:center}
-#defensePlacement[hidden],body:not(.gameplay-active) #defensePlacement,body.game-paused #defensePlacement{display:none}
-#defensePlacement p{margin:0;background:#182a20dd;border-radius:6px;padding:4px}
-#defensePlacement button{display:flex;align-items:center;flex-direction:column;border:2px solid #83967a;border-radius:8px;background:#182a20dd;color:#fff;padding:5px;touch-action:manipulation;font:11px system-ui}
+#defensePlanning{position:fixed;inset:0;z-index:55;background:#101c23;color:#edf4ed;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));box-sizing:border-box;font:13px system-ui}
+#defensePlanning[hidden]{display:none}
+body.defense-planning #pad{display:none!important}
+#defensePlanning header{display:flex;align-items:center;gap:10px;flex:none}
+#defensePlanning h2{font-size:19px;margin:0 0 3px}#defensePlanning header p{margin:0;color:#c1d0d2;font-size:12px}
+#defensePlanPause{margin-left:auto;min-width:42px;min-height:42px}
+#defensePlanning .defense-plan-body{display:grid;grid-template-columns:minmax(0,1fr) 74px;gap:8px;flex:1;min-height:0;margin-top:10px}
+#defensePlanMap{display:block;position:static;min-width:0;min-height:0;width:100%;height:100%;max-width:none;border:1px solid #5e7781;border-radius:8px;box-sizing:border-box;touch-action:none;cursor:crosshair}
+#defensePlacement{display:flex;flex-direction:column;gap:6px;overflow:auto;min-height:0}
+#defensePlacement button,#defenseReady,#defensePlanPause{border:2px solid #83967a;border-radius:8px;background:#1b3038;color:#fff;touch-action:manipulation;font:12px system-ui;padding:5px}
+#defensePlacement button{display:flex;align-items:center;flex-direction:column;flex-shrink:0}
 #defensePlacement button[aria-pressed="true"]{border-color:#ffe1a4;background:#645033}
-#defensePlacement button img{object-fit:contain}
-@media(max-height:520px){#defensePlacement{top:70px;gap:3px}#defensePlacement button{padding:2px}#defensePlacement button img{height:24px}}
+#defensePlacement button:disabled{opacity:.45}#defensePlacement button img{object-fit:contain}
+#defensePlanning footer{flex:none;margin-top:8px}#defensePlanStatus{min-height:2.6em;margin:4px 0;font-size:12px;color:#d8e5dc}
+#defenseReady{display:block;width:100%;min-height:48px;background:#dfbd72;color:#16282b;font-size:19px;font-weight:800}
+@media(max-height:520px){#defensePlanning h2{font-size:16px}#defensePlanning .defense-plan-body{margin-top:5px}#defensePlacement button img{height:22px}#defensePlacement{gap:3px}#defenseReady{min-height:38px}#defensePlanStatus{min-height:1.3em}}
 </style>
 <style>
 /* 作戦説明は静止DOMで表示し、待機中のゲーム更新・再描画を止める。 */
@@ -1017,7 +1026,7 @@ body.stage-preparing #stageLoadingScreen{display:flex;align-items:center;justify
 <button type="button" class="stage-card stage-concealed" data-stage="defenseTest"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>防衛（中級）</strong><span class="stage-target">大型発電機を3分防衛（テスト）</span></span><span class="stage-art"><img src="assets/indoor/generator.webp" alt="大型発電機" loading="lazy" width="144" height="96"></span></button>
 <button type="button" class="stage-card" data-stage="areaDebug"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>エリアデバッグ</strong><span class="stage-target">エリアを選んで地形・遮蔽物を確認</span></span><span class="stage-art stage-debug-art" aria-hidden="true">⚙</span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 </div><footer class="sk-bottom stage-bottom"><button type="button" class="sk-toggle" id="stageDebugAll" aria-pressed="false">全ステージを表示</button><button type="button" class="sk-deploy" id="stageDeploy" disabled>ステージを選択してください</button></footer></div></div>
-<aside id="defensePlacement" hidden aria-label="防衛設備の配置"><p>床をタップ<br>して配置</p><button type="button" id="defensePlace_crate" aria-pressed="false"><img src="assets/cover/crate.webp" alt="" width="38" height="38"><span>木箱</span><span id="defenseStock_crate"></span></button><button type="button" id="defensePlace_barrel" aria-pressed="false"><img src="assets/cover/barrel.webp" alt="" width="38" height="38"><span>ドラム缶</span><span id="defenseStock_barrel"></span></button><button type="button" id="defensePlace_turret" aria-pressed="false"><img src="assets/vehicles/gatling_base.webp" alt="" width="38" height="38"><span>タレット</span><span id="defenseStock_turret"></span></button></aside>
+<section id="defensePlanning" hidden aria-label="防衛設備の準備"><header><div><h2>防衛準備・全体平面図</h2><p>黄色：発電機 ／ 水色：タレット ／ 緑：味方兵</p></div><button type="button" id="defensePlanPause" aria-label="一時停止">☰</button></header><div class="defense-plan-body"><canvas id="defensePlanMap" aria-label="建物全体の平面図。選択した設備をタップで配置"></canvas><aside id="defensePlacement" aria-label="防衛設備の配置"><button type="button" id="defensePlace_crate" aria-pressed="false"><img src="assets/cover/crate.webp" alt="" width="38" height="38"><span>木箱</span><span id="defenseStock_crate"></span></button><button type="button" id="defensePlace_barrel" aria-pressed="false"><img src="assets/cover/barrel.webp" alt="" width="38" height="38"><span>ドラム缶</span><span id="defenseStock_barrel"></span></button><button type="button" id="defensePlace_turret" aria-pressed="false"><img src="assets/vehicles/gatling_base.webp" alt="" width="38" height="38"><span>タレット</span><span id="defenseStock_turret"></span></button><button type="button" id="defensePlace_ally" aria-pressed="false"><img src="assets/characters/player.webp" alt="" width="38" height="38"><span>味方兵</span><span id="defenseStock_ally"></span></button></aside></div><footer><p id="defensePlanStatus">配置するものを右から選択。時間制限はありません</p><button type="button" id="defenseReady">準備完了</button></footer></section>
 <div id="missionHud" role="status"></div>
 
 <script src="js/player-tank-art.js?v=2026.11.22.1924"></script>
@@ -1036,7 +1045,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.05.0110',FILE_CREATED_AT='2026/12/05 01:10',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.05.0722',FILE_CREATED_AT='2026/12/05 07:22',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -5116,7 +5125,7 @@ function updateAlly(dt){
   if(updateBlastFlight(ally,dt)){ally.frontAimT=0;ally.frontAimTarget=null;continue;}
   if((ally.stun||0)>0){if(stageMode==='front')updateFrontlineAllyStun(ally,dt);else if(!rescueAlly(ally)){ally.stun=Math.max(0,ally.stun-dt);if(ally.stun<=0)finishAllyStunRecovery(ally);}ally._combatTarget=null;ally.frontMode='patrol';ally.frontLostT=0;ally.frontLastSeen=null;ally.frontTrackedEnemy=null;ally.frontMoving=false;ally.frontAimT=0;ally.frontAimTarget=null;ally.burstLeft=3;continue;}
   if((ally.stunRecover||0)>0){ally.stunRecover=Math.max(0,ally.stunRecover-dt);continue;}
-  if(!ally.frontline&&D(ally,p)>900){ally.alive=false;continue;}ally.shotCd-=dt;if(stageMode!=='front')ally.frontRadioT=Math.max(0,(ally.frontRadioT||0)-dt);ready.push(ally);
+  if(!ally.frontline&&!ally.defensePlaced&&D(ally,p)>900){ally.alive=false;continue;}ally.shotCd-=dt;if(stageMode!=='front')ally.frontRadioT=Math.max(0,(ally.frontRadioT||0)-dt);ready.push(ally);
  }
  const range=264,now=performance.now(),refresh=now>=allyTargetRefreshAt;
  if(refresh){
@@ -5129,8 +5138,8 @@ function updateAlly(dt){
  }
  for(const ally of ready){let target=ally._combatTarget;if(target&&!target.alive){target=null;ally._combatTarget=null;}const bd=target?D(ally,target):1e9;if(updateFrontlineAlly(ally,target,dt))continue;
   if(updateFrontlineCommander(ally,target,dt))continue;
-  if(target&&bd<range+40){ally.face=Math.atan2(target.y-ally.y,target.x-ally.x);if(bd>176)moveAllySmart(ally,target,135,dt);else if(ally.shotCd<=0){fire(ally.x+Math.cos(ally.face)*12,ally.y+Math.sin(ally.face)*12,ally.face+(R()-.5)*.08,'ally','v',480,205);ally.burstLeft--;if(ally.burstLeft<=0){ally.burstLeft=3;ally.shotCd=3;}else ally.shotCd=.16;}}
-  else{ally._combatTarget=null;const rank=(ally.slot||0)-2,followX=ally.frontline&&mission?mission.points[mission.index]?.x??p.x:p.x+rank*30,followY=ally.frontline&&mission?mission.points[mission.index]?.y??p.y:p.y+36+Math.abs(rank)*14,d=Math.hypot(followX-ally.x,followY-ally.y);if(d>62)moveAllySmart(ally,{x:followX,y:followY},135,dt);}
+  if(target&&bd<range+40){ally.face=Math.atan2(target.y-ally.y,target.x-ally.x);if(bd>176&&!ally.defensePlaced)moveAllySmart(ally,target,135,dt);else if(ally.shotCd<=0){fire(ally.x+Math.cos(ally.face)*12,ally.y+Math.sin(ally.face)*12,ally.face+(R()-.5)*.08,'ally','v',480,ally.defensePlaced?300:205);ally.burstLeft--;if(ally.burstLeft<=0){ally.burstLeft=3;ally.shotCd=3;}else ally.shotCd=.16;}}
+  else{ally._combatTarget=null;if(ally.defensePlaced)continue;const rank=(ally.slot||0)-2,followX=ally.frontline&&mission?mission.points[mission.index]?.x??p.x:p.x+rank*30,followY=ally.frontline&&mission?mission.points[mission.index]?.y??p.y:p.y+36+Math.abs(rank)*14,d=Math.hypot(followX-ally.x,followY-ally.y);if(d>62)moveAllySmart(ally,{x:followX,y:followY},135,dt);}
  }
  allies=allies.filter(a=>a.alive);
 }
@@ -6330,6 +6339,7 @@ function drawSniperScope(){
  }
 
 function update(dt){
+ if(typeof isDefenseTest==='function'&&isDefenseTest()&&defenseState.phase==='prepare'){syncDefensePlacement();return null;}
  if(p)p.damageGraceT=Math.max(0,(p.damageGraceT||0)-dt-1e-9);
  if(updateDecisiveFacilityTransition(dt))return null;
  const missionVip=stageMode==='escapeTest'?mission?.vip:stageMode==='indoor'?indoorWorld?.rescue?.vip:null;
@@ -8214,6 +8224,7 @@ function drawVehicleBottomHud(){
 }
 const STATIC_COVER_DRAW_COLORS=[['#8a7a55','#6a5d40'],['#8c8c86','#6a6a66'],['#7a5f3a','#4e3c24'],['#55504a','#35322e'],['#b9ab8a','#8f8263'],['#7a5f3a','#4e3c24'],['#2f6b34','#1d4a22'],['#4a5a4a','#33403a'],['#7a7468','#57534a'],['#666865','#4e514e'],['#b9ab8a','#8f8263'],['#666865','#4e514e']];
 function draw(near){
+ if(typeof isDefenseTest==='function'&&isDefenseTest()&&defenseState.phase==='prepare'&&state==='play'){syncDefensePlacement();return;}
  if(drawMenuOnlyState())return;
  const bl=state==='blast'||((state==='win'||state==='succeeded')&&(stageMode==='base'||stageMode==='beginner'||base?.decisiveFortress));
  const victoryCamera=stageMode==='training'?trainingCamera():stageMode==='indoor'?infiltrationCamera():mission?.extraction?{x:mission.extraction.camX,y:mission.extraction.camY}:frontlineVictoryCamera();
@@ -9098,7 +9109,7 @@ function syncMissionBriefing(){
    document.getElementById('missionIndoorExitRule').textContent=rescueAdvancedTest?'1階屋外のEXITで要人と5秒待つ':'回収後は施設外のEXITから脱出';
    document.getElementById('missionBriefingTitle').textContent=STAGE_ORDER.find(q=>q.id===currentStageId())?.name||(isTraining?'訓練開始':decisive?'決戦':stageMode==='indoor'?(typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（中級）':indoorBeginner?'潜入（初級）':'潜入（上級）'):front?(isFrontlineBeginner()?'制圧（初級）':'制圧（上級）'):stageMode==='beginner'?'破壊（初級）':'破壊（上級）');
    document.getElementById('missionBriefingGoal').textContent=escape?'要人女性を護衛し、最後の草原のEXITへ':isTraining?'アイラと基本的な戦い方を学ぼう':decisive?'最高指揮通信施設に潜入し、脱出後は砂漠の移動要塞を破壊せよ':stageMode==='indoor'?(rescueAdvancedTest?'地下2階の要人を救出し、1階屋外のEXITへ':'重要資料を回収し、敵施設から脱出せよ'):front?(isFrontlineBeginner()?'軍需物資':'戦術アンテナ')+'の'+(isFrontlineBeginner()?2:3)+'拠点を制圧せよ':stageMode==='beginner'?'軍事衛星施設を破壊せよ':currentStageId()==='base'?'戦略ミサイル基地を破壊せよ':'軍司令施設を破壊せよ';
-   if(typeof defenseTest!=='undefined'&&defenseTest){document.getElementById('missionBriefingTitle').textContent='防衛（中級）・テスト';document.getElementById('missionBriefingGoal').textContent='準備30秒の後、大型発電機を3分間守れ';document.getElementById('missionIndoorDocuments').textContent='右のアイコンから木箱・ドラム缶・タレットを選び、床をタップして配置';document.getElementById('missionIndoorExitRule').textContent='ランダムな3入口から侵攻。発電機の破壊、またはプレイヤーの死亡で失敗';}
+   if(typeof defenseTest!=='undefined'&&defenseTest){document.getElementById('missionBriefingTitle').textContent='防衛（中級）・テスト';document.getElementById('missionBriefingGoal').textContent='平面図で準備し、大型発電機を3分間守れ';document.getElementById('missionIndoorDocuments').textContent='全体平面図で木箱・ドラム缶・タレット・味方兵3人を配置';document.getElementById('missionIndoorExitRule').textContent='「準備完了」で3入口から侵攻開始。発電機破壊、またはプレイヤー死亡で失敗';}
    document.getElementById('missionBegin').textContent=isTraining?'訓練開始':'作戦開始';
    document.getElementById('missionBegin').focus({preventScroll:true});
   }}
@@ -9360,8 +9371,8 @@ function reportGameError(error){
 }
 </script>
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
-<script src="js/stage-progress.js?v=2026.12.05.0110"></script>
-<script src="js/decisive.js?v=2026.12.05.0110"></script>
+<script src="js/stage-progress.js?v=2026.12.05.0722"></script>
+<script src="js/decisive.js?v=2026.12.05.0722"></script>
 <script src="js/frontline.js?v=2026.11.13.1834"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
 <script src="js/developer.js?v=2026.11.11.2308"></script>
@@ -9370,11 +9381,11 @@ function reportGameError(error){
 <script src="js/intro.js?v=2026.11.19.2241"></script>
 <script src="js/unlocks.js?v=2026.11.11.2308"></script>
 <script src="js/enemy-bomber.js?v=2026.11.28.0033"></script>
-<script src="js/characters.js?v=2026.12.05.0110"></script>
+<script src="js/characters.js?v=2026.12.05.0722"></script>
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
 <script src="js/training.js?v=2026.10.31.0728"></script>
-<script src="js/gun-tower.js?v=2026.12.05.0110"></script>
+<script src="js/gun-tower.js?v=2026.12.05.0722"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>
@@ -9384,9 +9395,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.12.05.0110"></script>
+<script src="js/infiltration-world.js?v=2026.12.05.0722"></script>
 <script src="js/infiltration-render.js?v=2026.11.19.0817"></script>
-<script src="js/defense-test.js?v=2026.12.05.0110"></script>
+<script src="js/defense-test.js?v=2026.12.05.0722"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

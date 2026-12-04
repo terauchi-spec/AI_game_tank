@@ -58,7 +58,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   const neighbors=i=>{const {c,r}=coord(i),a=[];if(r>0)a.push(index(c,r-1));if(c<COLS-1)a.push(index(c+1,r));if(r<ROWS-1)a.push(index(c,r+1));if(c>0)a.push(index(c-1,r));return a;};
   const center=i=>{const {c,r}=coord(i);return{x:X0+(c+.5)*SIZE,y:Y0+(r+.5)*SIZE};};
   const patterns=['H','L','T','四角','コ'];
-  const commandBasement=commandFacility&&number===2;
+  const commandBasement=commandFacility&&number===2||typeof defenseTest!=='undefined'&&defenseTest;
   // Rescue uses the beginner furniture dimensions without scaling the floor plan.
   const propScaleX=rescueAdvancedTest?INDOOR_BEGINNER_SCALE:INDOOR_SCALE_X;
   const propScaleY=commandFacility||rescueAdvancedTest?1.75*propScaleX:INDOOR_SCALE_Y;
