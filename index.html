@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.04.0824</title>
+<title>こっそり戦車大作戦 2026.12.05.0110</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -489,6 +489,13 @@ body.large-buttons .btns .b{width:var(--action-size);height:var(--action-size);b
 body.large-buttons .btns .b b{font-size:26px}
 body.large-buttons .btns .b small{font-size:11px}
 body.adopted-stick #continuousStop{display:flex;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;height:22%;align-items:center;justify-content:center;border:1px dashed #e4f4daaa;border-radius:50%;font:8px system-ui;color:#fff;pointer-events:none}
+#defensePlacement{position:fixed;right:max(8px,env(safe-area-inset-right));top:140px;z-index:35;display:flex;flex-direction:column;gap:7px;width:66px;touch-action:none;font:11px system-ui;color:#fff;text-align:center}
+#defensePlacement[hidden],body:not(.gameplay-active) #defensePlacement,body.game-paused #defensePlacement{display:none}
+#defensePlacement p{margin:0;background:#182a20dd;border-radius:6px;padding:4px}
+#defensePlacement button{display:flex;align-items:center;flex-direction:column;border:2px solid #83967a;border-radius:8px;background:#182a20dd;color:#fff;padding:5px;touch-action:manipulation;font:11px system-ui}
+#defensePlacement button[aria-pressed="true"]{border-color:#ffe1a4;background:#645033}
+#defensePlacement button img{object-fit:contain}
+@media(max-height:520px){#defensePlacement{top:70px;gap:3px}#defensePlacement button{padding:2px}#defensePlacement button img{height:24px}}
 </style>
 <style>
 /* 作戦説明は静止DOMで表示し、待機中のゲーム更新・再描画を止める。 */
@@ -1007,8 +1014,10 @@ body.stage-preparing #stageLoadingScreen{display:flex;align-items:center;justify
 <button type="button" class="stage-card" data-stage="front"><span class="stage-number" aria-hidden="true">11</span><span class="stage-copy"><strong>制圧（上級）</strong><span class="stage-target">組立式SRBM</span></span><span class="stage-art"><img src="assets/ui/stages/front_advanced_srbm_reversed_tail.webp" alt="" width="144" height="96" loading="lazy" decoding="async"></span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 <button type="button" class="stage-card" data-stage="rescueAdvancedTest"><span class="stage-number" aria-hidden="true">12</span><span class="stage-copy"><strong>救出（上級）</strong><span class="stage-target">軍事バンカー</span></span><span class="stage-art"><img src="assets/ui/stages/rescue_advanced_bunker.webp" alt="" width="144" height="96" loading="lazy" decoding="async"></span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 <button type="button" class="stage-card" data-stage="decisive"><span class="stage-number" aria-hidden="true">13</span><span class="stage-copy"><strong>決戦</strong><span class="stage-target">機動要塞</span></span><span class="stage-art"><img src="assets/ui/stages/decisive_geared_fortress.webp" alt="" width="144" height="96" loading="lazy" decoding="async"></span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
+<button type="button" class="stage-card stage-concealed" data-stage="defenseTest"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>防衛（中級）</strong><span class="stage-target">大型発電機を3分防衛（テスト）</span></span><span class="stage-art"><img src="assets/indoor/generator.webp" alt="大型発電機" loading="lazy" width="144" height="96"></span></button>
 <button type="button" class="stage-card" data-stage="areaDebug"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>エリアデバッグ</strong><span class="stage-target">エリアを選んで地形・遮蔽物を確認</span></span><span class="stage-art stage-debug-art" aria-hidden="true">⚙</span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 </div><footer class="sk-bottom stage-bottom"><button type="button" class="sk-toggle" id="stageDebugAll" aria-pressed="false">全ステージを表示</button><button type="button" class="sk-deploy" id="stageDeploy" disabled>ステージを選択してください</button></footer></div></div>
+<aside id="defensePlacement" hidden aria-label="防衛設備の配置"><p>床をタップ<br>して配置</p><button type="button" id="defensePlace_crate" aria-pressed="false"><img src="assets/cover/crate.webp" alt="" width="38" height="38"><span>木箱</span><span id="defenseStock_crate"></span></button><button type="button" id="defensePlace_barrel" aria-pressed="false"><img src="assets/cover/barrel.webp" alt="" width="38" height="38"><span>ドラム缶</span><span id="defenseStock_barrel"></span></button><button type="button" id="defensePlace_turret" aria-pressed="false"><img src="assets/vehicles/gatling_base.webp" alt="" width="38" height="38"><span>タレット</span><span id="defenseStock_turret"></span></button></aside>
 <div id="missionHud" role="status"></div>
 
 <script src="js/player-tank-art.js?v=2026.11.22.1924"></script>
@@ -1027,7 +1036,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.04.0824',FILE_CREATED_AT='2026/12/04 08:24',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.05.0110',FILE_CREATED_AT='2026/12/05 01:10',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -3179,6 +3188,8 @@ function rollRiverCrossing(ry,{jungle=false,chance=.75,maxWidth=jungle?250:600}=
  return {x:0,y:ry-riverH/2,w:WW,h:riverH,bridge:bridges[bridges.length-1]};
 }
 function reset(rerollSkills=true){
+ if(typeof defenseTest!=='undefined'&&stageMode!=='indoor')defenseTest=false;
+ if(typeof defenseState!=='undefined')defenseState=null;
  jungleStartledBirds.length=0;jungleBirdsUsedTrees.clear();
  if(typeof clearFallenEnemies==='function'){clearFallenEnemies();loadFallenEnemyArtwork();}
  if(typeof decisiveBattle!=='undefined'){if(isDecisiveFacility())indoorWorld=null;decisiveBattle=null;desertTownEvents=null;}
@@ -3195,7 +3206,7 @@ function reset(rerollSkills=true){
  if(areaDebugEnabled&&selectedAreaDebug){setupSelectedAreaDebugStage();setupForestBroadleafTrees();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='escapeTest'){setupEscapeTestWorld();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='training'){setupTrainingWorld();return;}
- if(stageMode==='indoor'){setupInfiltrationWorld();if(skill==='hound')spawnHound();setupMission();return;}
+ if(stageMode==='indoor'){setupInfiltrationWorld();if(typeof defenseTest!=='undefined'&&defenseTest)setupDefenseWorld();else defenseState=null;if(skill==='hound')spawnHound();setupMission();return;}
  const beginner=stageMode==='beginner'&&!areaDebugEnabled;
  const missileFacility=stageMode==='base'&&!areaDebugEnabled&&currentStageId()==='base';
  const baseW=beginner?360:missileFacility?COMMAND_BASE_W*MISSILE_BASE_SCALE:COMMAND_BASE_W,baseH=beginner?355:missileFacility?MISSILE_BASE_H*MISSILE_BASE_SCALE:COMMAND_BASE_H;
@@ -4063,6 +4074,7 @@ function calculateScore(s,cleared,front=false){
 }
 function finalizeScore(cleared){
  if(!scoreStats||scoreStats.finalized)return;
+ if(typeof defenseTest!=='undefined'&&defenseTest&&stageMode==='indoor'){scoreStats.debugUsed=true;scoreStats.finalized=true;scoreStats.final=calculateScore(scoreStats,cleared,false);return;}
  if(stageMode==='training'){scoreStats.training=true;scoreStats.finalized=true;scoreStats.final={cleared:!!cleared,total:0,rank:'F'};return;}
  trackEnemyDeaths();if(['indoor','decisive'].includes(scoreStats.stage)&&typeof indoorWorld!=='undefined'&&indoorWorld?.alarm?.active)scoreStats.indoorAlarm=true;scoreStats.finalized=true;
  scoreStats.final=calculateScore(scoreStats,cleared,stageMode==='front'||scoreStats.stage==='decisive');
@@ -6484,6 +6496,7 @@ function update(dt){
    h.stunRecover=Math.max(0,h.stunRecover-dt);h.sus=0;h.st=0;h.target=null;h.lost=0;h.wallFollow=null;h.burstLeft=0;h.cd=0;continue;
   }
   // A previously alerted indoor guard ticks its 5–10s timer even during mode transitions.
+  if(typeof defenseTest!=='undefined'&&defenseTest&&updateDefenseRaider(h,dt))continue;
   if(stageMode==='indoor'&&h.indoorGuard&&h.indoorAlert&&updateInfiltrationGuardAI(h,dt))continue;
   if(enemyModePaused(h,dt))continue;
   if(updateCommanderAI(h,dt))continue;
@@ -6605,7 +6618,7 @@ function update(dt){
    const hitObject=objectsInBox(minX,minY,maxX,maxY).find(o=>segmentHitsObject(segA,segB,o,b.k==='c'?2:0));
    if(hitObject){dead=true;if(b.k==='c'){damageObject(hitObject,'cannonDirect');}else if(b.k==='s'){damageObject(hitObject,'sniper');fb(b.x,b.y,10);burst(b.x,b.y,8,'#ffb86c',170);burst(b.x,b.y,6,'#e7e2c9',135);shake=Math.max(shake,2.2);}else{damageObject(hitObject,'mg');burst(b.x,b.y,4,'#b9b39a',90);}}
    if(!dead){const hitCover=coversInBox(minX,minY,maxX,maxY).find(c=>segmentHitsCover(segA,segB,c,b.k==='c'?2:0));
-    if(hitCover){dead=true;if(b.k==='c')startleJungleBirds(hitCover,b.x,b.y);if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
+    if(hitCover){dead=true;if(hitCover.defenseGenerator&&b.from==='e')damageDefenseGenerator(b.k==='c'?8:1);if(b.k==='c')startleJungleBirds(hitCover,b.x,b.y);if(stageMode==='indoor'&&hitCover.indoorWindow)indoorBreakWindow(hitCover.window);if(b.from==='e'&&(hitCover.playerBuilt||hitCover.pb)&&scoreStats&&!scoreStats.finalized)scoreStats.wallBlocks++;if(b.k==='c'){if(b.from==='p')playerCannonGroundImpact(b.x,b.y,b.actionId,95);else{cannonImpact(b.x,b.y,b.from);explode(b.x,b.y,28,false,b.from,0);carve(b.x,b.y,48,false,'cannonBlast');burst(b.x,b.y,22,'#a89a74',260);shake=Math.max(shake,8);}}else{if(hitCover.frontCargo)damageFrontlineCargo(hitCover,b.x,b.y,4);burst(b.x,b.y,4,'#b9b39a',90);}}
    }
   }
   if(!dead&&b.from==='e'&&b.k==='c'&&hitGunTowerByEnemyCannon(b,ox,oy))dead=true;
@@ -6708,7 +6721,7 @@ function carve(x,y,r,credit=false,objectDamageSource='impact',preserveNature=fal
  const out=[];let removedArea=0,styleRemoved=0,cannonDebris=[],coverChanged=false;
  for(const c of covers){
   if(preserveNature&&c.kd===6&&!c.fr){out.push(c);continue;}
-  if(c.decisiveKind==='command-facility'||stageMode==='training'&&c.trainingWall){out.push(c);continue;}
+  if(c.defenseGenerator||typeof defenseTest!=='undefined'&&defenseTest&&c.indoorWall||c.decisiveKind==='command-facility'||stageMode==='training'&&c.trainingWall){out.push(c);continue;}
   if(c.frontAntenna){if(c.frontCargo)damageFrontlineCargo(c,x,y,r);out.push(c);continue;}
   // Automatic panels stay owned by the door controller, never become concrete fragments.
   if(stageMode==='indoor'&&c.indoorDoor){out.push(c);continue;}
@@ -9029,7 +9042,7 @@ document.getElementById('specVersion').textContent=GAME_VERSION;
 
 
 let stageMode='beginner',frontlineBeginner=false,frontlineOni=false,indoorBeginner=false,indoorLaboratory=false,mission=null;
-const STAGE_NAMES={get escapeTest(){return rescueBeginner?'救出（初級）：要人警護':'救出（中級）：ジャングル';},training:'準備：訓練場',decisive:'決戦：機動要塞',beginner:'破壊（初級）：軍事衛星施設',get base(){return currentStageId()==='baseIntermediate'?'破壊（中級）：軍司令施設':'破壊（上級）：戦略ミサイル基地';},get front(){return typeof isDecisiveStage==='function'&&isDecisiveStage()?'決戦：機動要塞':frontlineBeginner?'制圧（初級）：軍需物資':currentStageId()==='frontIntermediate'?'制圧（中級）：戦術アンテナ':'制圧（上級）：組立式SRBM';},stealth:'潜入',indoorBeginner:'潜入（初級）：重要資料2箇所',get indoor(){return rescueAdvancedTest?'救出（上級）：軍事バンカー':typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（上級）：先端科学研究所':indoorBeginner?'潜入（初級）：重要資料2箇所':'潜入（中級）：重要資料3箇所';}};
+const STAGE_NAMES={get escapeTest(){return rescueBeginner?'救出（初級）：要人警護':'救出（中級）：ジャングル';},training:'準備：訓練場',decisive:'決戦：機動要塞',beginner:'破壊（初級）：軍事衛星施設',get base(){return currentStageId()==='baseIntermediate'?'破壊（中級）：軍司令施設':'破壊（上級）：戦略ミサイル基地';},get front(){return typeof isDecisiveStage==='function'&&isDecisiveStage()?'決戦：機動要塞':frontlineBeginner?'制圧（初級）：軍需物資':currentStageId()==='frontIntermediate'?'制圧（中級）：戦術アンテナ':'制圧（上級）：組立式SRBM';},stealth:'潜入',indoorBeginner:'潜入（初級）：重要資料2箇所',get indoor(){return typeof defenseTest!=='undefined'&&defenseTest?'防衛（中級）：大型発電機':rescueAdvancedTest?'救出（上級）：軍事バンカー':typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（上級）：先端科学研究所':indoorBeginner?'潜入（初級）：重要資料2箇所':'潜入（中級）：重要資料3箇所';}};
 document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>{if(state!=='stage')return;if(setSelectedStage(b.dataset.stage))sfx('skill');}));
 document.getElementById('stageDeploy').addEventListener('click',()=>{deploySelectedStage();});
 document.getElementById('stageDebugAll').addEventListener('click',()=>{if(state!=='stage'||!isDeveloperMode())return;stageDebugAll=!stageDebugAll;renderStageLocks();sfx('skill');});
@@ -9085,6 +9098,7 @@ function syncMissionBriefing(){
    document.getElementById('missionIndoorExitRule').textContent=rescueAdvancedTest?'1階屋外のEXITで要人と5秒待つ':'回収後は施設外のEXITから脱出';
    document.getElementById('missionBriefingTitle').textContent=STAGE_ORDER.find(q=>q.id===currentStageId())?.name||(isTraining?'訓練開始':decisive?'決戦':stageMode==='indoor'?(typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（中級）':indoorBeginner?'潜入（初級）':'潜入（上級）'):front?(isFrontlineBeginner()?'制圧（初級）':'制圧（上級）'):stageMode==='beginner'?'破壊（初級）':'破壊（上級）');
    document.getElementById('missionBriefingGoal').textContent=escape?'要人女性を護衛し、最後の草原のEXITへ':isTraining?'アイラと基本的な戦い方を学ぼう':decisive?'最高指揮通信施設に潜入し、脱出後は砂漠の移動要塞を破壊せよ':stageMode==='indoor'?(rescueAdvancedTest?'地下2階の要人を救出し、1階屋外のEXITへ':'重要資料を回収し、敵施設から脱出せよ'):front?(isFrontlineBeginner()?'軍需物資':'戦術アンテナ')+'の'+(isFrontlineBeginner()?2:3)+'拠点を制圧せよ':stageMode==='beginner'?'軍事衛星施設を破壊せよ':currentStageId()==='base'?'戦略ミサイル基地を破壊せよ':'軍司令施設を破壊せよ';
+   if(typeof defenseTest!=='undefined'&&defenseTest){document.getElementById('missionBriefingTitle').textContent='防衛（中級）・テスト';document.getElementById('missionBriefingGoal').textContent='準備30秒の後、大型発電機を3分間守れ';document.getElementById('missionIndoorDocuments').textContent='右のアイコンから木箱・ドラム缶・タレットを選び、床をタップして配置';document.getElementById('missionIndoorExitRule').textContent='ランダムな3入口から侵攻。発電機の破壊、またはプレイヤーの死亡で失敗';}
    document.getElementById('missionBegin').textContent=isTraining?'訓練開始':'作戦開始';
    document.getElementById('missionBegin').focus({preventScroll:true});
   }}
@@ -9214,6 +9228,8 @@ function updateMission(dt){
 }
 let missionHudNextAt=0,missionHudText="";
 function drawMission(){
+ if(typeof syncDefensePlacement==='function')syncDefensePlacement();
+ if(typeof defenseTest!=='undefined'&&defenseTest&&stageMode==='indoor'){drawDefenseMission();return;}
  if(stageMode==='escapeTest'){drawEscapeTestMission();return;}
  if(typeof syncTrainingHud==='function')syncTrainingHud();
  if(stageMode==='training'){const hud=document.getElementById('missionHud');if(hud.style.display!=='none')hud.style.display='none';return;}
@@ -9344,8 +9360,8 @@ function reportGameError(error){
 }
 </script>
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
-<script src="js/stage-progress.js?v=2026.11.15.2122"></script>
-<script src="js/decisive.js?v=2026.12.04.0824"></script>
+<script src="js/stage-progress.js?v=2026.12.05.0110"></script>
+<script src="js/decisive.js?v=2026.12.05.0110"></script>
 <script src="js/frontline.js?v=2026.11.13.1834"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
 <script src="js/developer.js?v=2026.11.11.2308"></script>
@@ -9354,11 +9370,11 @@ function reportGameError(error){
 <script src="js/intro.js?v=2026.11.19.2241"></script>
 <script src="js/unlocks.js?v=2026.11.11.2308"></script>
 <script src="js/enemy-bomber.js?v=2026.11.28.0033"></script>
-<script src="js/characters.js?v=2026.12.04.0824"></script>
+<script src="js/characters.js?v=2026.12.05.0110"></script>
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
 <script src="js/training.js?v=2026.10.31.0728"></script>
-<script src="js/gun-tower.js?v=2026.12.01.2312"></script>
+<script src="js/gun-tower.js?v=2026.12.05.0110"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>
@@ -9368,8 +9384,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.11.27.2334"></script>
+<script src="js/infiltration-world.js?v=2026.12.05.0110"></script>
 <script src="js/infiltration-render.js?v=2026.11.19.0817"></script>
+<script src="js/defense-test.js?v=2026.12.05.0110"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

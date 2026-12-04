@@ -1103,7 +1103,7 @@ function setupInfiltrationWorld(commandFacility=false){
   const indoorSeedRng=seed=>{let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};};
   const laboratory=typeof isLaboratoryStage==='function'&&isLaboratoryStage();
   const basementLayout=commandFacility||rescueAdvancedTest,multiFloor=laboratory||basementLayout;
-  const floorNumbers=multiFloor&&!commandFacility?[1,2,3]:[1,2];
+  const floorNumbers=typeof defenseTest!=='undefined'&&defenseTest?[1]:multiFloor&&!commandFacility?[1,2,3]:[1,2];
   const seeds=rescueAdvancedTest?Array(floorNumbers.length).fill(Math.floor(R()*4294967296)):floorNumbers.map(()=>Math.floor(R()*4294967296));
   const trial=floorNumbers.map((n,i)=>indoorGenerateFloor(n,indoorSeedRng(seeds[i]),null,null,false,commandFacility));
   const cellId=tile=>Math.round((tile.y-80)/180)*5+Math.round((tile.x-70)/180);
@@ -1268,7 +1268,7 @@ function setupInfiltrationWorld(commandFacility=false){
   for(const h of commanderPool.slice(0,Math.round(commanderPool.length/3))){
     h.indoorCommander=true;h.frontCommander=true;
   }
-  if(!beginner){
+  if(!beginner&&!(typeof defenseTest!=='undefined'&&defenseTest)){
     if(laboratory)for(const floor of indoorWorld.floors)indoorSpawnDogPatrol(floor);
     else indoorSpawnDogPatrol();
   }
@@ -1611,6 +1611,7 @@ function drawRescueAdvancedMission(){
 }
 
 function setupInfiltrationMission(){
+  if(typeof defenseTest!=='undefined'&&defenseTest){setupDefenseMission();return;}
   if(rescueAdvancedTest){setupRescueAdvancedMission();return;}
   mission={index:0,progress:0,points:indoorWorld.commandFacility?[indoorWorld.computer]:indoorWorld.intel,
     computer:indoorWorld.computer,exit:indoorWorld.exit,detected:false,
@@ -2803,6 +2804,7 @@ function indoorPartnerDocumentTarget(){
 }
 function updateInfiltrationMission(dt){
   if(!indoorWorld||!mission||state!=='play')return;
+  if(typeof defenseTest!=='undefined'&&defenseTest){updateDefenseMission(dt);return;}
   if(rescueAdvancedTest){updateRescueAdvancedMission(dt);return;}
   const w=indoorWorld,m=mission;
   indoorTickStairSanctuary(dt);
@@ -3150,6 +3152,7 @@ function drawExitCircle(q,radius,progress,active){
       g.restore();
 }
 function drawInfiltrationExitsForFloor(f,cx,cy){
+    if(typeof defenseTest!=='undefined'&&defenseTest)return;
     // 前線制圧のような円形の脱出範囲。描画と待機判定は同じ半径を使う。
     if((rescueAdvancedTest||indoorWorld.commandFacility)&&(f.number!==1||indoorWorld.currentFloor!==0))return;
     if(indoorWorld.commandFacility&&!mission?.computer?.done)return;

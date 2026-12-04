@@ -140,8 +140,8 @@ function updateGunTowers(dt){
  if(partner?.vehicle?.kind==='tower'&&partner.vehicle!==p?.tank)updateGunTowerBurst(partner.vehicle,dt);
  for(const v of cars||[])if(v.kind==='tower'){
   updateGunTowerBurst(v,dt);v.f=0;v.reboardT=Math.max(0,(v.reboardT||0)-dt);gunTowerAvailable(v);
-  if(!v.gunner&&p?.tank!==v&&partner?.vehicle!==v)updateGunTowerSpin(v,dt,false);
-  if(!v.gunner&&v.v>0&&v.reboardT<=0){
+  if(!v.defenseFriendly&&!v.gunner&&p?.tank!==v&&partner?.vehicle!==v)updateGunTowerSpin(v,dt,false);
+  if(!v.defenseFriendly&&!v.gunner&&v.v>0&&v.reboardT<=0){
    v.reboardT=.5;
    const h=(humans||[]).find(h=>h.alive&&!h.gunTower&&!h.elite&&!h.dog&&!h.commander&&!(h.stun>0)&&!(h.stunRecover>0)&&!(h.blastAirT>0)&&!h.houndPinned&&D(h,v)<90&&los(h,v));
    if(h)boardEnemyGunTower(v,h);
