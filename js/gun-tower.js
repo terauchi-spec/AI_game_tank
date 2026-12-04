@@ -290,6 +290,7 @@ function updateGatlingBullet(b,ox,oy,expired){
 const gunTowerSprites={base:null,body:null};
 if(typeof Image!=='undefined')for(const part of ['base','body']){const im=new Image();im.src='assets/vehicles/gatling_'+part+'.webp?v='+GAME_VERSION;gunTowerSprites[part]=im;}
 function drawGunTower(v,x,y,angle){
+ if(v.defenseFriendly&&typeof drawDefensePixelTurret==='function'){drawDefensePixelTurret(v,x,y,angle);return;}
  const s=GUN_TOWER_TYPE.drawScale;
  const baseSprite=gunTowerSprites.base;
  const bodySprite=gunTowerSprites.body;
