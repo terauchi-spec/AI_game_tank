@@ -20,7 +20,7 @@ test('placement honors phase, inventory, overlap, entrances and generator safety
  const h=start();assert.equal(h.run("defensePlace('barrel',defenseState.generator.x,defenseState.generator.y)"),false);
  assert.equal(h.run("defensePlace('crate',defenseState.gates[0].x,defenseState.gates[0].y)"),false);
  for(const kind of ['crate','barrel','turret']){h.c.kind=kind;assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=90)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=90)if(defensePlace(kind,x,y))return true;return false;})()`),true);}
- assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),1);
+ assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),3);
  h.run("beginDefenseInvasion();updateDefenseMission(10);humans[0].x=cars[0].x;humans[0].y=cars[0].y;cars[0].reboardT=0;updateGunTowers(1)");assert.equal(h.run('!!cars[0].gunner'),false);assert.equal(h.run("defensePlace('crate',p.x,p.y)"),false);
 });
 test('generator damage is invasion-only and causes immediate failure at zero; results never enter regular records',()=>{
@@ -74,8 +74,8 @@ test('selected facing is stored on turrets and allies; idle allies look around i
  h.run('drawDefensePixelTurret(cars[0],100,100,Math.PI);beginDefenseInvasion();const original=allies[0].face;updateAlly(.1)');assert.notEqual(h.run('allies[0].face'),Math.PI);assert.equal(h.run('allies[0].defenseMode'),'探索');
 });
 
-test('waves split over five approaches, spawn one shield carrier per five enemies and cap turrets at two',()=>{
- const h=start();assert.equal(h.run('defenseState.stock.turret'),2);h.run('beginDefenseInvasion();updateDefenseMission(10);for(let i=0;i<4;i++){for(const h of humans){h.x=300;h.y=10500;}defenseSpawnWave();}');
+test('waves split over five approaches, spawn one shield carrier per five enemies and cap turrets at four',()=>{
+ const h=start();assert.equal(h.run('defenseState.stock.turret'),4);h.run('beginDefenseInvasion();updateDefenseMission(10);for(let i=0;i<4;i++){for(const h of humans){h.x=300;h.y=10500;}defenseSpawnWave();}');
  assert.equal(h.run('humans.length'),15);assert.equal(h.run('humans.filter(h=>h.defenseShield).length'),3);assert.equal(h.run('new Set(humans.map(h=>h.defenseRoute)).size'),5);assert.equal(h.run('defenseState.approaches.length'),5);
 });
 test('frontal MG rounds hit shields while rear MG, sniper and cannon attacks bypass them',()=>{
