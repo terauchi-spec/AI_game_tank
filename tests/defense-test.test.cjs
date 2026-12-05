@@ -93,7 +93,7 @@ test('defense always opens north and south and phases introduce white infantry t
  for(const seed of [1,7,17,42,87]){const h=start(seed);assert.equal(h.run('new Set(defenseState.gates.map(g=>g.side)).size'),2);}
  for(const [remaining,white,commander] of [[180,false,false],[120,true,false],[60,true,true]]){
   const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;for(let i=0;i<10;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}");
-  assert.equal(h.run('humans.some(h=>h.elite)'),white);assert.equal(h.run('humans.some(h=>h.commander)'),commander);assert.ok(h.run('humans.length')<=24);
+  assert.equal(h.run('humans.some(h=>h.elite)'),white);assert.equal(h.run('humans.some(h=>h.commander)'),commander);assert.ok(h.run('humans.length<=24*defenseWaveScale()'));
  }
 });
 test('shield infantry fire singles and expose their front only during shooting',()=>{
@@ -123,4 +123,26 @@ test('planning sync keeps icon markup intact and exposes zoom and deletion state
  h.run('defensePlanZoom(2);defenseState.deleteMode=true;syncDefensePlacement()');
  assert.equal(attrs['zoom:aria-expanded'],'true');assert.equal(attrs['zoom:aria-label'],'平面図を縮小');assert.equal(attrs['delete:aria-pressed'],'true');assert.equal(attrs['delete:aria-label'],'削除 ON');assert.equal(zoom.textContent,'icon');assert.equal(del.textContent,'icon');
  h.run('defensePlanZoom(1)');assert.equal(attrs['zoom:aria-expanded'],'false');assert.equal(attrs['zoom:aria-label'],'平面図を拡大');
+});
+
+test('wave intensity rises after each minute and population stays bounded by the phase cap',()=>{
+ for(const [remaining,scale,interval,cap] of [[180,1,6,24],[120,1.5,4,36],[60,2,3,48]]){
+  const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;defenseState.spawnT=0;updateDefenseMission(.01)");
+  assert.equal(h.run('defenseWaveScale()'),scale);assert.equal(h.run('defenseState.spawnT'),interval);
+  h.run('for(let i=0;i<30;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}');assert.equal(h.run('humans.length'),cap);
+ }
+});
+test('two generator hits trigger the shared alarm and five quiet seconds reset it; pause freezes it',()=>{
+ const h=start();h.run('beginDefenseInvasion();updateDefenseMission(10);humans=[];damageDefenseGenerator(1)');assert.equal(h.run('indoorWorld.alarm.active'),false);
+ h.run('updateDefenseMission(1);damageDefenseGenerator(1)');assert.equal(h.run('indoorWorld.alarm.active'),true);
+ h.run("state='paused';updateDefenseMission(10)");assert.equal(h.run('defenseState.generatorQuietT'),5);
+ h.run("state='play';updateDefenseMission(4.9);damageDefenseGenerator(1);updateDefenseMission(4.9)");assert.equal(h.run('indoorWorld.alarm.active'),true);
+ h.run('updateDefenseMission(.1)');assert.equal(h.run('indoorWorld.alarm.active'),false);
+ h.run('damageDefenseGenerator(1)');assert.equal(h.run('indoorWorld.alarm.active'),false);h.run('damageDefenseGenerator(1);drawDefenseMission()');assert.equal(h.run('indoorWorld.alarm.active'),true);
+ h.run('defenseFinish(true)');assert.equal(h.run('indoorWorld.alarm.active'),false);
+});
+test('idle defenders alternate motion and rest but react immediately when an enemy appears',()=>{
+ const h=start();h.run("const guard={x:350,y:10500,alive:true,id:55,defensePlaced:true,defenseHome:{x:350,y:10500},shotCd:0};let moves=0;indoorMoveGuardTo=()=>{moves++;return true;};updateDefenseAlly(guard,null,.1);const afterWalk=moves;guard.defenseIdleT=.01;updateDefenseAlly(guard,null,.02);const beforeRest=moves;updateDefenseAlly(guard,null,.5)");
+ assert.equal(h.run('guard.defenseIdleMoving'),false);assert.equal(h.run('moves===beforeRest'),true);
+ h.run("los=()=>true;updateDefenseAlly(guard,{x:550,y:10500,alive:true},.1)");assert.equal(h.run('guard.defenseMode'),'発見');assert.ok(h.run('moves')>h.run('beforeRest'));
 });
