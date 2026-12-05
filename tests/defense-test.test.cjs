@@ -62,9 +62,9 @@ test('plan tap mapping excludes canvas border and page offsets',()=>{
  assert.equal(h.run(`(()=>{const t=defenseState.planTransform,p=defensePlanPoint(11+t.ox+480*t.scale,21+t.oy+10500*t.scale);return Math.abs(p.x-480)<1e-8&&Math.abs(p.y-10500)<1e-8;})()`),true);
 });
 
-test('turret is limited to a ninety-degree cone and rests two seconds after each five shots',()=>{
- const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const t={...makeGunTower({x:400,y:10000}),defenseFriendly:true,defenseFacing:0,defenseScanT:0,defenseShotT:0};cars=[t];humans=[{x:500,y:10000,alive:true}];los=()=>true;let clock=0;const times=[];fire=()=>times.push(clock);for(let i=0;i<700;i++){clock+=.01;updateDefenseTurrets(.01)}");
- const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=10);for(let i=5;i<times.length;i+=5)assert.ok(times[i]-times[i-1]>=1.99&&times[i]-times[i-1]<2.03);
+test('turret is limited to a ninety-degree cone and rests three seconds after each five shots',()=>{
+ const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const t={...makeGunTower({x:400,y:10000}),defenseFriendly:true,defenseFacing:0,defenseScanT:0,defenseShotT:0};cars=[t];humans=[{x:500,y:10000,alive:true}];los=()=>true;let clock=0;const times=[];fire=()=>times.push(clock);for(let i=0;i<900;i++){clock+=.01;updateDefenseTurrets(.01)}");
+ const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=10);for(let i=5;i<times.length;i+=5)assert.ok(times[i]-times[i-1]>=2.99&&times[i]-times[i-1]<3.03);
  assert.equal(h.run('defenseTurretInArc(t,{x:500,y:10100})'),true);assert.equal(h.run('defenseTurretInArc(t,{x:399,y:10000})'),false);assert.equal(h.run('defenseTurretInArc(t,{x:450,y:10100})'),false);
  h.run('humans[0].x=300;const before=t.v;for(let i=0;i<400;i++)updateDefenseTurrets(.01)');assert.equal(h.run('t.v===before'),true);
 });
@@ -110,4 +110,17 @@ test('idle defense allies keep their original home and patrol locally',()=>{
  const h=start();h.run("const a={x:350,y:10500,alive:true,id:999,defensePlaced:true,defenseHome:{x:350,y:10500},shotCd:0};for(let i=0;i<600;i++)updateDefenseAlly(a,null,.05)");
  assert.equal(h.run('a.defenseHome.x'),350);assert.ok(h.run('D(a,a.defenseHome)')<=160);
  assert.equal(h.run('!a.defensePatrolGoal||D(a.defensePatrolGoal,a.defenseHome)<=140'),true);
+});
+
+test('shield frequency changes exactly at sixty seconds and remains one in three in the final minute',()=>{
+ for(const [remaining,expected] of [[180,4],[120.01,4],[120,8],[60,8]]){
+  const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;for(let i=0;i<8;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}");
+  assert.equal(h.run('humans.length'),24);assert.equal(h.run('humans.filter(h=>h.defenseShield).length'),expected);
+ }
+});
+test('planning sync keeps icon markup intact and exposes zoom and deletion states',()=>{
+ const h=start(),zoom=h.c.document.getElementById('defenseZoomToggle'),del=h.c.document.getElementById('defenseDelete');const attrs={};zoom.setAttribute=(k,v)=>attrs['zoom:'+k]=v;del.setAttribute=(k,v)=>attrs['delete:'+k]=v;zoom.textContent='icon';del.textContent='icon';
+ h.run('defensePlanZoom(2);defenseState.deleteMode=true;syncDefensePlacement()');
+ assert.equal(attrs['zoom:aria-expanded'],'true');assert.equal(attrs['zoom:aria-label'],'平面図を縮小');assert.equal(attrs['delete:aria-pressed'],'true');assert.equal(attrs['delete:aria-label'],'削除 ON');assert.equal(zoom.textContent,'icon');assert.equal(del.textContent,'icon');
+ h.run('defensePlanZoom(1)');assert.equal(attrs['zoom:aria-expanded'],'false');assert.equal(attrs['zoom:aria-label'],'平面図を拡大');
 });

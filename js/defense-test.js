@@ -102,7 +102,7 @@ function defenseSpawnWave(){
   if(humans.filter(h=>h.alive).length>=24)break;
   const spot={x:gate.x,y:gate.y+gate.side*24};
   if(hitsC(spot.x,spot.y,9)||humans.some(h=>h.alive&&D(h,spot)<28))continue;
-  const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=sequence%5===0,commander=elapsed>=120&&!shield&&sequence%7===0,elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
+  const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=sequence%(elapsed>=60?3:5)===0,commander=elapsed>=120&&!shield&&sequence%7===0,elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
   humans.push({...spot,defenseShield:shield,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite,commander:commander?'blue':null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
    path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,defenseEntering:true,
    defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
@@ -115,7 +115,7 @@ function updateDefenseTurrets(dt){
   if(v.defenseScanT<=0){v.defenseScanT=.25;v.defenseTarget=humans.filter(h=>h.alive&&!h.defenseEntering&&!(h.stun>0)&&D(h,v)<320&&defenseTurretInArc(v,h)&&los(v,h)).sort((a,b)=>D(a,v)-D(b,v))[0]||null;}
   const h=v.defenseTarget;if(!h?.alive||v.v<=0||D(h,v)>340||!defenseTurretInArc(v,h)||!los(v,h)){v.spinActive=false;v.spinTime=0;v.aim=v.defenseFacing??v.body??-Math.PI/2;continue;}
   v.aim=Math.atan2(h.y-v.y,h.x-v.x);if(!updateGunTowerSpin(v,dt,true))continue;
-  if(v.defenseShotT<=0&&v.defenseRestT<=0){v.defenseShotT=.18;v.v--;v.defenseBurstLeft=(v.defenseBurstLeft??5)-1;if(v.defenseBurstLeft<=0){v.defenseBurstLeft=5;v.defenseRestT=2;}fire(v.x,v.y,v.aim,'ally','v',600,340);v.gunT=.08;}
+  if(v.defenseShotT<=0&&v.defenseRestT<=0){v.defenseShotT=.18;v.v--;v.defenseBurstLeft=(v.defenseBurstLeft??5)-1;if(v.defenseBurstLeft<=0){v.defenseBurstLeft=5;v.defenseRestT=3;}fire(v.x,v.y,v.aim,'ally','v',600,340);v.gunT=.08;}
  }
 }
 function updateDefenseMission(dt){
@@ -200,9 +200,10 @@ function syncDefensePlacement(){
  if(!visible){defenseCancelPlanGesture();return;}
  const d=defenseState;
  document.getElementById('defenseDelete').setAttribute('aria-pressed',String(d.deleteMode));
- document.getElementById('defenseDelete').textContent='削除 '+(d.deleteMode?'ON':'OFF');
+ document.getElementById('defenseDelete').setAttribute('aria-label','削除 '+(d.deleteMode?'ON':'OFF'));
+ document.getElementById('defenseDelete').title='削除 '+(d.deleteMode?'ON':'OFF');
  document.getElementById('defensePan').setAttribute('aria-pressed',String(!d.selection&&!d.deleteMode));
- document.getElementById('defenseZoomToggle').textContent=d.planZoom===1?'拡大':'全体表示';
+ const zoomButton=document.getElementById('defenseZoomToggle');zoomButton.setAttribute('aria-expanded',String(d.planZoom===2));zoomButton.setAttribute('aria-label',d.planZoom===1?'平面図を拡大':'平面図を縮小');zoomButton.title=d.planZoom===1?'拡大':'縮小';
 
  for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
  const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定':'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
