@@ -3305,7 +3305,7 @@ function drawInfiltrationAlarmEyes(){
  }
  gm.restore();
 }
-function drawInfiltrationAlarmOverlay(){
+function drawInfiltrationAlarmOverlay(showEyes=true){
  gm.save();gm.setTransform(1,0,0,1,0,0);
    drawInfiltrationPostChats();
   drawInfiltrationAlarmChats();
@@ -3320,7 +3320,7 @@ function drawInfiltrationAlarmOverlay(){
     gm.fillStyle='#ffc6bd';gm.font='bold 14px system-ui';gm.textAlign='center';
     gm.fillText('館内アラート',W/2,25);
   }
-  drawInfiltrationAlarmEyes();
+  if(showEyes)drawInfiltrationAlarmEyes();
  gm.restore();
 }
 function drawIndoorObjectiveCircle(ctx,x,y,radius,fill='rgba(255,214,92,.16)',outline='#ffdb68'){

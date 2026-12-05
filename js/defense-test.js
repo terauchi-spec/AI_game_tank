@@ -352,7 +352,7 @@ function drawDefenseMission(){
  g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);
  g.font='bold 13px system-ui';g.fillStyle='#ffe2a4';g.fillText('防衛対象',x,y-7);
  for(const [i,gate] of d.gates.entries()){g.fillStyle='#ffb27e';g.fillText('入口'+(i+1),gate.x-camX,gate.y-cam-gate.side*28);}
- g.restore();drawInfiltrationAlarmOverlay();
+ g.restore();drawInfiltrationAlarmOverlay(false);
 }
 for(const kind of ['crate','barrel','turret','ally','commander'])document.getElementById('defensePlace_'+kind).addEventListener('click',()=>{
  if(!isDefenseTest()||state!=='play'||defenseState.phase!=='prepare')return;

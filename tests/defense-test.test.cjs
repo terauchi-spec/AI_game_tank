@@ -146,3 +146,9 @@ test('idle defenders alternate motion and rest but react immediately when an ene
  assert.equal(h.run('guard.defenseIdleMoving'),false);assert.equal(h.run('moves===beforeRest'),true);
  h.run("los=()=>true;updateDefenseAlly(guard,{x:550,y:10500,alive:true},.1)");assert.equal(h.run('guard.defenseMode'),'発見');assert.ok(h.run('moves')>h.run('beforeRest'));
 });
+
+test('defense hides alarm eyes while retaining the warning; other indoor overlays keep eyes by default',()=>{
+ const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);damageDefenseGenerator(1);damageDefenseGenerator(1);let eyeCalls=0,warningCalls=0;drawInfiltrationAlarmEyes=()=>{eyeCalls++;};const oldText=gm.fillText;gm.fillText=(text,...args)=>{if(text==='館内アラート')warningCalls++;oldText(text,...args);};drawDefenseMission()");
+ assert.equal(h.run('eyeCalls'),0);assert.equal(h.run('warningCalls'),1);assert.equal(h.run('indoorWorld.alarm.active'),true);
+ h.run('defenseTest=false;drawInfiltrationAlarmOverlay()');assert.equal(h.run('eyeCalls'),1);assert.equal(h.run('warningCalls'),2);
+});
