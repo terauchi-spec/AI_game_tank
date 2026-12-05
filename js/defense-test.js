@@ -25,6 +25,8 @@ function setupDefenseWorld(){
  const candidates=[];
  for(const side of [-1,1])for(let col=0;col<5;col++)candidates.push({x:fp.x+(col+.5)*fp.w/5,y:side<0?fp.y:fp.y+fp.h,side,w:82});
  indoorShuffle(candidates,R);const gates=[];
+ // Reserve one entrance on each side before selecting the third.
+ for(const side of [-1,1]){const q=candidates.find(q=>q.side===side&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12)));if(q)gates.push(q);}
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
  const perimeter=[{x:fp.x-8,y:fp.y-8,w:fp.w+16,h:16},{x:fp.x-8,y:fp.y+fp.h-8,w:fp.w+16,h:16},
   {x:fp.x-8,y:fp.y,w:16,h:fp.h},{x:fp.x+fp.w-8,y:fp.y,w:16,h:fp.h}];
@@ -87,7 +89,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  const d=defenseState;if(!isDefenseTest()||state!=='play'||d.phase!=='prepare'||!Object.hasOwn(d.stock,kind)||d.stock[kind]<=0)return false;
  const {rect,radius}=defensePlacementGeometry(kind,x,y);
  if(!defensePlacementValid(kind,x,y)){d.planNotice='ここには配置できません。壁・発電機・入口・他の配置物から離してください';say('ここには配置できない');return false;}
- if(['ally','commander'].includes(kind))allies.push({x,y,id:++allySeq,alive:true,chute:0,shotCd:.2,burstLeft:3,face:facing,defenseFacing:facing,slot:10-d.stock.ally,speedScale:1,frontCommander:kind==='commander',defenseKind:kind,defenseHp:3,defensePlaced:true});
+ if(['ally','commander'].includes(kind))allies.push({x,y,id:++allySeq,alive:true,chute:0,shotCd:.2,burstLeft:3,face:facing,defenseFacing:facing,slot:10-d.stock.ally,speedScale:1,frontCommander:kind==='commander',defenseKind:kind,defenseHome:{x,y},defenseHp:3,defensePlaced:true});
  else if(kind==='turret')cars.push({...makeGunTower({x,y}),defenseFriendly:true,body:facing,aim:facing,defenseFacing:facing,defenseBurstLeft:5,defenseRestT:0,defenseScanT:0,defenseShotT:0});
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
@@ -100,8 +102,8 @@ function defenseSpawnWave(){
   if(humans.filter(h=>h.alive).length>=24)break;
   const spot={x:gate.x,y:gate.y+gate.side*24};
   if(hitsC(spot.x,spot.y,9)||humans.some(h=>h.alive&&D(h,spot)<28))continue;
-  const sequence=++d.spawnCount;
-  humans.push({...spot,defenseShield:sequence%5===0,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite:false,commander:null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
+  const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=sequence%5===0,commander=elapsed>=120&&!shield&&sequence%7===0,elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
+  humans.push({...spot,defenseShield:shield,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite,commander:commander?'blue':null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
    path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,defenseEntering:true,
    defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
  }
@@ -155,7 +157,7 @@ function updateDefenseRaider(h,dt){
   h.defenseMode='発見';h.face=Math.atan2(target.y-h.y,target.x-h.x);
   if(h.foundPause>0){h.foundPause=Math.max(0,h.foundPause-dt);return true;}
   if(D(h,target)>110)indoorMoveGuardTo(h,target,dt,95,h.defenseMove);
-  if(D(h,target)<150&&cachedLos(h,target)&&h.cd<=0)defenseEnemyShot(h,h.face,150);
+  if(D(h,target)<(h.commander?480:150)&&cachedLos(h,target)&&h.cd<=0)defenseTryShot(h,h.face,h.commander?480:150,dt);else h.defenseAimT=0;
   return true;
  }
  if(enemyModePaused(h,dt)){h.defenseMode='制圧';return true;}
@@ -163,7 +165,7 @@ function updateDefenseRaider(h,dt){
  if(!h.defenseRouteDone&&D(h,d.approaches[h.defenseRoute||0])<65){h.defenseRouteDone=true;h.defenseMove={};h.defensePlanT=0;}
  if(h.defenseRouteDone&&D(h,edge)<240&&los(h,edge)){
   h.defenseMode='破壊';h.face=Math.atan2(center.y-h.y,center.x-h.x);
-  if(h.cd<=0)defenseEnemyShot(h,h.face,360);
+  if(h.cd<=0)defenseTryShot(h,h.face,h.commander?480:360,dt);
  }else{
   h.defenseMode='制圧';
   h.defensePlanT=(h.defensePlanT||0)-dt;
@@ -173,7 +175,14 @@ function updateDefenseRaider(h,dt){
  }
  return true;
 }
+function defenseTryShot(h,angle,range,dt){
+ if(h.commander){h.defenseAimT=(h.defenseAimT||0)+dt;if(h.defenseAimT<.5)return;h.defenseAimT=0;}
+ defenseEnemyShot(h,angle,range);
+}
 function defenseEnemyShot(h,angle,range){
+ if(h.commander){h.characterShotAt=performance.now();fire(h.x+Math.cos(angle)*22,h.y+Math.sin(angle)*22,angle,'e','c',enemyCannonSpeed(),480,undefined,'bazooka');const b=bullets[bullets.length-1];b.commanderRocket=true;b.commanderShooter=h;h.cd=4;return;}
+ if(h.defenseShield){h.characterShotAt=performance.now();h.defenseShieldOpenUntil=performance.now()+350;fire(h.x,h.y,angle+(R()-.5)*.1,'e','r',330,range);h.burstLeft=0;h.cd=2;return;}
+
  if(!(h.burstLeft>0))h.burstLeft=3;h.characterShotAt=performance.now();
  fire(h.x,h.y,angle+(R()-.5)*.1,'e','r',330,range);h.burstLeft--;h.cd=h.burstLeft>0?.14:2;
 }
@@ -194,7 +203,7 @@ function syncDefensePlacement(){
  document.getElementById('defenseDelete').textContent='削除 '+(d.deleteMode?'ON':'OFF');
  document.getElementById('defensePan').setAttribute('aria-pressed',String(!d.selection&&!d.deleteMode));
  document.getElementById('defenseZoomToggle').textContent=d.planZoom===1?'拡大':'全体表示';
- document.getElementById('defenseFacing').value=String(defenseState.facing);
+
  for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
  const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定':'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
  drawDefensePlan();
@@ -372,8 +381,7 @@ function drawDefensePixelTurret(v,x,y,angle){
  if(v.gunT>0){box('#ffdd83',44,-10,10,5);box('#fff5cb',44,4,10,5);}
  g.restore();
 }
-const defenseFacingSelect=document.getElementById('defenseFacing');
-defenseFacingSelect.addEventListener('change',()=>{if(isDefenseTest()&&defenseState.phase==='prepare')defenseState.facing=Number(defenseFacingSelect.value);});
+
 
 function setupDefenseApproaches(f,room){
  const cx=room.x+room.w/2,cy=room.y+room.h/2;
@@ -394,7 +402,7 @@ function setupDefenseApproaches(f,room){
 }
 function updateDefenseAlly(a,target,dt){
  if(!isDefenseTest()||!a.defensePlaced)return false;
- a.indoorFloor=1;a.defenseMove??={};
+ a.indoorFloor=1;a.defenseMove??={};a.defenseHome??={x:a.x,y:a.y};
  const visible=target?.alive&&D(a,target)<=264&&los(a,target);
  if(visible){a.defenseEnemy=target;a.defenseMemory=3;}
  else{a.defenseMemory=Math.max(0,(a.defenseMemory||0)-dt);if(!a.defenseEnemy?.alive||a.defenseMemory<=0)a.defenseEnemy=null;}
@@ -411,23 +419,25 @@ function updateDefenseAlly(a,target,dt){
  }else{
   a.defenseMode='探索';a.defenseHome??={x:a.x,y:a.y};a.defensePatrolT=Math.max(0,(a.defensePatrolT||0)-dt);
   if(!a.defensePatrolGoal||D(a,a.defensePatrolGoal)<24||a.defensePatrolT<=0){
-   const nav=indoorWorld.floors[0].navigation,choices=nav.centers.filter(q=>D(q,a.defenseHome)<430&&D(q,a)>40&&!hitsC(q.x,q.y,10));
-   a.defensePatrolGoal=choices.length?choices[Math.floor(R()*choices.length)]:null;a.defensePatrolT=5+R()*3;a.defenseMove={};
+   const nav=indoorWorld.floors[0].navigation,choices=nav.centers.filter(q=>D(q,a.defenseHome)<140&&D(q,a)>40&&!hitsC(q.x,q.y,10));
+   a.defensePatrolGoal=choices.length?choices[Math.floor(R()*choices.length)]:null;
+   if(!a.defensePatrolGoal)for(let i=0;i<8;i++){const angle=R()*Math.PI*2,r=40+R()*90,q={x:a.defenseHome.x+Math.cos(angle)*r,y:a.defenseHome.y+Math.sin(angle)*r};if(!hitsC(q.x,q.y,12)&&los(a.defenseHome,q)){a.defensePatrolGoal=q;break;}}a.defensePatrolT=5+R()*3;a.defenseMove={};
   }
-  if(a.defensePatrolGoal)indoorMoveGuardTo(a,a.defensePatrolGoal,dt,48,a.defenseMove);
+  if(D(a,a.defenseHome)>160){a.defensePatrolGoal=null;indoorMoveGuardTo(a,a.defenseHome,dt,48,a.defenseMove);}
+  else if(a.defensePatrolGoal){const x=a.x,y=a.y;indoorMoveGuardTo(a,a.defensePatrolGoal,dt,48,a.defenseMove);if(D(a,a.defenseHome)>160){a.x=x;a.y=y;a.defensePatrolGoal=null;a.defenseMove={};}}
   else a.face=(a.defenseFacing??0)+Math.sin(performance.now()/900+a.id)*Math.PI/3;
  }
  return true;
 }
 function defenseShieldBlocks(h,b){
- if(!h?.defenseShield||!h.alive||h.stun>0||h.stunRecover>0||h.blastAirT>0||h.houndPinned||!['v','r'].includes(b.k))return false;
+ if((h?.defenseShieldOpenUntil||0)>performance.now()||!h?.defenseShield||!h.alive||h.stun>0||h.stunRecover>0||h.blastAirT>0||h.houndPinned||!['v','r'].includes(b.k))return false;
  const incoming=Math.atan2(-b.vy,-b.vx)-(h.face||0);
  return Math.cos(incoming)>=.5;
 }
 function defenseShieldImpact(h,b){burst(b.x,b.y,4,'#c2e1e7',80);}
 function drawDefenseShield(x,y,face,h){
  if(!h?.defenseShield||h.stun>0||h.blastAirT>0)return;
- g.save();g.translate(x,y);g.rotate(face);g.fillStyle='#172b3c';g.fillRect(8,-15,7,30);g.fillStyle='#507a9c';g.fillRect(9,-12,5,24);g.fillStyle='#a8bfca';g.fillRect(13,-9,2,18);g.fillStyle='#263f51';g.fillRect(10,-5,3,10);g.restore();
+ g.save();g.translate(x,y);g.rotate(face);if((h.defenseShieldOpenUntil||0)>performance.now()){g.translate(-1,14);g.rotate(Math.PI/2);}g.fillStyle='#172b3c';g.fillRect(8,-15,7,30);g.fillStyle='#507a9c';g.fillRect(9,-12,5,24);g.fillStyle='#a8bfca';g.fillRect(13,-9,2,18);g.fillStyle='#263f51';g.fillRect(10,-5,3,10);g.restore();
 }
 
 // Defense-only durability. Return true when the existing fatal-hit path must be skipped.

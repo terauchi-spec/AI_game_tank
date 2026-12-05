@@ -88,3 +88,26 @@ test('defense allies approach detected enemies and fire three-shot bursts with t
  assert.ok(h.run('moves')>0);assert.equal(h.run('a.defenseMode'),'発見');const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=6);for(let i=3;i<times.length;i+=3)assert.ok(times[i]-times[i-1]>=1.99&&times[i]-times[i-1]<2.03);
  h.run('enemy.alive=false;updateDefenseAlly(a,null,4)');assert.equal(h.run('a.defenseMode'),'探索');
 });
+
+test('defense always opens north and south and phases introduce white infantry then commanders',()=>{
+ for(const seed of [1,7,17,42,87]){const h=start(seed);assert.equal(h.run('new Set(defenseState.gates.map(g=>g.side)).size'),2);}
+ for(const [remaining,white,commander] of [[180,false,false],[120,true,false],[60,true,true]]){
+  const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;for(let i=0;i<10;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}");
+  assert.equal(h.run('humans.some(h=>h.elite)'),white);assert.equal(h.run('humans.some(h=>h.commander)'),commander);assert.ok(h.run('humans.length')<=24);
+ }
+});
+test('shield infantry fire singles and expose their front only during shooting',()=>{
+ const h=start();h.run("const shield={x:300,y:10500,alive:true,defenseShield:true,face:0};const incoming={k:'v',vx:-100,vy:0};defenseEnemyShot(shield,0,150)");
+ assert.equal(h.run('bullets.length'),1);assert.equal(h.run('shield.burstLeft'),0);assert.equal(h.run('shield.cd'),2);assert.equal(h.run('defenseShieldBlocks(shield,incoming)'),false);
+ h.run('performance.now=()=>1400');assert.equal(h.run('defenseShieldBlocks(shield,incoming)'),true);h.run('drawDefenseShield(0,0,0,shield)');
+});
+test('defense commanders fire shared bazooka rockets after aiming and damage the generator',()=>{
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const officer={x:400,y:10500,commander:'blue'};defenseTryShot(officer,0,480,.49)");assert.equal(h.run('bullets.length'),0);
+ h.run('defenseTryShot(officer,0,480,.01)');assert.equal(h.run('bullets[0].commanderRocket'),true);assert.equal(h.run('officer.cd'),4);
+ h.run('commanderRocketBlast(defenseState.generator.x,defenseState.generator.y)');assert.equal(h.run('defenseState.hp'),112);
+});
+test('idle defense allies keep their original home and patrol locally',()=>{
+ const h=start();h.run("const a={x:350,y:10500,alive:true,id:999,defensePlaced:true,defenseHome:{x:350,y:10500},shotCd:0};for(let i=0;i<600;i++)updateDefenseAlly(a,null,.05)");
+ assert.equal(h.run('a.defenseHome.x'),350);assert.ok(h.run('D(a,a.defenseHome)')<=160);
+ assert.equal(h.run('!a.defensePatrolGoal||D(a.defensePatrolGoal,a.defenseHome)<=140'),true);
+});
