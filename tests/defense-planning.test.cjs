@@ -67,3 +67,17 @@ test('ordinary enemy bullets consume one defense life and the third hit removes 
   assert.equal(h.run('placedSoldier.defenseHp'),2-i);assert.equal(h.run('placedSoldier.alive'),i<2);
  }
 });
+
+test('all five placement types drag without spending stock, reject blocked moves and delete outside the building',()=>{
+ for(const kind of ['crate','barrel','turret','ally','commander']){
+  const h=start();events(h);place(h,kind);h.c.kind=kind;
+  h.run("const list=kind==='turret'?cars:['ally','commander'].includes(kind)?allies:objects;const item=list[0],hit={item,kind,list},original=defenseItemCenter(hit),stock=defenseState.stock[kind];const fp=indoorWorld.floors[0].footprint;let destination;for(let y=fp.y+100;y<fp.y+fp.h-100&&!destination;y+=90)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=90)if(Math.hypot(x-original.x,y-original.y)>150&&defensePlacementValid(kind,x,y,item)){destination={x,y};break;}");
+  assert.equal(h.run('!!destination'),true);
+  h.run('defensePlanDown(planEvent(original.x,original.y));defensePlanMove(planEvent(destination.x,destination.y))');
+  assert.equal(h.run('defenseState.planGesture.mode'),'drag');assert.equal(h.run('defenseItemCenter(hit).x===original.x'),true);
+  h.run('defensePlanUp(planEvent(destination.x,destination.y))');assert.equal(h.run('Math.abs(defenseItemCenter(hit).x-destination.x)<1e-7'),true);assert.equal(h.run('defenseState.stock[kind]===stock'),true);
+  assert.equal(h.run('defenseMovePlacement(hit,{x:defenseState.generator.x,y:defenseState.generator.y})'),false);
+  h.run('defensePlanDown(planEvent(destination.x,destination.y));defensePlanMove(planEvent(original.x,original.y));defenseCancelPlanGesture()');assert.equal(h.run('Math.abs(defenseItemCenter(hit).x-destination.x)<1e-7'),true);
+  h.run('defensePlanDown(planEvent(destination.x,destination.y));defensePlanMove(planEvent(fp.x-100,fp.y-100));defensePlanUp(planEvent(fp.x-100,fp.y-100))');assert.equal(h.run('list.includes(item)'),false);assert.equal(h.run('defenseState.stock[kind]===stock+1'),true);
+ }
+});
