@@ -25,8 +25,7 @@ function setupDefenseWorld(){
  const candidates=[];
  for(const side of [-1,1])for(let col=0;col<5;col++)candidates.push({x:fp.x+(col+.5)*fp.w/5,y:side<0?fp.y:fp.y+fp.h,side,w:82});
  indoorShuffle(candidates,R);const gates=[];
- // Reserve one entrance on each side before selecting the third.
- for(const side of [-1,1]){const q=candidates.find(q=>q.side===side&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12)));if(q)gates.push(q);}
+ // Select any three candidates; a single side may contain all entrances.
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
  const perimeter=[{x:fp.x-8,y:fp.y-8,w:fp.w+16,h:16},{x:fp.x-8,y:fp.y+fp.h-8,w:fp.w+16,h:16},
   {x:fp.x-8,y:fp.y,w:16,h:fp.h},{x:fp.x+fp.w-8,y:fp.y,w:16,h:fp.h}];

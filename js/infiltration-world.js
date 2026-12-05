@@ -828,7 +828,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     valid.sort((a,b)=>doorDistance(b)-doorDistance(a));
     return valid.length?{room,point:valid[0]}:null;
   }).filter(Boolean);
-  if(!commandFacility&&intelCandidates.length<2)throw Error('家具付近の資料への通行可能な配置が不足');
+  if(!commandFacility&&!defense&&intelCandidates.length<2)throw Error('家具付近の資料への通行可能な配置が不足');
   const intel=indoorShuffle(intelCandidates,rng).slice(0,INDOOR_FILES_TOTAL).map(({room,point},i)=>
     ({x:point.x,y:point.y,room:room.name,roomId:room.id,fixtureArt:point.fixture.artKind,id:number+'-'+i,taken:false}));
   // 既存AIのpatrol()へ渡す巡回経路を、建物全体の通行グラフから探索。

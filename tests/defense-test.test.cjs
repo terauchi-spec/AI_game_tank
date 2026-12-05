@@ -89,8 +89,7 @@ test('defense allies approach detected enemies and fire three-shot bursts with t
  h.run('enemy.alive=false;updateDefenseAlly(a,null,4)');assert.equal(h.run('a.defenseMode'),'探索');
 });
 
-test('defense always opens north and south and phases introduce white infantry then commanders',()=>{
- for(const seed of [1,7,17,42,87]){const h=start(seed);assert.equal(h.run('new Set(defenseState.gates.map(g=>g.side)).size'),2);}
+test('defense phases introduce white infantry then commanders',()=>{
  for(const [remaining,white,commander] of [[180,false,false],[120,true,false],[60,true,true]]){
   const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;for(let i=0;i<10;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}");
   assert.equal(h.run('humans.some(h=>h.elite)'),white);assert.equal(h.run('humans.some(h=>h.commander)'),commander);assert.ok(h.run('humans.length<=24*defenseWaveScale()'));
@@ -167,4 +166,14 @@ test('defense footprint and central room use requested dimensions across varied 
   layouts.add(JSON.stringify(result.layout));hallLayouts.add(JSON.stringify(result.halls));
  }
  assert.ok(layouts.size>=12);assert.ok(hallLayouts.size>=3);
+});
+
+test('entrance lottery permits all three on either side as well as mixed sides',()=>{
+ const northCounts=new Set();
+ for(let seed=1;seed<=48;seed++){
+  const h=start(seed);const gates=JSON.parse(h.run('JSON.stringify(defenseState.gates)'));assert.equal(gates.length,3);
+  northCounts.add(gates.filter(q=>q.side===-1).length);
+  assert.equal(h.run('defenseState.gates.every(q=>!hitsC(q.x,q.y,8)&&!hitsC(q.x,q.y-q.side*35,8))'),true);
+ }
+ assert.deepEqual([...northCounts].sort(),[0,1,2,3]);
 });
