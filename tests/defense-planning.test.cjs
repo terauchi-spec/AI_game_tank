@@ -81,3 +81,11 @@ test('all five placement types drag without spending stock, reject blocked moves
   h.run('defensePlanDown(planEvent(destination.x,destination.y));defensePlanMove(planEvent(fp.x-100,fp.y-100));defensePlanUp(planEvent(fp.x-100,fp.y-100))');assert.equal(h.run('list.includes(item)'),false);assert.equal(h.run('defenseState.stock[kind]===stock+1'),true);
  }
 });
+
+test('defense turret has exactly 100 rounds, empties after 100 shots and leaves ordinary towers at 500',()=>{
+ const h=start();place(h,'turret');assert.equal(h.run('cars[0].v'),100);assert.equal(h.run('cars[0].t.vmax'),100);assert.equal(h.run('makeGunTower({x:0,y:0}).v'),500);assert.equal(h.run('GUN_TOWER_TYPE.vmax'),500);
+ h.run("const turret=cars[0];turret.defenseFacing=0;humans=[{x:turret.x+80,y:turret.y,alive:true}];los=()=>true;let fired=0;fire=()=>{fired++};for(let i=0;i<180*60;i++)updateDefenseTurrets(1/60)");
+ assert.equal(h.run('fired'),100);assert.equal(h.run('turret.v'),0);
+ h.run('let ammoLabels=[];const ammoOldText=g.fillText;g.fillText=(text,...args)=>{ammoLabels.push(text);ammoOldText(text,...args);};drawDefensePixelTurret(turret,100,100,0)');assert.equal(h.run('ammoLabels.includes("0/100")'),true);
+ h.run('ammoLabels=[];defenseTest=false;drawDefenseTurretAmmo(turret,100,100)');assert.equal(h.run('ammoLabels.length'),0);
+});

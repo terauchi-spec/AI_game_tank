@@ -92,7 +92,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  const {rect,radius}=defensePlacementGeometry(kind,x,y);
  if(!defensePlacementValid(kind,x,y)){d.planNotice='ここには配置できません。壁・発電機・入口・他の配置物から離してください';say('ここには配置できない');return false;}
  if(['ally','commander'].includes(kind))allies.push({x,y,id:++allySeq,alive:true,chute:0,shotCd:.2,burstLeft:3,face:facing,defenseFacing:facing,slot:10-d.stock.ally,speedScale:1,frontCommander:kind==='commander',defenseKind:kind,defenseHome:{x,y},defenseHp:3,defensePlaced:true});
- else if(kind==='turret')cars.push({...makeGunTower({x,y}),defenseFriendly:true,body:facing,aim:facing,defenseFacing:facing,defenseBurstLeft:5,defenseRestT:0,defenseScanT:0,defenseShotT:0});
+ else if(kind==='turret')cars.push({...makeGunTower({x,y}),t:{...GUN_TOWER_TYPE,vmax:100},v:100,defenseFriendly:true,body:facing,aim:facing,defenseFacing:facing,defenseBurstLeft:5,defenseRestT:0,defenseScanT:0,defenseShotT:0});
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
 }
@@ -384,7 +384,7 @@ function drawDefensePixelTurret(v,x,y,angle){
  box('#263a36',8,-10,32,7);box('#263a36',8,3,32,7);box('#82948a',10,-9,26,2);box('#82948a',10,4,26,2);
  box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box('#78d1ad',-6,-4,8,8);
  if(v.gunT>0){box('#ffdd83',44,-10,10,5);box('#fff5cb',44,4,10,5);}
- g.restore();
+ g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 
 
@@ -472,4 +472,12 @@ function defenseMovePlacement(hit,point){
  if(q.defenseHome){q.defenseHome={...point};q.defensePatrolGoal=null;q.defenseMove={};}
  rebuildSpatialGrid();for(const pos of [old,point])indoorRefreshDamagedNavigation(pos.x,pos.y,100);
  defenseState.planDirty=true;return true;
+}
+
+function drawDefenseTurretAmmo(v,x,y){
+ if(!isDefenseTest()||!v.defenseFriendly||v.destroyed)return;
+ const max=v.t.vmax,ammo=Math.max(0,Math.min(max,v.v)),fraction=ammo/max;
+ g.save();g.fillStyle='#17241c';g.fillRect(x-25,y-39,50,8);
+ g.fillStyle=fraction<=.2?'#ef7568':'#b7df83';g.fillRect(x-24,y-38,48*fraction,6);
+ g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='bottom';g.fillStyle=ammo===0?'#ff9a8d':'#edf4e7';g.fillText(ammo+'/'+max,x,y-41);g.restore();
 }
