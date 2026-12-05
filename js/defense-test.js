@@ -41,8 +41,8 @@ function setupDefenseWorld(){
  if(!room)throw Error('防衛ステージ：中央の発電室がありません');
  room.name='発電室';room.purpose='utilities';
  const original=f.props.find(q=>q.propKind==='generator'||q.propArt==='generator');
- const originalWidth=original?.w??INDOOR_PROP_LENGTH.generator*INDOOR_PROP_ASPECT.generator;
- const originalHeight=original?.h??INDOOR_PROP_LENGTH.generator;
+ const originalWidth=INDOOR_PROP_LENGTH.generator*INDOOR_PROP_ASPECT.generator;
+ const originalHeight=INDOOR_PROP_LENGTH.generator;
  const generator={...(original||{}),x:center.x-originalWidth,y:center.y-originalHeight,w:originalWidth*2,h:originalHeight*2,
   kd:1,indoorProp:true,propKind:'generator',propArt:'generator',propZone:'room',roomId:room.id,purpose:'utilities',hp:999999,defenseGenerator:true};
  const margin={x:generator.x-24,y:generator.y-24,w:generator.w+48,h:generator.h+48};
@@ -480,4 +480,13 @@ function drawDefenseTurretAmmo(v,x,y){
  g.save();g.fillStyle='#17241c';g.fillRect(x-25,y-39,50,8);
  g.fillStyle=fraction<=.2?'#ef7568':'#b7df83';g.fillRect(x-24,y-38,48*fraction,6);
  g.font='bold 10px system-ui';g.textAlign='center';g.textBaseline='bottom';g.fillStyle=ammo===0?'#ff9a8d':'#edf4e7';g.fillText(ammo+'/'+max,x,y-41);g.restore();
+}
+
+// Map the central 3x3 cells to 95% of their former physical width/height,
+// while the outer footprint uses 110% width and 90% height.
+function defenseLayoutAxis(value,vertical){
+ const start=vertical?80:70,end=vertical?1340:970,center=vertical?710:520,lo=center-270,hi=center+270,ratio=.95/(vertical?.9:1.1),innerLo=center-270*ratio,innerHi=center+270*ratio;
+ if(value<lo)return start+(value-start)*(innerLo-start)/(lo-start);
+ if(value>hi)return innerHi+(value-hi)*(end-innerHi)/(end-hi);
+ return center+(value-center)*ratio;
 }

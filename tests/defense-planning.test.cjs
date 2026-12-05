@@ -32,7 +32,7 @@ test('held placement rotates on release; cancelling rotation preserves direction
   assert.equal(h.run("(kind==='turret'?cars[0]:allies[0]).defenseFacing"),Math.PI/2);
   h.run('defensePlanDown(planEvent(original.x,original.y));defensePlanHold();defensePlanMove(planEvent(original.x-150,original.y));defenseCancelPlanGesture()');
   assert.equal(h.run("(kind==='turret'?cars[0]:allies[0]).defenseFacing"),Math.PI/2);
-  h.run('defensePlanDown(planEvent(original.x+300,original.y));defensePlanMove(planEvent(original.x+450,original.y));defensePlanUp(planEvent(original.x+450,original.y))');
+  h.run(`let fresh;const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+100;y<fp.y+fp.h-100&&!fresh;y+=90)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=90)if(defensePlacementValid(kind,x,y)){fresh={x,y};break;}defensePlanDown(planEvent(fresh.x,fresh.y));defensePlanMove(planEvent(fresh.x+150,fresh.y));defensePlanUp(planEvent(fresh.x+150,fresh.y))`);
   assert.equal(h.run("(kind==='turret'?cars:allies).length"),2);
  }
 });

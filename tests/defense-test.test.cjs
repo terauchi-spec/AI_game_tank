@@ -33,7 +33,7 @@ test('active enemy population is capped even when gates keep clearing',()=>{
 test('raiders traverse the doors and physically shoot the generator in the shared simulation',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);debugInvincible=true;p.dig=10000;let defenseClock=1000;performance.now=()=>defenseClock");
  const result=JSON.parse(h.run(`(()=>{const modes=new Set();for(let i=0;i<1200&&state==='play';i++){defenseClock+=100;update(.1);for(const enemy of humans)modes.add(enemy.defenseMode);}return JSON.stringify({state,hp:defenseState.hp,modes:[...modes],enemies:humans.filter(h=>h.alive).length});})()`));
- assert.equal(result.state,'failed');assert.equal(result.hp,0);assert.ok(result.modes.includes('制圧'));assert.ok(result.modes.includes('破壊'));assert.ok(result.enemies<=24);
+ assert.equal(result.state,'failed');assert.equal(result.hp,0);assert.ok(result.modes.includes('制圧'));assert.ok(result.modes.includes('破壊'));assert.ok(result.enemies<=h.run('24*defenseWaveScale()'));
 });
 test('destruction-style sightings switch to combat and memory expiry resumes conquest',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const raider=humans[0];raider.defenseEntering=false;raider.x=p.x+70;raider.y=p.y;raider.face=Math.PI;const savedDefenseDetection=findDetectedTarget;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.05)");
@@ -151,4 +151,20 @@ test('defense hides alarm eyes while retaining the warning; other indoor overlay
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);damageDefenseGenerator(1);damageDefenseGenerator(1);let eyeCalls=0,warningCalls=0;drawInfiltrationAlarmEyes=()=>{eyeCalls++;};const oldText=gm.fillText;gm.fillText=(text,...args)=>{if(text==='館内アラート')warningCalls++;oldText(text,...args);};drawDefenseMission()");
  assert.equal(h.run('eyeCalls'),0);assert.equal(h.run('warningCalls'),1);assert.equal(h.run('indoorWorld.alarm.active'),true);
  h.run('defenseTest=false;drawInfiltrationAlarmOverlay()');assert.equal(h.run('eyeCalls'),1);assert.equal(h.run('warningCalls'),2);
+});
+
+test('defense footprint and central room use requested dimensions across varied connected layouts',()=>{
+ const layouts=new Set(),hallLayouts=new Set();
+ for(let seed=1;seed<=24;seed++){
+  const h=start(seed);
+  const result=JSON.parse(h.run(`(()=>{const f=indoorWorld.floors[0],fp=f.footprint,r=defenseState.generatorRoom,g=f.navigation.grid;
+   const start=indoorGridPoint(g,indoorGridSafePoint(g,p)),seen=new Set([start]),queue=[start];
+   for(let at=0;at<queue.length;at++){const id=queue[at],x=id%g.cols,y=Math.floor(id/g.cols);for(const next of [x>0?id-1:-1,x+1<g.cols?id+1:-1,y>0?id-g.cols:-1,y+1<g.rows?id+g.cols:-1])if(next>=0&&!g.solid[next]&&!seen.has(next)){seen.add(next);queue.push(next);}}
+   const reachable=q=>seen.has(indoorGridPoint(g,indoorGridSafePoint(g,q)));
+   return JSON.stringify({w:fp.w,h:fp.h,rw:r.w,rh:r.h,rooms:f.rooms.length,layout:f.rooms.map(r=>r.tiles.map(t=>[t.x,t.y,t.w,t.h])),halls:f.corridors.map(t=>[t.x,t.y]),gates:defenseState.gates.every(q=>reachable({x:q.x,y:q.y-q.side*64})),roomAccess:f.rooms.every(r=>r.tiles.some(t=>reachable({x:t.x+t.w/2,y:t.y+t.h/2}))),cellCenters:f.navigation.centers.every((q,i)=>indoorGuardCell(f.navigation,q)===i)});})()`));
+  assert.ok(Math.abs(result.w-990)<1e-6);assert.ok(Math.abs(result.h-1984.5)<1e-6);assert.ok(Math.abs(result.rw-513)<1e-6);assert.ok(Math.abs(result.rh-897.75)<1e-6);
+  assert.equal(result.gates,true,'entrance connectivity seed '+seed);assert.equal(result.roomAccess,true,'room connectivity seed '+seed);assert.equal(result.cellCenters,true);
+  layouts.add(JSON.stringify(result.layout));hallLayouts.add(JSON.stringify(result.halls));
+ }
+ assert.ok(layouts.size>=12);assert.ok(hallLayouts.size>=3);
 });

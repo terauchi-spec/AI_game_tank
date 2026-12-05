@@ -50,6 +50,7 @@ function indoorRoomEquipmentWalkable(room,rects){
 function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,secondaryStairIndex=null,rescueCellRoom=false,commandFacility=false){
   // 5×7の180px区画を接続。廊下の形だけ先に確定し、残りを10室に分割する。
   // 同じ部屋に割り当てた区画間は壁を作らず、大小さまざまな連結部屋にする。
+  const defense=typeof defenseTest!=='undefined'&&defenseTest;
   const laboratory=typeof isLaboratoryStage==='function'&&isLaboratoryStage();
   const COLS=5,ROWS=7,SIZE=180,X0=70,Y0=80,ROOM_COUNT=laboratory?6:10;
   const index=(c,r)=>r*COLS+c;
@@ -67,8 +68,9 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   const pattern=commandBasement?'指揮室':laboratory?'外周':patterns[Math.floor(rng()*patterns.length)];
   const hall=new Set(),add=(c,r)=>hall.add(index(c,r));
   if(commandBasement){
-    for(let c=0;c<COLS;c++){add(c,1);add(c,5);}
-    for(let r=2;r<=4;r++){add(0,r);add(COLS-1,r);}
+    const north=defense&&rng()<.5?0:1,south=defense&&rng()<.5?6:5;
+    for(let c=0;c<COLS;c++){add(c,north);add(c,south);}
+    for(let r=north+1;r<south;r++){add(0,r);add(COLS-1,r);}
   }else if(laboratory){
     for(let c=0;c<COLS;c++){add(c,0);add(c,ROWS-1);}
     for(let r=1;r<ROWS-1;r++){add(0,r);add(COLS-1,r);}
@@ -93,12 +95,12 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   }
   // Exterior entrances and the broad lobby belong only to the ground floor.
   const hasExterior=number===1,emergencyRoll=hasExterior?rng():1,hasEmergency=hasExterior&&(commandFacility||emergencyRoll<.5&&!isInfiltrationBeginner());
-  if(!laboratory){add(2,1);add(1,1);}if(hasExterior)add(2,0);
+  if(!laboratory&&!defense){add(2,1);add(1,1);}if(hasExterior)add(2,0);
   const south=[1,2,3].filter(c=>hall.has(index(c,5)));
   const entranceCol=south.length?south[Math.floor(rng()*south.length)]:1;
   // 南端の縦2×横2区画をつなぎ、ゆったりした玄関ホールとする。
   const lobbyIds=[],lobbyLeft=entranceCol===3?2:entranceCol;
-  if(hasExterior)for(let r=laboratory?6:5;r<=6;r++)for(let c=lobbyLeft;c<=lobbyLeft+1;c++){add(c,r);lobbyIds.push(index(c,r));}
+  if(hasExterior&&!defense)for(let r=laboratory?6:5;r<=6;r++)for(let c=lobbyLeft;c<=lobbyLeft+1;c++){add(c,r);lobbyIds.push(index(c,r));}
   const mainDoor={x:center(index(entranceCol,6)).x,y:Y0+ROWS*SIZE,side:'bottom'};
   const frontDoors=hasExterior?[mainDoor,{...mainDoor,x:center(index(entranceCol===lobbyLeft?lobbyLeft+1:lobbyLeft,6)).x}]:[];
   const entrances=frontDoors.map(d=>({x:d.x,y:d.y+384}));
@@ -140,7 +142,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     if(!edges.length)throw Error('廊下への出入口がない部屋群');
     seeds.push(edges[Math.floor(rng()*edges.length)]);
   }
-  const regularRoomCount=commandBasement?6:ROOM_COUNT;
+  const regularRoomCount=commandBasement?(defense?5+Math.floor(rng()*2):6):ROOM_COUNT;
   while(seeds.length<regularRoomCount){
     const options=boundary.filter(i=>!seeds.includes(i));
     if(!options.length)throw Error('部屋の出入口が不足');
@@ -1059,9 +1061,8 @@ function indoorDoorCollisionRect(q){
     :{x:q.x-half*INDOOR_SCALE_X,y:q.y-thick/2,
       w:INDOOR_DOOR_WIDTH*INDOOR_SCALE_X,h:thick};
 }
-const indoorAt=(x,y,offset)=>({x:INDOOR_OFFSET_X+x*INDOOR_SCALE_X,y:y*INDOOR_SCALE_Y+offset});
-const indoorRect=(rect,offset)=>({x:INDOOR_OFFSET_X+rect.x*INDOOR_SCALE_X,y:rect.y*INDOOR_SCALE_Y+offset,
- w:rect.w*INDOOR_SCALE_X,h:rect.h*INDOOR_SCALE_Y});
+const indoorAt=(x,y,offset)=>{if(typeof defenseTest!=='undefined'&&defenseTest){x=defenseLayoutAxis(x,false);y=defenseLayoutAxis(y,true);}return{x:INDOOR_OFFSET_X+x*INDOOR_SCALE_X,y:y*INDOOR_SCALE_Y+offset};};
+const indoorRect=(rect,offset)=>{if(!(typeof defenseTest!=='undefined'&&defenseTest))return{x:INDOOR_OFFSET_X+rect.x*INDOOR_SCALE_X,y:rect.y*INDOOR_SCALE_Y+offset,w:rect.w*INDOOR_SCALE_X,h:rect.h*INDOOR_SCALE_Y};const a=indoorAt(rect.x,rect.y,offset),b=indoorAt(rect.x+rect.w,rect.y+rect.h,offset);const w=b.x-a.x,h=b.y-a.y;if(rect.artKind){const artW=rect.w,artH=rect.h*INDOOR_SCALE_Y,scale=Math.min(w/artW,h/artH);return{x:a.x+(w-artW*scale)/2,y:a.y+(h-artH*scale)/2,w:artW*scale,h:artH*scale};}return{...a,w,h};};
 // 屋外のみ、固定回数の抽選で疎らに配置。建物・玄関導線・脱出地点は必ず空ける。
 function indoorGenerateExterior(floor,rng,worldWidth=960){
   if(floor.number!==1)return[];
@@ -1087,7 +1088,7 @@ function setupInfiltrationWorld(commandFacility=false){
   // Scale physical floor area, retaining the same rendering resolution and two-floor layout.
   const beginner=commandFacility||isInfiltrationBeginner(),size=beginner?INDOOR_BEGINNER_SCALE:1;
   INDOOR_FILES_TOTAL=rescueAdvancedTest?0:beginner?2:3;
-  INDOOR_SCALE_X=size*(typeof isLaboratoryStage==='function'&&isLaboratoryStage() ? .95 : 1);INDOOR_SCALE_Y=1.75*size*(commandFacility?.7:1);INDOOR_OFFSET_X=480-520*INDOOR_SCALE_X;
+  INDOOR_SCALE_X=size*(typeof isLaboratoryStage==='function'&&isLaboratoryStage() ? .95 : 1);INDOOR_SCALE_Y=1.75*size*(commandFacility?.7:1);if(typeof defenseTest!=='undefined'&&defenseTest){INDOOR_SCALE_X=1.1;INDOOR_SCALE_Y=1.75*.9;}INDOOR_OFFSET_X=480-520*INDOOR_SCALE_X;
   const ground=ZONE_STYLE[commandFacility?'砂漠':'敵迷路基地'];
   ZONES=[{n:'敵迷路基地',y0:WH,y1:-400,g:commandFacility?ground.g:'#202820',p:ground.p.slice(),pat:null,indoor:true}];
   roadBands=[];areaDebugLabels=[];covers=[];objects=[];bushes=[];mud=[];water=[];bridges=[];cars=[];
@@ -1195,6 +1196,7 @@ function setupInfiltrationWorld(commandFacility=false){
         return out;
       })
     };
+    if(typeof defenseTest!=='undefined'&&defenseTest){navigation.columnEdges=Array.from({length:6},(_,i)=>to({x:70+i*180,y:80}).x);navigation.rowEdges=Array.from({length:8},(_,i)=>to({x:70,y:80+i*180}).y);}
     navigation.grid=indoorMakeGuardGrid(raw,off);
     const stair=to(raw.stair),stairObstacle=indoorStairObstacleBounds(stair,n);
     const stairs=multiFloor?raw.stairs.map((q,i)=>{
@@ -1816,7 +1818,7 @@ function indoorGridDetour(nav,start,goal,maxVisits=850){
 
 const INDOOR_TRAIL_LIMIT=48;
 function indoorGuardCell(nav,q){
- const c=Math.floor((q.x-nav.origin.x)/nav.stepX),r=Math.floor((q.y-nav.origin.y)/nav.stepY);
+ const c=nav.columnEdges?nav.columnEdges.findIndex((v,i,a)=>i<5&&q.x>=v&&q.x<a[i+1]):Math.floor((q.x-nav.origin.x)/nav.stepX),r=nav.rowEdges?nav.rowEdges.findIndex((v,i,a)=>i<7&&q.y>=v&&q.y<a[i+1]):Math.floor((q.y-nav.origin.y)/nav.stepY);
  return c>=0&&c<5&&r>=0&&r<7?r*5+c:-1;
 }
 function indoorGuardCellRoute(nav,from,to){
