@@ -143,7 +143,7 @@ test('two generator hits trigger the shared alarm and five quiet seconds reset i
 test('idle defenders alternate motion and rest but react immediately when an enemy appears',()=>{
  const h=start();h.run("const guard={x:350,y:10500,alive:true,id:55,defensePlaced:true,defenseHome:{x:350,y:10500},shotCd:0};let moves=0;indoorMoveGuardTo=()=>{moves++;return true;};updateDefenseAlly(guard,null,.1);const afterWalk=moves;guard.defenseIdleT=.01;updateDefenseAlly(guard,null,.02);const beforeRest=moves;updateDefenseAlly(guard,null,.5)");
  assert.equal(h.run('guard.defenseIdleMoving'),false);assert.equal(h.run('moves===beforeRest'),true);
- h.run("los=()=>true;updateDefenseAlly(guard,{x:550,y:10500,alive:true},.1)");assert.equal(h.run('guard.defenseMode'),'発見');assert.ok(h.run('moves')>h.run('beforeRest'));
+ h.run("los=()=>true;updateDefenseAlly(guard,{x:550,y:10500,alive:true},.1)");assert.equal(h.run('guard.defenseMode'),'発見');assert.ok(h.run('moves')===h.run('beforeRest'));
 });
 
 test('defense hides alarm eyes while retaining the warning; other indoor overlays keep eyes by default',()=>{
@@ -181,7 +181,7 @@ test('entrance lottery permits all three on either side as well as mixed sides',
 test('defense allies detect only the forward half-plane, select a forward enemy and display an exclamation',()=>{
  const h=start();h.run("const defender={x:350,y:10500,id:777,alive:true,defensePlaced:true,face:0,shotCd:0};const front={x:500,y:10500,alive:true},back={x:300,y:10500,alive:true};los=()=>true;updateDefenseAlly(defender,back,.01)");
  assert.equal(h.run('!!defender.defenseEnemy'),false);h.run('allies=[defender];humans=[back,front];allyTargetRefreshAt=0;updateAlly(.01)');assert.equal(h.run('defender.defenseEnemy===front'),true);
- h.run("let marks=[];g.fillText=text=>marks.push(text);drawDefenseAllyHealth(defender)");assert.equal(h.run('marks.includes("！")'),true);
+ h.run("let marks=[];g.fillText=text=>marks.push(text);drawDefenseAllyHealth(defender)");assert.equal(h.run('labels.some(l=>l.t==="!"&&l.c==="#8ddfff")'),true);
  h.run('defenseTest=false;marks=[];drawDefenseAllyHealth(defender)');assert.equal(h.run('marks.length'),0);
 });
 test('held facing previews track cones without committing actor rotation',()=>{
@@ -196,4 +196,19 @@ test('white defense raiders move 20 percent faster when entering, advancing and 
  const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const raider={x:350,y:10500,alive:true,elite:true,defenseRaider:true,defenseEntering:true,defenseGate:{x:350,y:10500,side:-1},cd:0};let delta=0;mv=(h,x,y)=>delta=Math.hypot(x,y);updateDefenseRaider(raider,1)");assert.ok(Math.abs(h.run('delta')-86.4)<1e-6);
  h.run("raider.defenseEntering=false;findDetectedTarget=()=>null;enemyModePaused=()=>false;let moveSpeed=0;indoorMoveGuardTo=(h,q,dt,speed)=>{moveSpeed=speed;};updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-86.4)<1e-6);
  h.run("p.x=550;p.y=10500;raider.st=1;raider.target='p';raider.foundPause=0;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-114)<1e-6);
+});
+
+test('new defense sightings stop movement and shooting for 0.3 seconds without repeatedly delaying combat',()=>{
+ const h=start();h.run("const guard={x:300,y:10500,id:71,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:500,y:10500,alive:true};los=()=>true;let moves=0,shots=0;indoorMoveGuardTo=()=>{moves++};fire=()=>{shots++};updateDefenseAlly(guard,enemy,.29)");
+ assert.equal(h.run('moves'),0);assert.equal(h.run('shots'),0);assert.equal(h.run('guard.defenseMode'),'発見');
+ h.run('updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>0);assert.equal(h.run('shots'),1);
+ h.run('const afterFirst=moves;updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>h.run('afterFirst'));assert.equal(h.run('guard.defenseFoundPause'),0);
+ h.run('guard.defenseMemory=0;updateDefenseAlly(guard,null,.01);const beforeAgain=moves;updateDefenseAlly(guard,enemy,.1)');assert.equal(h.run('moves===beforeAgain'),true);
+});
+test('defense commander stops to charge for the shared half second and displays progress',()=>{
+ const h=start();h.run("const officer={x:300,y:10500,id:72,alive:true,defensePlaced:true,frontCommander:true,face:0,shotCd:0};const enemy={x:500,y:10500,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};let moves=0;indoorMoveGuardTo=()=>{moves++};updateDefenseAlly(officer,enemy,.3);updateDefenseAlly(officer,enemy,.25)");
+ assert.equal(h.run('moves'),0);assert.equal(h.run('bullets.length'),0);assert.ok(Math.abs(h.run('officer.frontAimT')-.25)<1e-6);
+ h.run('let gaugeWidths=[];g.fillRect=(x,y,w,h)=>{if(h===5)gaugeWidths.push(w);};drawDefenseAllyHealth(officer)');assert.equal(h.run('gaugeWidths.includes(22)'),true);
+ h.run('updateDefenseAlly(officer,enemy,.24)');assert.equal(h.run('bullets.length'),0);h.run('updateDefenseAlly(officer,enemy,.01)');assert.equal(h.run('bullets[0].commanderRocket'),true);assert.equal(h.run('officer.shotCd'),4);
+ h.run('officer.frontAimT=.2;officer.defenseMemory=0;updateDefenseAlly(officer,null,.01)');assert.equal(h.run('officer.frontAimT'),0);
 });

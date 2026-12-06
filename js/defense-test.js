@@ -408,22 +408,24 @@ function setupDefenseApproaches(f,room){
 function updateDefenseAlly(a,target,dt){
  if(!isDefenseTest()||!a.defensePlaced)return false;
  a.indoorFloor=1;a.defenseMove??={};a.defenseHome??={x:a.x,y:a.y};
+ const wasFound=a.defenseMode==='発見'&&a.defenseEnemy?.alive;
  const visible=target?.alive&&D(a,target)<=264&&defenseAllyInArc(a,target)&&los(a,target);
- if(visible){a.defenseEnemy=target;a.defenseMemory=3;}
+ if(visible){if(!wasFound)a.defenseFoundPause=.3;a.defenseEnemy=target;a.defenseMemory=3;}
  else{a.defenseMemory=Math.max(0,(a.defenseMemory||0)-dt);if(!a.defenseEnemy?.alive||a.defenseMemory<=0)a.defenseEnemy=null;}
  const enemy=a.defenseEnemy;
  if(enemy){
   a.defenseIdleMoving=true;a.defenseIdleT=3;
   a.defenseMode='発見';a.face=Math.atan2(enemy.y-a.y,enemy.x-a.x);
+  if(a.defenseFoundPause>0){const used=Math.min(dt,a.defenseFoundPause);a.defenseFoundPause=Math.max(0,a.defenseFoundPause-dt);a.frontAimT=0;a.frontAimTarget=null;if(a.defenseFoundPause>1e-9)return true;a.defenseFoundPause=0;dt=Math.max(0,dt-used);}
+  if(a.frontCommander&&updateFrontlineCommander(a,enemy,dt))return true;
   if(D(a,enemy)>110)indoorMoveGuardTo(a,enemy,dt,110,a.defenseMove);
   a.face=Math.atan2(enemy.y-a.y,enemy.x-a.x);
-  if(a.frontCommander){updateFrontlineCommander(a,enemy,dt);return true;}
-  if(D(a,enemy)<=264&&los(a,enemy)&&a.shotCd<=0){
+  if(!a.frontCommander&&D(a,enemy)<=264&&los(a,enemy)&&a.shotCd<=0){
    fire(a.x+Math.cos(a.face)*12,a.y+Math.sin(a.face)*12,a.face+(R()-.5)*.08,'ally','v',480,300);
    a.burstLeft=(a.burstLeft||3)-1;if(a.burstLeft<=0){a.burstLeft=3;a.shotCd=2;}else a.shotCd=.16;
   }
  }else{
-  a.defenseMode='探索';
+  a.defenseMode='探索';a.defenseFoundPause=0;a.frontAimT=0;a.frontAimTarget=null;
   a.defenseIdleMoving??=true;a.defenseIdleT=(a.defenseIdleT??(2+R()*2))-dt;
   if(a.defenseIdleT<=0){a.defenseIdleMoving=!a.defenseIdleMoving;a.defenseIdleT=a.defenseIdleMoving?2+R()*2:1.5+R()*2;}
   if(!a.defenseIdleMoving){a.face=(a.defenseFacing??a.face??0)+Math.sin(performance.now()/900+a.id)*.35;return true;}a.defenseHome??={x:a.x,y:a.y};a.defensePatrolT=Math.max(0,(a.defensePatrolT||0)-dt);
@@ -459,7 +461,9 @@ function drawDefenseAllyHealth(a){
  if(!isDefenseTest())return;
  g.fillStyle='#182b22';g.fillRect(a.x-camX-12,a.y-cam-25,24,6);
  g.fillStyle='#a6de87';for(let i=0;i<(a.defenseHp??3);i++)g.fillRect(a.x-camX-11+i*8,a.y-cam-24,6,4);
- if(a.defensePlaced&&a.defenseMode==='発見'&&a.defenseEnemy?.alive){g.save();g.font='bold 22px system-ui';g.textAlign='center';g.fillStyle='#ffe586';g.fillText('！',a.x-camX,a.y-cam-31);g.restore();}
+ if(a.defensePlaced&&a.defenseMode==='発見'&&a.defenseEnemy?.alive&&!(a.stun>0||a.stunRecover>0||a.blastAirT>0)){lab('!',a.x,a.y-30,'bold 18px system-ui','#8ddfff');
+  if(a.frontCommander&&a.frontAimT>0&&a.shotCd<=0&&!(a.whistleT>0)){g.save();g.fillStyle='rgba(0,0,0,.58)';g.fillRect(a.x-camX-22,a.y-cam+24,44,5);g.fillStyle='#8ddfff';g.fillRect(a.x-camX-22,a.y-cam+24,44*Math.min(1,a.frontAimT/.5),5);g.restore();}
+ }
 }
 
 function defenseItemCenter(hit){const q=hit.item;return ['crate','barrel'].includes(hit.kind)?{x:q.x+q.w/2,y:q.y+q.h/2}:{x:q.x,y:q.y};}
