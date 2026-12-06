@@ -159,12 +159,14 @@ function updateDefenseRaider(h,dt){
  }
  h.cd=Math.max(0,h.cd-dt);
  if(h.st&&target){
+  h.defenseObjectTarget=null;h.defenseObjectScanT=0;h.defenseObjectPause=0;
   h.defenseMode='発見';h.face=Math.atan2(target.y-h.y,target.x-h.x);
   if(h.foundPause>0){h.foundPause=Math.max(0,h.foundPause-dt);return true;}
   if(D(h,target)>110)indoorMoveGuardTo(h,target,dt,95*speed,h.defenseMove);
   if(D(h,target)<(h.commander?480:150)&&cachedLos(h,target)&&h.cd<=0)defenseTryShot(h,h.face,h.commander?480:150,dt);else h.defenseAimT=0;
   return true;
  }
+ if(updateDefenseObstacleTarget(h,dt))return true;
  if(enemyModePaused(h,dt)){h.defenseMode='制圧';return true;}
  const edge=defenseGeneratorPoint(h),q=d.generator,center={x:q.x+q.w/2,y:q.y+q.h/2};
  if(!h.defenseRouteDone&&D(h,d.approaches[h.defenseRoute||0])<65){h.defenseRouteDone=true;h.defenseMove={};h.defensePlanT=0;}
@@ -509,7 +511,7 @@ function defenseCommanderSpawn(elapsed,shield){
 
 function beginDefenseEnding(success){
  if(!isDefenseTest()||defenseState.phase==='ending'||defenseState.phase==='ended')return false;
- const d=defenseState;d.phase='ending';d.endingSuccess=success;d.endingTime=0;state='defenseEnding';
+ const d=defenseState;d.phase='ending';d.endingSuccess=success;d.endingTime=0;d.sparkleClock={elapsed:.5};d.sparkleObjects=[{x:d.generator.x,y:d.generator.y,width:d.generator.w,height:d.generator.h}];state='defenseEnding';
  if(indoorWorld?.alarm)indoorWorld.alarm.active=false;
  d.selection=null;for(const key in keys)keys[key]=false;bombReq=false;skillReq=false;interact=false;shake=0;
  if(!success)sfx('shellExplosion',{x:d.generator.x,y:d.generator.y});
@@ -525,8 +527,7 @@ function drawDefenseEnding(){
  const d=defenseState,q=d.generator,t=d.endingTime,x=q.x+q.w/2-camX,y=q.y+q.h/2-cam;
  g.save();g.setTransform(1,0,0,1,0,0);
  if(d.endingSuccess){
-  g.fillStyle='rgba(255,239,150,'+(.12+.1*Math.sin(t*9))+')';g.fillRect(x-q.w/2-10,y-q.h/2-10,q.w+20,q.h+20);
-  for(let i=0;i<24;i++){const phase=(t*.8+i*.137)%1,a=i*2.4,r=20+phase*Math.max(q.w,q.h)*.7,s=3+Math.sin(phase*Math.PI)*5;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.8;g.globalAlpha=Math.sin(phase*Math.PI);g.strokeStyle=i%2?'#fff8cf':'#ffe075';g.lineWidth=2;g.beginPath();g.moveTo(px-s,py);g.lineTo(px+s,py);g.moveTo(px,py-s);g.lineTo(px,py+s);g.stroke();}
+  d.sparkleClock.elapsed=t+.5;drawFrontlineVictorySparkles(d.sparkleClock,d.sparkleObjects);
  }else{
   g.fillStyle='#292b28';g.fillRect(x-q.w/2,y-q.h/2,q.w,q.h);
   for(let i=0;i<16;i++){const a=i*2.4,r=(i%5+1)*10;g.fillStyle=i%2?'#55544b':'#151d1b';g.fillRect(x+Math.cos(a)*r-12,y+Math.sin(a)*r*1.8-8,24,16);}
@@ -534,4 +535,30 @@ function drawDefenseEnding(){
   if(t<.25){g.globalAlpha=1-t/.25;g.fillStyle='#ffe9b4';g.fillRect(x-q.w/2-12,y-q.h/2-12,q.w+24,q.h+24);}
  }
  g.restore();
+}
+
+function defenseObjectAim(h,o){
+ const r=objectHitRect(o),cx=r.x+r.w/2,cy=r.y+r.h/2,dx=h.x-cx,dy=h.y-cy,k=Math.max(Math.abs(dx)/(r.w/2+2),Math.abs(dy)/(r.h/2+2),.001);
+ return{x:cx+dx/k,y:cy+dy/k};
+}
+function updateDefenseObstacleTarget(h,dt){
+ if(!isDefenseTest()||defenseState.phase!=='defend')return false;
+ h.defenseObjectScanT=(h.defenseObjectScanT||0)-dt;
+ if(h.defenseObjectTarget&&!objects.includes(h.defenseObjectTarget)){h.defenseObjectTarget=null;h.defenseObjectScanT=0;h.defenseAimT=0;}
+ if(h.defenseObjectScanT<=0){
+  h.defenseObjectScanT=.25;let best=null,bestDistance=Infinity;
+  for(const o of nearbyObjects(h.x,h.y,480)){
+   if(!['crate','barrel'].includes(o.kind)||o.wrecked||!objects.includes(o))continue;
+   const point=defenseObjectAim(h,o),distance=D(h,point);
+   if(distance<bestDistance&&canDetect(h,point,h.face,'defenseObject')){best=o;bestDistance=distance;}
+  }
+  if(best!==h.defenseObjectTarget){h.defenseObjectPause=best?foundModePause():0;h.defenseAimT=0;}
+  h.defenseObjectTarget=best;
+ }
+ const object=h.defenseObjectTarget;if(!object)return false;
+ const point=defenseObjectAim(h,object);
+ h.defenseMode='破壊';h.face=Math.atan2(point.y-h.y,point.x-h.x);
+ if(h.defenseObjectPause>0){h.defenseObjectPause=Math.max(0,h.defenseObjectPause-dt);return true;}
+ if(h.cd<=0)defenseTryShot(h,h.face,Math.max(360,D(h,point)+40),dt);
+ return true;
 }

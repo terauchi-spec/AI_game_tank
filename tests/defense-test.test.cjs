@@ -225,3 +225,25 @@ test('generator outcomes freeze combat for two seconds, render the effect and fi
   h.run('updateDefenseEnding(10);defenseFinish(success)');assert.equal(h.run('finalCalls'),1);
  }
 });
+
+test('defense soldiers spot crates and barrels only with a clear line of sight and within their vision',()=>{
+ for(const kind of ['crate','barrel']){
+  const h=start();h.c.kind=kind;h.run("beginDefenseInvasion();defenseState.phase='defend';covers=[];objects=[{x:400,y:9980,w:40,h:40,kind,indoorExplosive:true,mgHits:0}];rebuildSpatialGrid();const raider={x:200,y:10000,alive:true,face:0,cd:0};");
+  assert.equal(h.run('updateDefenseObstacleTarget(raider,.01)'),true);assert.equal(h.run('raider.defenseObjectTarget===objects[0]'),true);
+  h.run('raider.defenseObjectPause=0;updateDefenseObstacleTarget(raider,.01)');assert.equal(h.run('bullets.length'),1);
+  h.run('raider.face=Math.PI;raider.defenseObjectScanT=0');assert.equal(h.run('updateDefenseObstacleTarget(raider,.01)'),false);
+  h.run('raider.face=0;covers=[{x:300,y:9950,w:20,h:100,kd:1,hp:999999}];rebuildSpatialGrid();raider.defenseObjectScanT=0');assert.equal(h.run('updateDefenseObstacleTarget(raider,.01)'),false);
+  h.run('covers=[];objects[0].x=900;rebuildSpatialGrid();raider.defenseObjectScanT=0');assert.equal(h.run('updateDefenseObstacleTarget(raider,.01)'),false);
+  h.run('defenseTest=false');assert.equal(h.run('updateDefenseObstacleTarget(raider,.01)'),false);
+ }
+});
+test('defense enemy bullets physically damage and destroy both obstacle types using existing object damage',()=>{
+ for(const kind of ['crate','barrel']){
+  const h=start();h.c.kind=kind;h.run("beginDefenseInvasion();defenseState.phase='defend';covers=[];objects=[{x:400,y:9980,w:40,h:40,kind,indoorExplosive:true,mgHits:0}];const obstacle=objects[0];rebuildSpatialGrid();const raider={x:200,y:10000,alive:true,face:0,cd:0,defenseRaider:true,defenseEntering:false,defenseRouteDone:false,defenseRoute:0,defenseMove:{},chatCooldown:999};humans=[raider];findDetectedTarget=()=>null;p.x=200;p.y=10300;p.dig=9999;debugInvincible=true;for(let i=0;i<240&&objects.includes(obstacle);i++)update(.05)");
+  assert.ok(h.run('obstacle.mgHits')>=2);assert.equal(h.run('objects.includes(obstacle)'),false);
+  h.run('updateDefenseObstacleTarget(raider,.25)');assert.equal(h.run('raider.defenseObjectTarget'),null);
+ }
+});
+test('defense success invokes the unchanged beginner capture sparkle renderer on the generator',()=>{
+ const h=start();h.run('let sparkleCalls=0;drawFrontlineVictorySparkles=(clock,objects)=>{sparkleCalls++;if(objects[0].width!==defenseState.generator.w||objects[0].height!==defenseState.generator.h)throw Error("wrong target");};beginDefenseEnding(true);updateDefenseEnding(.5);drawDefenseEnding()');assert.equal(h.run('sparkleCalls'),1);assert.equal(h.run('defenseState.sparkleClock.elapsed'),1);
+});
