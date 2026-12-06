@@ -62,10 +62,10 @@ test('plan tap mapping excludes canvas border and page offsets',()=>{
  assert.equal(h.run(`(()=>{const t=defenseState.planTransform,p=defensePlanPoint(11+t.ox+480*t.scale,21+t.oy+10500*t.scale);return Math.abs(p.x-480)<1e-8&&Math.abs(p.y-10500)<1e-8;})()`),true);
 });
 
-test('turret is limited to a ninety-degree cone and rests three seconds after each five shots',()=>{
+test('turret is limited to a sixty-three-degree cone and rests three seconds after each five shots',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const t={...makeGunTower({x:400,y:10000}),defenseFriendly:true,defenseFacing:0,defenseScanT:0,defenseShotT:0};cars=[t];humans=[{x:500,y:10000,alive:true}];los=()=>true;let clock=0;const times=[];fire=()=>times.push(clock);for(let i=0;i<900;i++){clock+=.01;updateDefenseTurrets(.01)}");
  const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=10);for(let i=5;i<times.length;i+=5)assert.ok(times[i]-times[i-1]>=2.99&&times[i]-times[i-1]<3.03);
- assert.equal(h.run('defenseTurretInArc(t,{x:500,y:10100})'),true);assert.equal(h.run('defenseTurretInArc(t,{x:399,y:10000})'),false);assert.equal(h.run('defenseTurretInArc(t,{x:450,y:10100})'),false);
+ assert.equal(h.run('defenseTurretInArc(t,{x:500,y:10100})'),false);assert.equal(h.run('defenseTurretInArc(t,{x:399,y:10000})'),false);assert.equal(h.run('defenseTurretInArc(t,{x:450,y:10100})'),false);
  h.run('humans[0].x=300;const before=t.v;for(let i=0;i<400;i++)updateDefenseTurrets(.01)');assert.equal(h.run('t.v===before'),true);
 });
 test('selected facing is stored on turrets and allies; idle allies look around it and pixel turret renders',()=>{

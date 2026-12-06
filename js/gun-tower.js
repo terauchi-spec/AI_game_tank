@@ -218,7 +218,7 @@ function fireGunTower(v,angle,from,operator=null){
  if(from!=='p'&&!(v.aiBurstT>0))v.aiBurstT=5;
  v.v--;v.aim=angle;v.f=0;
  const a=angle+(R()-.5)*.045;
- fire(v.x+Math.cos(a)*GUN_TOWER_TYPE.muzzleOffset,v.y+Math.sin(a)*GUN_TOWER_TYPE.muzzleOffset,a,from,'v',GUN_TOWER_TYPE.speed,GUN_TOWER_TYPE.range,0,from==='e'?'enemyGun':'mg');
+ fire(v.x+Math.cos(a)*GUN_TOWER_TYPE.muzzleOffset,v.y+Math.sin(a)*GUN_TOWER_TYPE.muzzleOffset,a,from,'v',GUN_TOWER_TYPE.speed,v.defenseFriendly?(v.t.range||GUN_TOWER_TYPE.range):GUN_TOWER_TYPE.range,0,from==='e'?'enemyGun':'mg');
  const b=bullets[bullets.length-1];b.gatling=true;b.operator=operator;b.sourceTower=v;
  return true;
 }
