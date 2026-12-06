@@ -246,7 +246,7 @@ function drawDefensePlan(){
  for(const ally of allies)if(ally.alive){const a=defensePlanFacing(ally,ally.defenseFacing??ally.face);c.fillStyle=ally.frontCommander?'#ffd48018':'#a6de8718';c.beginPath();c.moveTo(ally.x,ally.y);c.arc(ally.x,ally.y,264,a-Math.PI/2,a+Math.PI/2);c.closePath();c.fill();marker(ally.x,ally.y,ally.frontCommander?'#ffd480':'#a6de87',12);defensePlanArrow(c,ally.x,ally.y,a,scale);}
  const gesture=d.planGesture;
  if(gesture?.mode==='drag'&&gesture.destination){const q=gesture.destination;c.strokeStyle=defenseOutsidePlan(q)?'#ff8277':'#ffe1a4';c.lineWidth=2/scale;c.strokeRect(q.x-18/scale,q.y-18/scale,36/scale,36/scale);}
- if(gesture?.held){const {point,angle}=gesture;c.strokeStyle='#ffe1a4';c.lineWidth=2/scale;c.beginPath();c.arc(point.x,point.y,24/scale,0,Math.PI*2);c.stroke();defensePlanArrow(c,point.x,point.y,angle,scale);}
+ if(gesture?.held){const {point,angle}=gesture;c.strokeStyle='#ffe1a4';c.lineWidth=2/scale;c.beginPath();c.arc(point.x,point.y,60/scale,0,Math.PI*2);c.stroke();defensePlanArrow(c,point.x,point.y,angle,scale);}
  marker(p.x,p.y,'#fff5d2',10);c.restore();
  c.textAlign='center';c.textBaseline='middle';c.font='bold 12px system-ui';c.fillStyle='#18251b';
  c.font='bold 11px system-ui';
@@ -520,6 +520,12 @@ function beginDefenseEnding(success){
 function updateDefenseEnding(dt){
  if(!isDefenseTest()||state!=='defenseEnding'||defenseState.phase!=='ending')return;
  defenseState.endingTime+=dt;
+ if(!defenseState.endingSuccess){
+  defenseState.destructionClock=(defenseState.destructionClock||0)-dt;
+  if(defenseState.destructionClock<=0){defenseState.destructionClock=.1;goalDestructionFx(defenseState.generator);}
+  for(const f of fx)f.l-=dt;fx=fx.filter(f=>f.l>0);updateParts(dt);
+  flash=Math.max(0,flash-dt*2.5);
+ }
  if(defenseState.endingTime>=2-1e-9)defenseFinish(defenseState.endingSuccess);
 }
 function defenseEndingCamera(){const q=defenseState.generator;return{x:q.x+q.w/2-W/2,y:q.y+q.h/2-H/2};}
@@ -528,11 +534,6 @@ function drawDefenseEnding(){
  g.save();g.setTransform(1,0,0,1,0,0);
  if(d.endingSuccess){
   d.sparkleClock.elapsed=t+.5;drawFrontlineVictorySparkles(d.sparkleClock,d.sparkleObjects);
- }else{
-  g.fillStyle='#292b28';g.fillRect(x-q.w/2,y-q.h/2,q.w,q.h);
-  for(let i=0;i<16;i++){const a=i*2.4,r=(i%5+1)*10;g.fillStyle=i%2?'#55544b':'#151d1b';g.fillRect(x+Math.cos(a)*r-12,y+Math.sin(a)*r*1.8-8,24,16);}
-  for(let i=0;i<18;i++){const a=i*2.4,r=(1-Math.exp(-t*4))*(35+i%6*15);g.globalAlpha=Math.max(0,1-t/2);g.fillStyle=t<.35?(i%2?'#fff0ad':'#ff963e'):'#77756d';g.beginPath();g.arc(x+Math.cos(a)*r,y+Math.sin(a)*r-t*30,6+t*9,0,Math.PI*2);g.fill();}
-  if(t<.25){g.globalAlpha=1-t/.25;g.fillStyle='#ffe9b4';g.fillRect(x-q.w/2-12,y-q.h/2-12,q.w+24,q.h+24);}
  }
  g.restore();
 }

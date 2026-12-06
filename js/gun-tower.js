@@ -3,7 +3,7 @@
 const GUN_TOWER_TYPE=Object.freeze({id:'gunTower',n:'機関銃塔',hp:8,armor:1.5,cmax:0,vmax:500,fmax:0,sp:0,ccd:.065,vcd:.065,range:400,speed:1000,antiTankHits:30,playerTankHits:200,spinUpSeconds:.5,enemyTurnRate:Math.PI/6,enemyMinBurstSeconds:2,coverRadius:20,drawScale:1.6,seatOffset:22.4,muzzleOffset:59.2,clearance:67.2,boardRadius:96,col:'#66705a'});
 function gunTowerAvailable(v){
  if(v?.kind!=='tower')return true;
- if(v.destroyed)return false;
+ if(v.destroyed||v.defenseFriendly)return false;
  if(v.gunner&&(!v.gunner.alive||v.gunner.stun>0||v.gunner.blastAirT>0))releaseGunTower(v);
  return !v.gunner;
 }

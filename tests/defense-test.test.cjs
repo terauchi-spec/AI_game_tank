@@ -247,3 +247,16 @@ test('defense enemy bullets physically damage and destroy both obstacle types us
 test('defense success invokes the unchanged beginner capture sparkle renderer on the generator',()=>{
  const h=start();h.run('let sparkleCalls=0;drawFrontlineVictorySparkles=(clock,objects)=>{sparkleCalls++;if(objects[0].width!==defenseState.generator.w||objects[0].height!==defenseState.generator.h)throw Error("wrong target");};beginDefenseEnding(true);updateDefenseEnding(.5);drawDefenseEnding()');assert.equal(h.run('sparkleCalls'),1);assert.equal(h.run('defenseState.sparkleClock.elapsed'),1);
 });
+
+test('defense failure reuses goal destruction particles and advances their lifetime',()=>{
+ const h=start();h.run("let goalCalls=0;const goalFx=goalDestructionFx;goalDestructionFx=q=>{if(q!==defenseState.generator)throw Error('wrong target');goalCalls++;goalFx(q);};beginDefenseEnding(false);updateDefenseEnding(.05)");
+ assert.equal(h.run('goalCalls'),1);assert.ok(h.run('fx.length')>0);assert.ok(h.run('fx.every(f=>f.l<.45)'));
+ h.run('updateDefenseEnding(.11)');assert.equal(h.run('goalCalls'),2);h.run('draw();drawDefenseEnding()');
+});
+test('autonomous defense turrets cannot be boarded while ordinary towers remain available',()=>{
+ const h=start();h.run("const turret=makeGunTower({x:200,y:200});turret.defenseFriendly=true");assert.equal(h.run('gunTowerAvailable(turret)'),false);h.run('turret.defenseFriendly=false');assert.equal(h.run('gunTowerAvailable(turret)'),true);
+});
+test('alarm warning sound is muted only in defense',()=>{
+ const h=start();h.run("let ticks=0;sfx=n=>{if(n==='indoorTick')ticks++;};indoorWorld.alarm.active=false;indoorRefreshAlarm('test')");assert.equal(h.run('ticks'),0);
+ h.run("defenseTest=false;indoorWorld.alarm.active=false;indoorWorld.alarm.witnesses=new Set();indoorWorld.alarm.noiseCount=0;indoorWorld.alarm.bodyCount=0;indoorRefreshAlarm('test')");assert.equal(h.run('ticks'),1);
+});

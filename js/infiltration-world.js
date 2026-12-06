@@ -1997,7 +1997,7 @@ function indoorAlarmLevel(alarm=indoorWorld?.alarm){
 function indoorRefreshAlarm(reason){
  const alarm=indoorWorld?.alarm;
  if(!alarm||alarm.active)return;
- if(reason){if(typeof sfx==='function')sfx('indoorTick');say(reason);}
+ if(reason){if(!(typeof isDefenseTest==='function'&&isDefenseTest())&&typeof sfx==='function')sfx('indoorTick');say(reason);}
  if(indoorAlarmLevel(alarm)<3)return;
  alarm.active=true;alarm.elapsed=0;
  for(const floor of indoorWorld.floors)for(const other of floor.guards||[]){
