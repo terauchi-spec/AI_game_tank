@@ -410,7 +410,7 @@ function updateDefenseAlly(a,target,dt){
  a.indoorFloor=1;a.defenseMove??={};a.defenseHome??={x:a.x,y:a.y};
  const wasFound=a.defenseMode==='発見'&&a.defenseEnemy?.alive;
  const visible=target?.alive&&D(a,target)<=264&&defenseAllyInArc(a,target)&&los(a,target);
- if(visible){if(!wasFound)a.defenseFoundPause=.3;a.defenseEnemy=target;a.defenseMemory=3;}
+ if(visible){if(!wasFound)a.defenseFoundPause=1;a.defenseEnemy=target;a.defenseMemory=3;}
  else{a.defenseMemory=Math.max(0,(a.defenseMemory||0)-dt);if(!a.defenseEnemy?.alive||a.defenseMemory<=0)a.defenseEnemy=null;}
  const enemy=a.defenseEnemy;
  if(enemy){

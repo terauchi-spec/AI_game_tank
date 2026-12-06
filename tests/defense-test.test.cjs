@@ -198,15 +198,15 @@ test('white defense raiders move 20 percent faster when entering, advancing and 
  h.run("p.x=550;p.y=10500;raider.st=1;raider.target='p';raider.foundPause=0;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-114)<1e-6);
 });
 
-test('new defense sightings stop movement and shooting for 0.3 seconds without repeatedly delaying combat',()=>{
- const h=start();h.run("const guard={x:300,y:10500,id:71,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:500,y:10500,alive:true};los=()=>true;let moves=0,shots=0;indoorMoveGuardTo=()=>{moves++};fire=()=>{shots++};updateDefenseAlly(guard,enemy,.29)");
+test('new defense sightings stop movement and shooting for one second without repeatedly delaying combat',()=>{
+ const h=start();h.run("const guard={x:300,y:10500,id:71,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:500,y:10500,alive:true};los=()=>true;let moves=0,shots=0;indoorMoveGuardTo=()=>{moves++};fire=()=>{shots++};updateDefenseAlly(guard,enemy,.99)");
  assert.equal(h.run('moves'),0);assert.equal(h.run('shots'),0);assert.equal(h.run('guard.defenseMode'),'発見');
  h.run('updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>0);assert.equal(h.run('shots'),1);
  h.run('const afterFirst=moves;updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>h.run('afterFirst'));assert.equal(h.run('guard.defenseFoundPause'),0);
  h.run('guard.defenseMemory=0;updateDefenseAlly(guard,null,.01);const beforeAgain=moves;updateDefenseAlly(guard,enemy,.1)');assert.equal(h.run('moves===beforeAgain'),true);
 });
 test('defense commander stops to charge for the shared half second and displays progress',()=>{
- const h=start();h.run("const officer={x:300,y:10500,id:72,alive:true,defensePlaced:true,frontCommander:true,face:0,shotCd:0};const enemy={x:500,y:10500,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};let moves=0;indoorMoveGuardTo=()=>{moves++};updateDefenseAlly(officer,enemy,.3);updateDefenseAlly(officer,enemy,.25)");
+ const h=start();h.run("const officer={x:300,y:10500,id:72,alive:true,defensePlaced:true,frontCommander:true,face:0,shotCd:0};const enemy={x:500,y:10500,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};let moves=0;indoorMoveGuardTo=()=>{moves++};updateDefenseAlly(officer,enemy,1);updateDefenseAlly(officer,enemy,.25)");
  assert.equal(h.run('moves'),0);assert.equal(h.run('bullets.length'),0);assert.ok(Math.abs(h.run('officer.frontAimT')-.25)<1e-6);
  h.run('let gaugeWidths=[];g.fillRect=(x,y,w,h)=>{if(h===5)gaugeWidths.push(w);};drawDefenseAllyHealth(officer)');assert.equal(h.run('gaugeWidths.includes(22)'),true);
  h.run('updateDefenseAlly(officer,enemy,.24)');assert.equal(h.run('bullets.length'),0);h.run('updateDefenseAlly(officer,enemy,.01)');assert.equal(h.run('bullets[0].commanderRocket'),true);assert.equal(h.run('officer.shotCd'),4);

@@ -47,7 +47,7 @@ test('defense has independent commander stock, five turrets, three-hit durabilit
  for(let i=0;i<4;i++)place(h,'commander');assert.equal(h.run('defenseState.stock.commander'),0);assert.equal(h.run('defenseState.stock.ally'),12);
  assert.equal(h.run('allies.every(a=>a.frontCommander&&a.defenseHp===3)'),true);
  h.run('const officer=allies[0];defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(officer))');assert.equal(h.run('defenseState.stock.commander'),1);assert.equal(h.run('defenseState.stock.ally'),12);
- h.run("beginDefenseInvasion();const a=allies[0];p.x=0;p.y=0;const enemy={x:a.x+90,y:a.y,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};a.shotCd=0;updateDefenseAlly(a,enemy,.8)");
+ h.run("beginDefenseInvasion();const a=allies[0];p.x=0;p.y=0;const enemy={x:a.x+90,y:a.y,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};a.shotCd=0;updateDefenseAlly(a,enemy,1.5)");
  assert.equal(h.run('bullets.some(b=>b.commanderRocket&&b.from===\'ally\')'),true);
  h.run('commanderRocketBlast(a.x,a.y)');assert.equal(h.run('a.defenseHp'),2);assert.equal(h.run('a.alive'),true);
  h.run('commanderRocketBlast(a.x,a.y)');assert.equal(h.run('a.defenseHp'),1);assert.equal(h.run('a.alive'),true);
