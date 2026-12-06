@@ -20,7 +20,7 @@ test('placement honors phase, inventory, overlap, entrances and generator safety
  const h=start();assert.equal(h.run("defensePlace('barrel',defenseState.generator.x,defenseState.generator.y)"),false);
  assert.equal(h.run("defensePlace('crate',defenseState.gates[0].x,defenseState.gates[0].y)"),false);
  for(const kind of ['crate','barrel','turret']){h.c.kind=kind;assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=90)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=90)if(defensePlace(kind,x,y))return true;return false;})()`),true);}
- assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),3);
+ assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),4);
  h.run("beginDefenseInvasion();updateDefenseMission(10);humans[0].x=cars[0].x;humans[0].y=cars[0].y;cars[0].reboardT=0;updateGunTowers(1)");assert.equal(h.run('!!cars[0].gunner'),false);assert.equal(h.run("defensePlace('crate',p.x,p.y)"),false);
 });
 test('generator damage is invasion-only and causes immediate failure at zero; results never enter regular records',()=>{
@@ -51,10 +51,10 @@ test('leaving the prototype restores the ordinary indoor mission and resets defe
 test('generator is centered inside the central room and exactly doubles both original dimensions across layouts',()=>{
  for(const seed of [1,7,17,42,87,123]){const h=start(seed);assert.equal(h.run(`(()=>{const d=defenseState,g=d.generator,r=d.generatorRoom,f=indoorWorld.floors[0].footprint;return g.x+g.w/2===f.x+f.w/2&&g.y+g.h/2===f.y+f.h/2&&g.w===d.originalGeneratorSize.w*2&&g.h===d.originalGeneratorSize.h*2&&g.x>r.x&&g.x+g.w<r.x+r.w&&g.y>r.y&&g.y+g.h<r.y+r.h;})()`),true);}
 });
-test('plan coordinates round-trip to world locations and exactly ten placed allies explore without disappearing',()=>{
+test('plan coordinates round-trip to world locations and exactly twelve placed allies explore without disappearing',()=>{
  const h=start();h.run('drawDefensePlan()');assert.equal(h.run(`(()=>{const t=defenseState.planTransform,p=defensePlanPoint(t.ox+480*t.scale,t.oy+10500*t.scale);return Math.abs(p.x-480)<1e-8&&Math.abs(p.y-10500)<1e-8;})()`),true);
- assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;let n=0;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=70)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=70)if(defensePlace('ally',x,y))n++;return n;})()`),10);assert.equal(h.run('defenseState.stock.ally'),0);
- h.run('const station=allies.map(a=>({x:a.x,y:a.y}));beginDefenseInvasion();updateDefenseMission(10);humans=[];p.x=900;p.y=11600;updateAlly(1)');assert.equal(h.run('allies.length'),10);assert.equal(h.run('allies.some((a,i)=>a.x!==station[i].x||a.y!==station[i].y)'),true);
+ assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;let n=0;for(let y=fp.y+100;y<fp.y+fp.h-100;y+=70)for(let x=fp.x+90;x<fp.x+fp.w-90;x+=70)if(defensePlace('ally',x,y))n++;return n;})()`),12);assert.equal(h.run('defenseState.stock.ally'),0);
+ h.run('const station=allies.map(a=>({x:a.x,y:a.y}));beginDefenseInvasion();updateDefenseMission(10);humans=[];p.x=900;p.y=11600;updateAlly(1)');assert.equal(h.run('allies.length'),12);assert.equal(h.run('allies.some((a,i)=>a.x!==station[i].x||a.y!==station[i].y)'),true);
 });
 
 test('plan tap mapping excludes canvas border and page offsets',()=>{
@@ -74,8 +74,8 @@ test('selected facing is stored on turrets and allies; idle allies look around i
  h.run('drawDefensePixelTurret(cars[0],100,100,Math.PI);beginDefenseInvasion();const original=allies[0].face;updateAlly(.1)');assert.notEqual(h.run('allies[0].face'),Math.PI);assert.equal(h.run('allies[0].defenseMode'),'探索');
 });
 
-test('waves split over five approaches, spawn one shield carrier per five enemies and cap turrets at four',()=>{
- const h=start();assert.equal(h.run('defenseState.stock.turret'),4);h.run('beginDefenseInvasion();updateDefenseMission(10);for(let i=0;i<4;i++){for(const h of humans){h.x=300;h.y=10500;}defenseSpawnWave();}');
+test('waves split over five approaches, spawn one shield carrier per five enemies and cap turrets at five',()=>{
+ const h=start();assert.equal(h.run('defenseState.stock.turret'),5);h.run('beginDefenseInvasion();updateDefenseMission(10);for(let i=0;i<4;i++){for(const h of humans){h.x=300;h.y=10500;}defenseSpawnWave();}');
  assert.equal(h.run('humans.length'),15);assert.equal(h.run('humans.filter(h=>h.defenseShield).length'),3);assert.equal(h.run('new Set(humans.map(h=>h.defenseRoute)).size'),5);assert.equal(h.run('defenseState.approaches.length'),5);
 });
 test('frontal MG rounds hit shields while rear MG, sniper and cannon attacks bypass them',()=>{
@@ -90,7 +90,7 @@ test('defense allies approach detected enemies and fire three-shot bursts with t
 });
 
 test('defense phases introduce white infantry then commanders',()=>{
- for(const [remaining,white,commander] of [[180,false,false],[120,true,false],[60,true,true]]){
+ for(const [remaining,white,commander] of [[180,false,false],[120,true,true],[60,true,true]]){
   const h=start();h.c.remaining=remaining;h.run("beginDefenseInvasion();defenseState.phase='defend';defenseState.remaining=remaining;for(let i=0;i<10;i++){for(const h of humans){h.x=350;h.y=10500;}defenseSpawnWave();}");
   assert.equal(h.run('humans.some(h=>h.elite)'),white);assert.equal(h.run('humans.some(h=>h.commander)'),commander);assert.ok(h.run('humans.length<=24*defenseWaveScale()'));
  }
@@ -176,4 +176,24 @@ test('entrance lottery permits all three on either side as well as mixed sides',
   assert.equal(h.run('defenseState.gates.every(q=>!hitsC(q.x,q.y,8)&&!hitsC(q.x,q.y-q.side*35,8))'),true);
  }
  assert.deepEqual([...northCounts].sort(),[0,1,2,3]);
+});
+
+test('defense allies detect only the forward half-plane, select a forward enemy and display an exclamation',()=>{
+ const h=start();h.run("const defender={x:350,y:10500,id:777,alive:true,defensePlaced:true,face:0,shotCd:0};const front={x:500,y:10500,alive:true},back={x:300,y:10500,alive:true};los=()=>true;updateDefenseAlly(defender,back,.01)");
+ assert.equal(h.run('!!defender.defenseEnemy'),false);h.run('allies=[defender];humans=[back,front];allyTargetRefreshAt=0;updateAlly(.01)');assert.equal(h.run('defender.defenseEnemy===front'),true);
+ h.run("let marks=[];g.fillText=text=>marks.push(text);drawDefenseAllyHealth(defender)");assert.equal(h.run('marks.includes("！")'),true);
+ h.run('defenseTest=false;marks=[];drawDefenseAllyHealth(defender)');assert.equal(h.run('marks.length'),0);
+});
+test('held facing previews track cones without committing actor rotation',()=>{
+ const h=start();h.run("const unit={defenseFacing:0};defenseState.planGesture={held:true,hit:{item:unit},angle:Math.PI/2}");assert.equal(h.run('defensePlanFacing(unit,0)'),Math.PI/2);assert.equal(h.run('unit.defenseFacing'),0);
+ h.run('defenseState.planGesture=null');assert.equal(h.run('defensePlanFacing(unit,0)'),0);
+});
+test('commander quotas approach 8 and 15 percent without replacing shield soldiers',()=>{
+ const h=start();
+ for(const [elapsed,expected] of [[0,0],[60,24],[120,45]]){h.c.elapsed=elapsed;const count=h.run('(()=>{let n=0;for(let i=1;i<=300;i++){const shield=i%(elapsed>=60?3:5)===0;const commander=defenseCommanderSpawn(elapsed,shield);if(commander&&shield)throw Error("overlap");if(commander)n++;}return n;})()');assert.ok(Math.abs(count-expected)<=1);}
+});
+test('white defense raiders move 20 percent faster when entering, advancing and pursuing',()=>{
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const raider={x:350,y:10500,alive:true,elite:true,defenseRaider:true,defenseEntering:true,defenseGate:{x:350,y:10500,side:-1},cd:0};let delta=0;mv=(h,x,y)=>delta=Math.hypot(x,y);updateDefenseRaider(raider,1)");assert.ok(Math.abs(h.run('delta')-86.4)<1e-6);
+ h.run("raider.defenseEntering=false;findDetectedTarget=()=>null;enemyModePaused=()=>false;let moveSpeed=0;indoorMoveGuardTo=(h,q,dt,speed)=>{moveSpeed=speed;};updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-86.4)<1e-6);
+ h.run("p.x=550;p.y=10500;raider.st=1;raider.target='p';raider.foundPause=0;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-114)<1e-6);
 });

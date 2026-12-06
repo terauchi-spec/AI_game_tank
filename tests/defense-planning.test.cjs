@@ -14,7 +14,7 @@ test('placement types return stock on deletion; only player placements are remov
  const h=start();
  for(const kind of ['crate','barrel','turret','ally']){
   place(h,kind);h.c.kind=kind;h.run(`const list${kind}=kind==='ally'?allies:kind==='turret'?cars:objects;const item${kind}=list${kind}[list${kind}.length-1];defenseState.deleteMode=true`);
-  const initial=kind==='turret'?4:kind==='ally'?10:8;
+  const initial=kind==='turret'?5:kind==='ally'?12:8;
   assert.equal(h.run(`defenseRemovePlacement(defensePlanHit({x:item${kind}.x+(item${kind}.w||0)/2,y:item${kind}.y+(item${kind}.h||0)/2}))`),true);
   assert.equal(h.run(`defenseState.stock[kind]`),initial);assert.equal(h.run(`list${kind}.includes(item${kind})`),false);
  }
@@ -42,11 +42,11 @@ test('delete gesture cancellation, movement and phase change cannot delete or pl
  h.run('defensePlanDown(planEvent(q.x,q.y));beginDefenseInvasion();defensePlanUp(planEvent(q.x,q.y))');assert.equal(h.run('allies.length'),1);
 });
 
-test('defense has independent commander stock, four turrets, three-hit durability and existing commander weapons',()=>{
- const h=start();assert.equal(h.run('defenseState.stock.turret'),4);
- for(let i=0;i<3;i++)place(h,'commander');assert.equal(h.run('defenseState.stock.commander'),0);assert.equal(h.run('defenseState.stock.ally'),10);
+test('defense has independent commander stock, five turrets, three-hit durability and existing commander weapons',()=>{
+ const h=start();assert.equal(h.run('defenseState.stock.turret'),5);
+ for(let i=0;i<4;i++)place(h,'commander');assert.equal(h.run('defenseState.stock.commander'),0);assert.equal(h.run('defenseState.stock.ally'),12);
  assert.equal(h.run('allies.every(a=>a.frontCommander&&a.defenseHp===3)'),true);
- h.run('const officer=allies[0];defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(officer))');assert.equal(h.run('defenseState.stock.commander'),1);assert.equal(h.run('defenseState.stock.ally'),10);
+ h.run('const officer=allies[0];defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(officer))');assert.equal(h.run('defenseState.stock.commander'),1);assert.equal(h.run('defenseState.stock.ally'),12);
  h.run("beginDefenseInvasion();const a=allies[0];p.x=0;p.y=0;const enemy={x:a.x+90,y:a.y,alive:true};los=()=>true;frontlineCommanderRadio=()=>{};a.shotCd=0;updateDefenseAlly(a,enemy,.6)");
  assert.equal(h.run('bullets.some(b=>b.commanderRocket&&b.from===\'ally\')'),true);
  h.run('commanderRocketBlast(a.x,a.y)');assert.equal(h.run('a.defenseHp'),2);assert.equal(h.run('a.alive'),true);
@@ -57,7 +57,7 @@ test('defense has independent commander stock, four turrets, three-hit durabilit
 
 test('placement is immediate and the same held gesture rotates without spending a second stock',()=>{
  const h=start();events(h);place(h,'ally');h.run("const q=allies.pop();defenseState.stock.ally++;defenseState.selection='ally';defensePlanDown(planEvent(q.x,q.y))");
- assert.equal(h.run('allies.length'),1);assert.equal(h.run('defenseState.stock.ally'),9);
+ assert.equal(h.run('allies.length'),1);assert.equal(h.run('defenseState.stock.ally'),11);
  h.run('defensePlanHold();defensePlanMove(planEvent(q.x+150,q.y));defensePlanUp(planEvent(q.x+150,q.y))');assert.equal(h.run('allies.length'),1);assert.equal(h.run('allies[0].defenseFacing'),0);
 });
 test('ordinary enemy bullets consume one defense life and the third hit removes the soldier',()=>{
@@ -82,10 +82,10 @@ test('all five placement types drag without spending stock, reject blocked moves
  }
 });
 
-test('defense turret has exactly 100 rounds, empties after 100 shots and leaves ordinary towers at 500',()=>{
- const h=start();place(h,'turret');assert.equal(h.run('cars[0].v'),100);assert.equal(h.run('cars[0].t.vmax'),100);assert.equal(h.run('makeGunTower({x:0,y:0}).v'),500);assert.equal(h.run('GUN_TOWER_TYPE.vmax'),500);
+test('defense turret has exactly 80 rounds, empties after 80 shots and leaves ordinary towers at 500',()=>{
+ const h=start();place(h,'turret');assert.equal(h.run('cars[0].v'),80);assert.equal(h.run('cars[0].t.vmax'),80);assert.equal(h.run('makeGunTower({x:0,y:0}).v'),500);assert.equal(h.run('GUN_TOWER_TYPE.vmax'),500);
  h.run("const turret=cars[0];turret.defenseFacing=0;humans=[{x:turret.x+80,y:turret.y,alive:true}];los=()=>true;let fired=0;fire=()=>{fired++};for(let i=0;i<180*60;i++)updateDefenseTurrets(1/60)");
- assert.equal(h.run('fired'),100);assert.equal(h.run('turret.v'),0);
- h.run('let ammoLabels=[];const ammoOldText=g.fillText;g.fillText=(text,...args)=>{ammoLabels.push(text);ammoOldText(text,...args);};drawDefensePixelTurret(turret,100,100,0)');assert.equal(h.run('ammoLabels.includes("0/100")'),true);
+ assert.equal(h.run('fired'),80);assert.equal(h.run('turret.v'),0);
+ h.run('let ammoLabels=[];const ammoOldText=g.fillText;g.fillText=(text,...args)=>{ammoLabels.push(text);ammoOldText(text,...args);};drawDefensePixelTurret(turret,100,100,0)');assert.equal(h.run('ammoLabels.includes("0/80")'),true);
  h.run('ammoLabels=[];defenseTest=false;drawDefenseTurretAmmo(turret,100,100)');assert.equal(h.run('ammoLabels.length'),0);
 });

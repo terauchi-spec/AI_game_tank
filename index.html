@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.06.0746</title>
+<title>こっそり戦車大作戦 2026.12.06.1043</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1049,7 +1049,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.06.0746',FILE_CREATED_AT='2026/12/06 07:46',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.06.1043',FILE_CREATED_AT='2026/12/06 10:43',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -5136,7 +5136,7 @@ function updateAlly(dt){
  const range=264,now=performance.now(),refresh=now>=allyTargetRefreshAt;
  if(refresh){
   allyTargetRefreshAt=now+100;const assigned=new Map();
-  if(stageMode==='front')refreshFrontlineAllyTargets(ready);else for(const ally of ready){let best=null,bestScore=Infinity;for(const h of humans){if(!h.alive)continue;const dx=h.x-ally.x,dy=h.y-ally.y,d2=dx*dx+dy*dy;if(d2>=range*range)continue;if(!los(ally,h))continue;const d=Math.sqrt(d2),n=assigned.get(h)||0,score=n*10000+d;if(score<bestScore){bestScore=score;best=h;}}
+  if(stageMode==='front')refreshFrontlineAllyTargets(ready);else for(const ally of ready){let best=null,bestScore=Infinity;for(const h of humans){if(!h.alive)continue;const dx=h.x-ally.x,dy=h.y-ally.y,d2=dx*dx+dy*dy;if(d2>=range*range)continue;if(ally.defensePlaced&&isDefenseTest()&&!defenseAllyInArc(ally,h))continue;if(!los(ally,h))continue;const d=Math.sqrt(d2),n=assigned.get(h)||0,score=n*10000+d;if(score<bestScore){bestScore=score;best=h;}}
    if(ally.frontCommander)for(const e of etanks)if(e.alive&&D(ally,e)<480&&los(ally,e)){best=e;break;}
    if(!best&&ally.frontRadioT>0&&ally.frontTrackedEnemy?.alive&&los(ally,ally.frontTrackedEnemy))best=ally.frontTrackedEnemy;
    ally._combatTarget=best;if(best)assigned.set(best,(assigned.get(best)||0)+1);
@@ -9115,7 +9115,7 @@ function syncMissionBriefing(){
    document.getElementById('missionIndoorExitRule').textContent=rescueAdvancedTest?'1階屋外のEXITで要人と5秒待つ':'回収後は施設外のEXITから脱出';
    document.getElementById('missionBriefingTitle').textContent=STAGE_ORDER.find(q=>q.id===currentStageId())?.name||(isTraining?'訓練開始':decisive?'決戦':stageMode==='indoor'?(typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（中級）':indoorBeginner?'潜入（初級）':'潜入（上級）'):front?(isFrontlineBeginner()?'制圧（初級）':'制圧（上級）'):stageMode==='beginner'?'破壊（初級）':'破壊（上級）');
    document.getElementById('missionBriefingGoal').textContent=escape?'要人女性を護衛し、最後の草原のEXITへ':isTraining?'アイラと基本的な戦い方を学ぼう':decisive?'最高指揮通信施設に潜入し、脱出後は砂漠の移動要塞を破壊せよ':stageMode==='indoor'?(rescueAdvancedTest?'地下2階の要人を救出し、1階屋外のEXITへ':'重要資料を回収し、敵施設から脱出せよ'):front?(isFrontlineBeginner()?'軍需物資':'戦術アンテナ')+'の'+(isFrontlineBeginner()?2:3)+'拠点を制圧せよ':stageMode==='beginner'?'軍事衛星施設を破壊せよ':currentStageId()==='base'?'戦略ミサイル基地を破壊せよ':'軍司令施設を破壊せよ';
-   if(typeof defenseTest!=='undefined'&&defenseTest){document.getElementById('missionBriefingTitle').textContent='防衛（中級）・テスト';document.getElementById('missionBriefingGoal').textContent='平面図で準備し、大型発電機を3分間守れ';document.getElementById('missionIndoorDocuments').textContent='全体平面図で木箱・ドラム缶・タレット・味方兵10人を方向を選んで配置';document.getElementById('missionIndoorExitRule').textContent='「準備完了」で作戦開始、10秒後に3入口から侵攻。発電機破壊、またはプレイヤー死亡で失敗';}
+   if(typeof defenseTest!=='undefined'&&defenseTest){document.getElementById('missionBriefingTitle').textContent='防衛（中級）・テスト';document.getElementById('missionBriefingGoal').textContent='平面図で準備し、大型発電機を3分間守れ';document.getElementById('missionIndoorDocuments').textContent='全体平面図で木箱・ドラム缶・タレット5基・味方兵12人・指揮官4人を配置';document.getElementById('missionIndoorExitRule').textContent='「準備完了」で作戦開始、10秒後に3入口から侵攻。発電機破壊、またはプレイヤー死亡で失敗';}
    document.getElementById('missionBegin').textContent=isTraining?'訓練開始':'作戦開始';
    document.getElementById('missionBegin').focus({preventScroll:true});
   }}
@@ -9403,7 +9403,7 @@ function reportGameError(error){
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
 <script src="js/infiltration-world.js?v=2026.12.06.0746"></script>
 <script src="js/infiltration-render.js?v=2026.11.19.0817"></script>
-<script src="js/defense-test.js?v=2026.12.06.0746"></script>
+<script src="js/defense-test.js?v=2026.12.06.1043"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){
