@@ -1,6 +1,6 @@
 // Developer-only prototype. Indoor scenery/navigation and ordinary combat remain shared.
 const DEFENSE_TEST_STAGE={id:'defenseTest',name:'防衛（中級）',target:'大型発電機を3分防衛'};
-const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=120;
+const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=100;
 const DEFENSE_TURRET_SCAN_RANGE=384,DEFENSE_TURRET_FIRE_RANGE=408,DEFENSE_TURRET_HALF_ARC=31.5*Math.PI/180;
 let defenseState=null;
 function isDefenseTest(){return defenseTest&&stageMode==='indoor'&&!!defenseState;}
@@ -74,7 +74,7 @@ function damageDefenseGenerator(amount){
  if(!(amount>0))return;
  const d=defenseState;d.generatorHitCount=(d.generatorQuietT>0?d.generatorHitCount||0:0)+1;d.generatorQuietT=5;if(d.generatorHitCount>=2&&indoorWorld?.alarm)indoorWorld.alarm.active=true;
  defenseState.hp=Math.max(0,defenseState.hp-amount);
- if(defenseState.hp<=0){const q=defenseState.generator;burst(q.x+q.w/2,q.y+q.h/2,36,'#ff9850',180);say('大型発電機が破壊された');defenseFinish(false);}
+ if(defenseState.hp<=0)beginDefenseEnding(false);
 }
 function defensePlacementGeometry(kind,x,y){
  const size=['ally','commander'].includes(kind)?22:kind==='turret'?66:kind==='barrel'?BARREL_SIZE:CRATE_W;
@@ -130,8 +130,8 @@ function updateDefenseMission(dt){
  if(d.phase!=='defend')return;
  d.generatorQuietT=Math.max(0,(d.generatorQuietT||0)-dt);if(d.generatorQuietT<=0){d.generatorHitCount=0;if(indoorWorld?.alarm)indoorWorld.alarm.active=false;}else if(indoorWorld?.alarm?.active)indoorWorld.alarm.elapsed+=dt;
  d.remaining=Math.max(0,d.remaining-dt);
- if(d.hp<=0){defenseFinish(false);return;}
- if(d.remaining<=1e-9){d.remaining=0;defenseFinish(true);return;}
+ if(d.hp<=0){beginDefenseEnding(false);return;}
+ if(d.remaining<=1e-9){d.remaining=0;beginDefenseEnding(true);return;}
  const interval=6/defenseWaveScale();d.spawnT=Math.min(d.spawnT,interval)-dt;if(d.spawnT<=0){d.spawnT=interval;defenseSpawnWave();}
  updateDefenseTurrets(dt);syncDefensePlacement();
 }
@@ -344,7 +344,7 @@ document.getElementById('defensePan').addEventListener('click',()=>{if(defensePl
 document.getElementById('defenseDelete').addEventListener('click',()=>{if(defensePlanActive()){defenseCancelPlanGesture();defenseState.planNotice=null;defenseState.deleteMode=!defenseState.deleteMode;defenseState.selection=null;syncDefensePlacement();}});
 function drawDefenseMission(){
  syncDefensePlacement();const hud=document.getElementById('missionHud');if(hud)hud.style.display='none';
- if(!isDefenseTest()||defenseState.phase==='prepare'||!['play','paused'].includes(state))return;
+ if(!isDefenseTest()||defenseState.phase==='prepare'||!['play','paused','defenseEnding'].includes(state))return;
  const d=defenseState;g.save();g.setTransform(1,0,0,1,0,0);g.textAlign='center';
  g.font='bold 17px system-ui';g.fillStyle='rgba(15,25,20,.88)';g.fillRect(W/2-145,58,290,64);
  g.fillStyle='#ffe2a4';g.fillText(d.phase==='grace'?'侵攻まで '+Math.ceil(d.grace)+'秒':'防衛 残り '+Math.floor(Math.ceil(d.remaining)/60)+':'+String(Math.ceil(d.remaining)%60).padStart(2,'0'),W/2,81);
@@ -353,7 +353,7 @@ function drawDefenseMission(){
  g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);
  g.font='bold 13px system-ui';g.fillStyle='#ffe2a4';g.fillText('防衛対象',x,y-7);
  for(const [i,gate] of d.gates.entries()){g.fillStyle='#ffb27e';g.fillText('入口'+(i+1),gate.x-camX,gate.y-cam-gate.side*28);}
- g.restore();drawInfiltrationAlarmOverlay(false);
+ g.restore();drawInfiltrationAlarmOverlay(false);if(state==='defenseEnding')drawDefenseEnding();
 }
 for(const kind of ['crate','barrel','turret','ally','commander'])document.getElementById('defensePlace_'+kind).addEventListener('click',()=>{
  if(!isDefenseTest()||state!=='play'||defenseState.phase!=='prepare')return;
@@ -505,4 +505,33 @@ function defenseCommanderSpawn(elapsed,shield){
  d.commanderBudget=(d.commanderBudget||0)+rate;
  if(!shield&&d.commanderBudget>=100){d.commanderBudget-=100;return true;}
  return false;
+}
+
+function beginDefenseEnding(success){
+ if(!isDefenseTest()||defenseState.phase==='ending'||defenseState.phase==='ended')return false;
+ const d=defenseState;d.phase='ending';d.endingSuccess=success;d.endingTime=0;state='defenseEnding';
+ if(indoorWorld?.alarm)indoorWorld.alarm.active=false;
+ d.selection=null;for(const key in keys)keys[key]=false;bombReq=false;skillReq=false;interact=false;shake=0;
+ if(!success)sfx('shellExplosion',{x:d.generator.x,y:d.generator.y});
+ say(success?'発電機の防衛に成功！':'大型発電機が破壊された');syncDefensePlacement();return true;
+}
+function updateDefenseEnding(dt){
+ if(!isDefenseTest()||state!=='defenseEnding'||defenseState.phase!=='ending')return;
+ defenseState.endingTime+=dt;
+ if(defenseState.endingTime>=2-1e-9)defenseFinish(defenseState.endingSuccess);
+}
+function defenseEndingCamera(){const q=defenseState.generator;return{x:q.x+q.w/2-W/2,y:q.y+q.h/2-H/2};}
+function drawDefenseEnding(){
+ const d=defenseState,q=d.generator,t=d.endingTime,x=q.x+q.w/2-camX,y=q.y+q.h/2-cam;
+ g.save();g.setTransform(1,0,0,1,0,0);
+ if(d.endingSuccess){
+  g.fillStyle='rgba(255,239,150,'+(.12+.1*Math.sin(t*9))+')';g.fillRect(x-q.w/2-10,y-q.h/2-10,q.w+20,q.h+20);
+  for(let i=0;i<24;i++){const phase=(t*.8+i*.137)%1,a=i*2.4,r=20+phase*Math.max(q.w,q.h)*.7,s=3+Math.sin(phase*Math.PI)*5;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.8;g.globalAlpha=Math.sin(phase*Math.PI);g.strokeStyle=i%2?'#fff8cf':'#ffe075';g.lineWidth=2;g.beginPath();g.moveTo(px-s,py);g.lineTo(px+s,py);g.moveTo(px,py-s);g.lineTo(px,py+s);g.stroke();}
+ }else{
+  g.fillStyle='#292b28';g.fillRect(x-q.w/2,y-q.h/2,q.w,q.h);
+  for(let i=0;i<16;i++){const a=i*2.4,r=(i%5+1)*10;g.fillStyle=i%2?'#55544b':'#151d1b';g.fillRect(x+Math.cos(a)*r-12,y+Math.sin(a)*r*1.8-8,24,16);}
+  for(let i=0;i<18;i++){const a=i*2.4,r=(1-Math.exp(-t*4))*(35+i%6*15);g.globalAlpha=Math.max(0,1-t/2);g.fillStyle=t<.35?(i%2?'#fff0ad':'#ff963e'):'#77756d';g.beginPath();g.arc(x+Math.cos(a)*r,y+Math.sin(a)*r-t*30,6+t*9,0,Math.PI*2);g.fill();}
+  if(t<.25){g.globalAlpha=1-t/.25;g.fillStyle='#ffe9b4';g.fillRect(x-q.w/2-12,y-q.h/2-12,q.w+24,q.h+24);}
+ }
+ g.restore();
 }

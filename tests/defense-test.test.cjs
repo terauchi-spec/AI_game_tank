@@ -6,7 +6,7 @@ test('prototype access is developer-only and ordinary progress order is unchange
 });
 test('single indoor floor has exactly three usable random entrances, generator, no stairs or starting enemies',()=>{
  const layouts=[];
- for(const seed of [7,17,42,87]){const h=start(seed);assert.equal(h.run('indoorWorld.floors.length'),1);assert.equal(h.run('defenseState.gates.length'),3);assert.equal(h.run('humans.length'),0);assert.equal(h.run('indoorWorld.floors[0].stairs.length'),0);assert.equal(h.run('defenseState.hp'),120);
+ for(const seed of [7,17,42,87]){const h=start(seed);assert.equal(h.run('indoorWorld.floors.length'),1);assert.equal(h.run('defenseState.gates.length'),3);assert.equal(h.run('humans.length'),0);assert.equal(h.run('indoorWorld.floors[0].stairs.length'),0);assert.equal(h.run('defenseState.hp'),100);
   assert.equal(h.run('defenseState.gates.every(q=>!hitsC(q.x,q.y,8)&&!hitsC(q.x,q.y-q.side*35,8))'),true);layouts.push(h.run('JSON.stringify(defenseState.gates)'));h.run('update(1/60);draw();drawMission()');}
  assert.ok(new Set(layouts).size>1);
 });
@@ -14,7 +14,7 @@ test('Ready starts a separate ten-second grace before the full 180-second defens
  const h=start();h.run("keys.ArrowRight=true;const planningX=p.x;update(600);draw();drawMission()");assert.equal(h.run('defenseState.phase'),'prepare');assert.equal(h.run('humans.length'),0);assert.equal(h.run('p.x===planningX'),true);
  h.run("state='paused'");assert.equal(h.run('beginDefenseInvasion()'),false);h.run("state='play'");assert.equal(h.run('beginDefenseInvasion()'),true);assert.equal(h.run('beginDefenseInvasion()'),false);assert.equal(h.run('humans.length'),0);assert.equal(h.run('defenseState.grace'),10);
  h.run('updateDefenseMission(9.9)');assert.equal(h.run('humans.length'),0);assert.equal(h.run('defenseState.remaining'),180);h.run('updateDefenseMission(.1)');assert.equal(h.run('humans.length'),3);assert.equal(h.run('defenseState.phase'),'defend');
- h.run("state='paused';updateDefenseMission(40)");assert.equal(h.run('defenseState.remaining'),180);h.run("state='play';updateDefenseMission(179.9)");h.run('updateDefenseMission(.1)');assert.equal(h.run('state'),'succeeded');
+ h.run("state='paused';updateDefenseMission(40)");assert.equal(h.run('defenseState.remaining'),180);h.run("state='play';updateDefenseMission(179.9)");h.run('updateDefenseMission(.1)');assert.equal(h.run('state'),'defenseEnding');h.run('updateDefenseEnding(2)');assert.equal(h.run('state'),'succeeded');
 });
 test('placement honors phase, inventory, overlap, entrances and generator safety; no enemy auto-boarding friendly turrets',()=>{
  const h=start();assert.equal(h.run("defensePlace('barrel',defenseState.generator.x,defenseState.generator.y)"),false);
@@ -23,8 +23,8 @@ test('placement honors phase, inventory, overlap, entrances and generator safety
  assert.equal(h.run('defenseState.stock.crate'),7);assert.equal(h.run('defenseState.stock.barrel'),7);assert.equal(h.run('defenseState.stock.turret'),4);
  h.run("beginDefenseInvasion();updateDefenseMission(10);humans[0].x=cars[0].x;humans[0].y=cars[0].y;cars[0].reboardT=0;updateGunTowers(1)");assert.equal(h.run('!!cars[0].gunner'),false);assert.equal(h.run("defensePlace('crate',p.x,p.y)"),false);
 });
-test('generator damage is invasion-only and causes immediate failure at zero; results never enter regular records',()=>{
- const h=start();h.run('damageDefenseGenerator(120)');assert.equal(h.run('defenseState.hp'),120);h.run('beginDefenseInvasion();updateDefenseMission(10);damageDefenseGenerator(119)');assert.equal(h.run('state'),'play');h.run('damageDefenseGenerator(1)');assert.equal(h.run('state'),'failed');assert.equal(h.run('scoreStats.final.cleared'),false);assert.equal(h.run('!!scoreStats.leaderboardQueued'),false);assert.equal(h.run('!!scoreStats.stageResultRecorded'),false);
+test('generator damage is invasion-only and starts a destruction sequence at zero; results never enter regular records',()=>{
+ const h=start();h.run('damageDefenseGenerator(100)');assert.equal(h.run('defenseState.hp'),100);h.run('beginDefenseInvasion();updateDefenseMission(10);damageDefenseGenerator(99)');assert.equal(h.run('state'),'play');h.run('damageDefenseGenerator(1)');assert.equal(h.run('state'),'defenseEnding');h.run('updateDefenseEnding(2)');assert.equal(h.run('state'),'failed');assert.equal(h.run('scoreStats.final.cleared'),false);assert.equal(h.run('!!scoreStats.leaderboardQueued'),false);assert.equal(h.run('!!scoreStats.stageResultRecorded'),false);
 });
 test('active enemy population is capped even when gates keep clearing',()=>{
  const h=start();h.run('beginDefenseInvasion();updateDefenseMission(10)');h.run('for(let i=0;i<50;i++){for(const h of humans){h.x=400+i;h.y=10000+i;}defenseSpawnWave();}');assert.ok(h.run('humans.filter(h=>h.alive).length')<=24);
@@ -33,7 +33,7 @@ test('active enemy population is capped even when gates keep clearing',()=>{
 test('raiders traverse the doors and physically shoot the generator in the shared simulation',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);debugInvincible=true;p.dig=10000;let defenseClock=1000;performance.now=()=>defenseClock");
  const result=JSON.parse(h.run(`(()=>{const modes=new Set();for(let i=0;i<1200&&state==='play';i++){defenseClock+=100;update(.1);for(const enemy of humans)modes.add(enemy.defenseMode);}return JSON.stringify({state,hp:defenseState.hp,modes:[...modes],enemies:humans.filter(h=>h.alive).length});})()`));
- assert.equal(result.state,'failed');assert.equal(result.hp,0);assert.ok(result.modes.includes('制圧'));assert.ok(result.modes.includes('破壊'));assert.ok(result.enemies<=h.run('24*defenseWaveScale()'));
+ assert.equal(result.state,'defenseEnding');h.run('updateDefenseEnding(2)');assert.equal(h.run('state'),'failed');assert.equal(result.hp,0);assert.ok(result.modes.includes('制圧'));assert.ok(result.modes.includes('破壊'));assert.ok(result.enemies<=h.run('24*defenseWaveScale()'));
 });
 test('destruction-style sightings switch to combat and memory expiry resumes conquest',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const raider=humans[0];raider.defenseEntering=false;raider.x=p.x+70;raider.y=p.y;raider.face=Math.PI;const savedDefenseDetection=findDetectedTarget;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.05)");
@@ -103,7 +103,7 @@ test('shield infantry fire singles and expose their front only during shooting',
 test('defense commanders fire shared bazooka rockets after aiming and damage the generator',()=>{
  const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const officer={x:400,y:10500,commander:'blue'};defenseTryShot(officer,0,480,.49)");assert.equal(h.run('bullets.length'),0);
  h.run('defenseTryShot(officer,0,480,.01)');assert.equal(h.run('bullets[0].commanderRocket'),true);assert.equal(h.run('officer.cd'),4);
- h.run('commanderRocketBlast(defenseState.generator.x,defenseState.generator.y)');assert.equal(h.run('defenseState.hp'),112);
+ h.run('commanderRocketBlast(defenseState.generator.x,defenseState.generator.y)');assert.equal(h.run('defenseState.hp'),92);
 });
 test('idle defense allies keep their original home and patrol locally',()=>{
  const h=start();h.run("const a={x:350,y:10500,alive:true,id:999,defensePlaced:true,defenseHome:{x:350,y:10500},shotCd:0};for(let i=0;i<600;i++)updateDefenseAlly(a,null,.05)");
@@ -211,4 +211,17 @@ test('defense commander stops to charge for the shared half second and displays 
  h.run('let gaugeWidths=[];g.fillRect=(x,y,w,h)=>{if(h===5)gaugeWidths.push(w);};drawDefenseAllyHealth(officer)');assert.equal(h.run('gaugeWidths.includes(22)'),true);
  h.run('updateDefenseAlly(officer,enemy,.24)');assert.equal(h.run('bullets.length'),0);h.run('updateDefenseAlly(officer,enemy,.01)');assert.equal(h.run('bullets[0].commanderRocket'),true);assert.equal(h.run('officer.shotCd'),4);
  h.run('officer.frontAimT=.2;officer.defenseMemory=0;updateDefenseAlly(officer,null,.01)');assert.equal(h.run('officer.frontAimT'),0);
+});
+
+test('generator outcomes freeze combat for two seconds, render the effect and finalize exactly once',()=>{
+ for(const success of [false,true]){
+  const h=start();h.c.success=success;h.run("beginDefenseInvasion();updateDefenseMission(10);let finalCalls=0;const originalFinalize=finalizeScore;finalizeScore=(...args)=>{finalCalls++;return originalFinalize(...args);};if(success){defenseState.remaining=.01;updateDefenseMission(.01);}else damageDefenseGenerator(100);");
+  assert.equal(h.run('state'),'defenseEnding');assert.equal(h.run('defenseState.phase'),'ending');assert.equal(h.run('finalCalls'),0);assert.equal(h.run('scoreStats.finalized'),false);
+  h.run("const oldX=p.x,oldEnemyX=humans[0].x,oldCount=humans.length;keys.ArrowRight=true;bombReq=true;skillReq=true;update(.5);draw();drawMission();damageDefenseGenerator(10)");
+  assert.equal(h.run('p.x===oldX&&humans[0].x===oldEnemyX&&humans.length===oldCount'),true);assert.equal(h.run('state'),'defenseEnding');assert.equal(h.run('defenseState.hp'),success?100:0);
+  h.run("state='paused';updateDefenseEnding(10)");assert.equal(h.run('defenseState.endingTime'),.5);
+  h.run("state='defenseEnding';updateDefenseEnding(1.49);draw();drawMission()");assert.equal(h.run('state'),'defenseEnding');
+  h.run('updateDefenseEnding(.01)');assert.equal(h.run('state'),success?'succeeded':'failed');assert.equal(h.run('finalCalls'),1);assert.equal(h.run('scoreStats.final.cleared'),success);
+  h.run('updateDefenseEnding(10);defenseFinish(success)');assert.equal(h.run('finalCalls'),1);
+ }
 });
