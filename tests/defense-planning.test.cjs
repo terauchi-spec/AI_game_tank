@@ -100,3 +100,10 @@ test('defense turret uses longer detection and firing ranges with a narrower con
  h.run("bullets=[];fireGunTower(tower,0,'p')");assert.ok(Math.abs(h.run('bullets[0].life*GUN_TOWER_TYPE.speed')-408)<1e-6);
  h.run("const regular=makeGunTower({x:0,y:0});bullets=[];fireGunTower(regular,0,'p')");assert.equal(h.run('bullets[0].life*GUN_TOWER_TYPE.speed'),400);
 });
+
+test('planning icons use the actual allied soldier renderer facing down, distinguish commanders and render only once',()=>{
+ const h=start();h.run("for(const name of ['player_plain','rifle','launcher'])CHARACTER_ART[name]={complete:true,naturalWidth:256,naturalHeight:256};let iconCalls=[];const originalSoldier=soldier,originalContext=g;soldier=(...args)=>iconCalls.push({face:args[2],player:args[3],commander:args[7],weapon:args[8],stripe:args[9],radio:args[10].frontCommander});syncDefenseAllyIcons();syncDefenseAllyIcons()");
+ const calls=JSON.parse(h.run('JSON.stringify(iconCalls)'));assert.equal(calls.length,2);
+ assert.deepEqual(calls.map(c=>c.face),[Math.PI/2,Math.PI/2]);assert.deepEqual(calls.map(c=>c.commander),['','blue']);assert.deepEqual(calls.map(c=>c.radio),[false,true]);assert.ok(calls.every(c=>c.player&&c.weapon&&c.stripe===false));assert.equal(h.run('g===originalContext'),true);
+ h.run('CHARACTER_ART.player_plain={complete:true,naturalWidth:256,naturalHeight:256};syncDefenseAllyIcons()');assert.equal(h.run('iconCalls.length'),4);
+});

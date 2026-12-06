@@ -214,7 +214,7 @@ function syncDefensePlacement(){
 
  for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
  const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定':'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
- drawDefensePlan();
+ syncDefenseAllyIcons();drawDefensePlan();
 }
 function drawDefensePlan(){
  if(!isDefenseTest()||defenseState.phase!=='prepare'||state!=='play')return;
@@ -561,4 +561,21 @@ function updateDefenseObstacleTarget(h,dt){
  if(h.defenseObjectPause>0){h.defenseObjectPause=Math.max(0,h.defenseObjectPause-dt);return true;}
  if(h.cd<=0)defenseTryShot(h,h.face,Math.max(360,D(h,point)+40),dt);
  return true;
+}
+
+function syncDefenseAllyIcons(){
+ const assets=[CHARACTER_ART.player_plain,CHARACTER_ART.rifle,CHARACTER_ART.launcher];
+ if(!assets.every(assetOK))return;
+ for(const kind of ['ally','commander']){
+  const icon=document.getElementById('defenseIcon_'+kind);if(!icon)continue;
+  if(icon.defenseIconAssets?.every((image,i)=>image===assets[i]))continue;
+  icon.width=icon.height=96;
+  const context=icon.getContext('2d'),saved=g;context.save();
+  try{
+   context.clearRect(0,0,96,96);context.translate(48,36);context.scale(1.6,1.6);g=context;
+   const actor={x:0,y:0,alive:true,frontCommander:kind==='commander',characterShotAt:-1e9};
+   soldier(0,0,Math.PI/2,true,false,false,false,actor.frontCommander?'blue':'',true,false,actor);
+   icon.defenseIconAssets=assets.slice();
+  }finally{g=saved;context.restore();}
+ }
 }
