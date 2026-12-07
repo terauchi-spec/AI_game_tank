@@ -1,0 +1,17 @@
+{
+  "sourceCanvas": [
+    1289,
+    1220
+  ],
+  "pivotNormalized": [
+    0.5,
+    0.588
+  ],
+  "redCapNormalized": [
+    0.526,
+    0.345
+  ],
+  "defaultDirection": "up",
+  "drawWidth": 92,
+  "runtime": "base.webp and turret.webp; original PNGs retained"
+}

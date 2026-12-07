@@ -14,6 +14,7 @@ function defenseCutWall(c,gap){
  return out.filter(q=>q.w>0&&q.h>0);
 }
 function setupDefenseWorld(){
+ loadDefenseTurretArt();
  const w=indoorWorld,f=w.floors[0],fp=f.footprint;
  // Keep the existing 1F room/corridor plan. Remove stairs and all default patrols.
  covers=covers.filter(c=>!c.indoorStairWall&&!w.exterior.includes(c));
@@ -376,8 +377,29 @@ function defenseTurretInArc(turret,target){
 function defensePlanArrow(c,x,y,a,scale){
  const r=12/scale;c.strokeStyle='#edf5ed';c.lineWidth=1.5/scale;c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);c.lineTo(x+Math.cos(a)*r-Math.cos(a-.65)*r*.35,y+Math.sin(a)*r-Math.sin(a-.65)*r*.35);c.stroke();
 }
-// Code-native pixel artwork: a dedicated unmanned twin-barrel sentry, no bitmap load.
+// Cached, defense-only artwork. Source canvases share scale and registration.
+let defenseTurretArt=null;
+function loadDefenseTurretArt(){
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/base.webp'),turret:makeAssetImage('assets/defense/turret.webp')};
+ return defenseTurretArt;
+}
 function drawDefensePixelTurret(v,x,y,angle){
+ const art=loadDefenseTurretArt();
+ if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
+ const w=92,h=w*1220/1289,px=w*.5,py=h*.588;
+ g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
+ g.drawImage(art.base,-px,-py,w,h);
+ g.rotate(angle+Math.PI/2);g.drawImage(art.turret,-px,-py,w,h);
+ // The small cap beside the barrel glows red, and follows turret rotation.
+ const lx=w*.526-px,ly=h*.345-py;
+ const glow=g.createRadialGradient(lx,ly,0,lx,ly,4);
+ glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
+ g.fillStyle=glow;g.fillRect(lx-4,ly-4,8,8);g.fillStyle='#ff5445';g.fillRect(lx-1.3,ly-.7,2.6,1.4);
+ if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(-1.5,-py-3,3,5);}
+ g.restore();drawDefenseTurretAmmo(v,x,y);
+}
+// Fallback while the defense-only WebP layers load.
+function drawDefenseTurretFallback(v,x,y,angle){
  g.save();g.translate(Math.round(x),Math.round(y));g.imageSmoothingEnabled=false;
  const box=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
  box('#172521',-28,-24,56,48);box('#3b5145',-24,-20,48,40);
