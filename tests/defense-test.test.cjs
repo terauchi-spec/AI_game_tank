@@ -327,3 +327,8 @@ test('outdoor pursuit recovers from wall positions and reaches a doorway instead
  }
  const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0];p.x=gate.x;p.y=gate.y-gate.side*30;const raider={x:gate.x+120,y:gate.y+gate.side*18,alive:true,defenseRaider:true,defenseEntering:true,defenseGate:gate,defenseMove:{},face:0,st:1,target:'p',lost:5,cd:100};findDetectedTarget=()=>null;cachedLos=()=>false;let moved=0;defenseMoveRaiderTo=()=>moved++;updateDefenseRaider(raider,.05)");assert.equal(h.run('moved'),1);
 });
+
+test('outdoor pursuit reuses existing visibility cache and still refreshes it as time passes',()=>{
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0];p.x=gate.x+150;p.y=gate.y+gate.side*250;const raider={x:gate.x,y:gate.y+gate.side*250,alive:true,defenseRaider:true,defenseEntering:true,defenseGate:gate,defenseMove:{},st:1,target:'p',lost:100,cd:100};humans=[raider];findDetectedTarget=()=>({key:'p',obj:p});let clock=1000,checks=0;performance.now=()=>clock;const oldLos=los;los=(...args)=>{checks++;return oldLos(...args)};for(let i=0;i<10;i++){clock+=16;updateDefenseRaider(raider,1/60)}");
+ assert.ok(h.run('checks>1&&checks<=3'));assert.ok(h.run('raider.x>gate.x'));assert.equal(h.run('raider.defenseMode'),'発見');
+});
