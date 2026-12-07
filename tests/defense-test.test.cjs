@@ -263,7 +263,7 @@ test('alarm warning sound is muted only in defense',()=>{
 
 test('defense turret artwork uses cached layers, fixed base and rotating red cap without changing performance',()=>{
  const h=start();h.run("const art=loadDefenseTurretArt();let layers=[],rotations=[],colors=[];g.drawImage=(im,...args)=>layers.push(im);g.rotate=a=>rotations.push(a);g.createRadialGradient=()=>({addColorStop:(p,c)=>colors.push(c)});const tower={...makeGunTower({x:200,y:200}),defenseFriendly:true,v:40};drawDefensePixelTurret(tower,100,100,Math.PI)");
- assert.equal(h.run('loadDefenseTurretArt()===art'),true);assert.equal(h.run('layers[0]===art.base&&layers[1]===art.turret'),true);assert.equal(h.run('rotations[0]'),Math.PI*1.5);assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
+ assert.equal(h.run('loadDefenseTurretArt()===art'),true);assert.equal(h.run('layers[0]===art.base&&layers[1]===art.turret'),true);assert.equal(h.run('rotations[0]'),Math.PI);assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
 });
 
 test('defense visual rotation crosses angle wrap smoothly and converges independently of frame rate',()=>{
@@ -273,6 +273,6 @@ test('defense visual rotation crosses angle wrap smoothly and converges independ
 
 test('defense shots originate at enlarged rendered muzzle and blocked barrels cannot shoot through walls',()=>{
  const h=start();h.run("const tower={...makeGunTower({x:300,y:10500}),defenseFriendly:true,defenseFacing:0,aim:0,defenseRenderAim:0,defenseScanT:1,defenseRestT:0,defenseShotT:0,defenseBurstLeft:5,v:40};const enemy={x:550,y:10500,alive:true};tower.defenseTarget=enemy;cars=[tower];los=()=>true;updateGunTowerSpin=()=>true;updateDefenseTurrets(.01)");
- assert.equal(h.run('bullets.length'),1);assert.ok(Math.abs(h.run('bullets[0].x')-(300+144*.585))<1e-6);assert.equal(h.run('bullets[0].y'),10500);assert.equal(h.run('tower.v'),39);
+ assert.equal(h.run('bullets.length'),1);assert.ok(Math.abs(h.run('bullets[0].x')-(300+144*.55))<1e-6);assert.equal(h.run('bullets[0].y'),10500);assert.equal(h.run('tower.v'),39);
  h.run('tower.defenseShotT=0;tower.defenseRestT=0;los=(a,b)=>b===enemy;updateDefenseTurrets(.01)');assert.equal(h.run('bullets.length'),1);assert.equal(h.run('tower.v'),39);
 });

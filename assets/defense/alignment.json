@@ -1,7 +1,7 @@
 {
   "assets": [
     "compact-x-base.webp",
-    "compact-x-turret-plain.webp"
+    "turret-upper-feed.webp"
   ],
   "sourceCanvas": [
     1254,
@@ -16,13 +16,17 @@
     0.635
   ],
   "sensor": [
-    0.5,
-    0.615
+    0.41,
+    0.505
   ],
-  "direction": "up",
+  "direction": "right",
   "rotation": "base fixed, turret only; shortest-path interpolation unchanged",
   "muzzle": [
-    0.5,
-    0.05
+    0.96,
+    0.505
+  ],
+  "turretPivot": [
+    0.41,
+    0.505
   ]
 }

@@ -119,9 +119,9 @@ function smoothDefenseTurret(v,dt){
  const delta=Math.atan2(Math.sin(v.aim-from),Math.cos(v.aim-from));
  v.defenseRenderAim=from+delta*(1-Math.exp(-dt*12));
 }
-// Same pivot, scale and direction as the rendered upper layer; mouth at y=5%.
+// Same pivot and scale as the right-facing upper layer; mouth at x=96%.
 function defenseTurretMuzzle(v){
- const angle=v.defenseRenderAim??v.aim??v.defenseFacing??v.body??0,distance=144*(.635-.05);
+ const angle=v.defenseRenderAim??v.aim??v.defenseFacing??v.body??0,distance=144*(.96-.41);
  return{x:v.x+Math.cos(angle)*distance,y:v.y+Math.sin(angle)*distance};
 }
 function updateDefenseTurrets(dt){
@@ -396,7 +396,7 @@ function defensePlanArrow(c,x,y,a,scale){
 // Cached, defense-only artwork. Source canvases share scale and registration.
 let defenseTurretArt=null;
 function loadDefenseTurretArt(){
- if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/compact-x-turret-plain.webp')};
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/turret-upper-feed.webp')};
  return defenseTurretArt;
 }
 function drawDefensePixelTurret(v,x,y,angle){
@@ -405,9 +405,9 @@ function drawDefensePixelTurret(v,x,y,angle){
  const w=144,h=144,px=w*.5,py=h*.635;
  g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
  g.drawImage(art.base,-px,-py,w,h);
- g.rotate((defensePlanActive()?angle:(v.defenseRenderAim??angle))+Math.PI/2);g.drawImage(art.turret,-px,-py,w,h);
+ g.rotate(defensePlanActive()?angle:(v.defenseRenderAim??angle));g.drawImage(art.turret,-w*.41,-h*.505,w,h);
  // Red optical sensor is part of the upper layer and follows its rotation.
- const sy=h*.615-py;
+ const sy=0;
  const glow=g.createRadialGradient(0,sy,0,0,sy,4);
  glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
  g.fillStyle=glow;g.fillRect(-4,sy-4,8,8);g.fillStyle='#ff5749';g.fillRect(-2,sy-2,4,4);
