@@ -1,17 +1,28 @@
 {
-  "sourceCanvas": [
-    1289,
-    1220
-  ],
-  "pivotNormalized": [
-    0.5,
-    0.588
-  ],
-  "redCapNormalized": [
-    0.526,
-    0.345
-  ],
-  "defaultDirection": "up",
-  "drawWidth": 92,
-  "runtime": "base.webp and turret.webp; original PNGs retained"
+  "base": {
+    "canvasWorldSize": [
+      76,
+      76
+    ],
+    "pivot": [
+      0.5,
+      0.5
+    ]
+  },
+  "turret": {
+    "canvasWorldSize": [
+      80,
+      80
+    ],
+    "pivot": [
+      0.41,
+      0.505
+    ],
+    "direction": "right",
+    "sensor": [
+      0.41,
+      0.505
+    ]
+  },
+  "rotation": "shortest-path exponential interpolation at 12 per second; simulation aim unchanged"
 }

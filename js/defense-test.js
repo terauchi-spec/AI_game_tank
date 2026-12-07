@@ -113,12 +113,18 @@ function defenseSpawnWave(){
  }
  indoorWorld.floors[0].guards=humans;d.waves++;
 }
+// Visual interpolation leaves targeting, shot timing and accuracy unchanged.
+function smoothDefenseTurret(v,dt){
+ const from=v.defenseRenderAim??v.defenseFacing??v.body??v.aim;
+ const delta=Math.atan2(Math.sin(v.aim-from),Math.cos(v.aim-from));
+ v.defenseRenderAim=from+delta*(1-Math.exp(-dt*12));
+}
 function updateDefenseTurrets(dt){
  for(const v of cars)if(v.defenseFriendly&&!v.destroyed&&p.tank!==v&&partner?.vehicle!==v){
   v.defenseRestT=Math.max(0,(v.defenseRestT||0)-dt);v.defenseScanT-=dt;v.defenseShotT=Math.max(0,v.defenseShotT-dt);
   if(v.defenseScanT<=0){v.defenseScanT=.25;v.defenseTarget=humans.filter(h=>h.alive&&!h.defenseEntering&&!(h.stun>0)&&D(h,v)<DEFENSE_TURRET_SCAN_RANGE&&defenseTurretInArc(v,h)&&los(v,h)).sort((a,b)=>D(a,v)-D(b,v))[0]||null;}
-  const h=v.defenseTarget;if(!h?.alive||v.v<=0||D(h,v)>DEFENSE_TURRET_FIRE_RANGE||!defenseTurretInArc(v,h)||!los(v,h)){v.spinActive=false;v.spinTime=0;v.aim=v.defenseFacing??v.body??-Math.PI/2;continue;}
-  v.aim=Math.atan2(h.y-v.y,h.x-v.x);if(!updateGunTowerSpin(v,dt,true))continue;
+  const h=v.defenseTarget;if(!h?.alive||v.v<=0||D(h,v)>DEFENSE_TURRET_FIRE_RANGE||!defenseTurretInArc(v,h)||!los(v,h)){v.spinActive=false;v.spinTime=0;v.aim=v.defenseFacing??v.body??-Math.PI/2;smoothDefenseTurret(v,dt);continue;}
+  v.aim=Math.atan2(h.y-v.y,h.x-v.x);smoothDefenseTurret(v,dt);if(!updateGunTowerSpin(v,dt,true))continue;
   if(v.defenseShotT<=0&&v.defenseRestT<=0){v.defenseShotT=.18;v.v--;v.defenseBurstLeft=(v.defenseBurstLeft??5)-1;if(v.defenseBurstLeft<=0){v.defenseBurstLeft=5;v.defenseRestT=3;}fire(v.x,v.y,v.aim,'ally','v',600,DEFENSE_TURRET_FIRE_RANGE);v.gunT=.08;}
  }
 }
@@ -380,22 +386,21 @@ function defensePlanArrow(c,x,y,a,scale){
 // Cached, defense-only artwork. Source canvases share scale and registration.
 let defenseTurretArt=null;
 function loadDefenseTurretArt(){
- if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/base.webp'),turret:makeAssetImage('assets/defense/turret.webp')};
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/square-base.webp'),turret:makeAssetImage('assets/defense/single-red.webp')};
  return defenseTurretArt;
 }
 function drawDefensePixelTurret(v,x,y,angle){
  const art=loadDefenseTurretArt();
  if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
- const w=92,h=w*1220/1289,px=w*.5,py=h*.588;
+ const w=80,h=80,px=w*.41,py=h*.505;
  g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
- g.drawImage(art.base,-px,-py,w,h);
- g.rotate(angle+Math.PI/2);g.drawImage(art.turret,-px,-py,w,h);
- // The small cap beside the barrel glows red, and follows turret rotation.
- const lx=w*.526-px,ly=h*.345-py;
- const glow=g.createRadialGradient(lx,ly,0,lx,ly,4);
+ g.drawImage(art.base,-38,-38,76,76);
+ g.rotate(defensePlanActive()?angle:(v.defenseRenderAim??angle));g.drawImage(art.turret,-px,-py,w,h);
+ // Red optical sensor is part of the upper layer and follows its rotation.
+ const glow=g.createRadialGradient(0,0,0,0,0,3);
  glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
- g.fillStyle=glow;g.fillRect(lx-4,ly-4,8,8);g.fillStyle='#ff5445';g.fillRect(lx-1.3,ly-.7,2.6,1.4);
- if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(-1.5,-py-3,3,5);}
+ g.fillStyle=glow;g.fillRect(-3,-3,6,6);
+ if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(w*.96-px,-1.5,5,3);}
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 // Fallback while the defense-only WebP layers load.
