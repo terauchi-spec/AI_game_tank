@@ -306,3 +306,16 @@ test('raiders walk from outer stage edges to entrances and enter without crossin
   assert.equal(h.run('arrivals.every(h=>!h.defenseEntering)'),true,'seed '+seed);
  }
 });
+
+test('player can walk through a defense entrance outside and back, bounded by the stage',()=>{
+ const h=start();h.run("const gate=defenseState.gates[0];p.x=gate.x;p.y=gate.y-gate.side*35;for(let i=0;i<60;i++){mv(p,0,gate.side*2,8);updateDefenseMission(0)}");
+ assert.ok(h.run('gate.side*(p.y-gate.y)>40'));
+ h.run('for(let i=0;i<60;i++){mv(p,0,-gate.side*2,8);updateDefenseMission(0)}');assert.ok(h.run('gate.side*(p.y-gate.y)<-25'));
+ h.run('p.x=-100;p.y=defenseState.outdoorBounds.top-100;updateDefenseMission(0)');assert.equal(h.run('p.x'),10);assert.equal(h.run('p.y'),h.run('defenseState.outdoorBounds.top+10'));
+});
+test('outdoor entering raider detects and fires at player, then resumes entry after losing target',()=>{
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';defenseSpawnWave();const raider=humans[0];raider.face=0;p.x=raider.x+80;p.y=raider.y;const originalFind=findDetectedTarget;updateDefenseRaider(raider,.01)");
+ assert.equal(h.run('raider.defenseEntering'),true);assert.equal(h.run('raider.defenseMode'),'発見');assert.equal(h.run('raider.target'),'p');
+ h.run('raider.foundPause=0;raider.sharePause=0;raider.cd=0;updateDefenseRaider(raider,.1)');assert.ok(h.run('bullets.some(b=>b.from===\'e\')'));
+ h.run('findDetectedTarget=()=>null;raider.lost=0;updateDefenseRaider(raider,.1)');assert.equal(h.run('raider.defenseMode'),'制圧');assert.equal(h.run('!!raider.defenseApproach'),true);
+});

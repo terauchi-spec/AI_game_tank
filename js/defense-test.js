@@ -145,8 +145,8 @@ function updateDefenseTurrets(dt){
 }
 function updateDefenseMission(dt){
  if(!isDefenseTest()||state!=='play')return;
- const d=defenseState,fp=indoorWorld.floors[0].footprint;
- indoorClampToFloor(p,fp,p.tank?24:10);updateInfiltrationDoors(dt);
+ const d=defenseState,b=d.outdoorBounds;
+ indoorClampToFloor(p,{x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top},p.tank?24:10);updateInfiltrationDoors(dt);
  if(d.phase==='prepare'){syncDefensePlacement();return;}
  if(d.phase==='grace'){const used=Math.min(dt,d.grace);d.grace=Math.max(0,d.grace-dt);if(d.grace>1e-9)return;d.grace=0;d.phase='defend';d.spawnT=6;defenseSpawnWave();say('敵の侵攻開始！3分間、発電機を守れ');dt=Math.max(0,dt-used);}
  if(d.phase!=='defend')return;
@@ -166,18 +166,6 @@ function updateDefenseRaider(h,dt){
  if(!isDefenseTest()||!h.defenseRaider)return false;
  const speed=h.elite?1.2:1;
  const d=defenseState;if(d.phase!=='defend'){h.modeFrozen=true;return true;}
- if(h.defenseEntering){
-  const gate=h.defenseGate;h.defenseMode='制圧';
-  if(h.defenseApproach){
-   const q=h.defenseApproach,dx=q.x-h.x,dy=q.y-h.y,distance=Math.hypot(dx,dy);
-   if(distance>2){const step=Math.min(distance,72*speed*dt);h.face=Math.atan2(dy,dx);mv(h,dx/distance*step,dy/distance*step,8);return true;}
-   h.defenseApproach=null;
-  }
-  h.face=-gate.side*Math.PI/2;
-  mv(h,0,-gate.side*72*speed*dt,8);
-  if(gate.side*(h.y-gate.y)<-30)h.defenseEntering=false;
-  return true;
- }
  // Shared destruction-stage detection, target selection and memory duration.
  const found=findDetectedTarget(h,h.face);
  if(found)enterHumanFound(h,found.key,.5);
@@ -192,6 +180,18 @@ function updateDefenseRaider(h,dt){
   if(h.foundPause>0){h.foundPause=Math.max(0,h.foundPause-dt);return true;}
   if(D(h,target)>110)indoorMoveGuardTo(h,target,dt,95*speed,h.defenseMove);
   if(D(h,target)<(h.commander?480:150)&&cachedLos(h,target)&&h.cd<=0)defenseTryShot(h,h.face,h.commander?480:150,dt);else h.defenseAimT=0;
+  return true;
+ }
+ if(h.defenseEntering){
+  const gate=h.defenseGate;h.defenseMode='制圧';
+  if(h.defenseApproach){
+   const q=h.defenseApproach,dx=q.x-h.x,dy=q.y-h.y,distance=Math.hypot(dx,dy);
+   if(distance>2){const step=Math.min(distance,72*speed*dt);h.face=Math.atan2(dy,dx);mv(h,dx/distance*step,dy/distance*step,8);return true;}
+   h.defenseApproach=null;
+  }
+  h.face=-gate.side*Math.PI/2;
+  mv(h,0,-gate.side*72*speed*dt,8);
+  if(gate.side*(h.y-gate.y)<-30)h.defenseEntering=false;
   return true;
  }
  if(updateDefenseObstacleTarget(h,dt))return true;
