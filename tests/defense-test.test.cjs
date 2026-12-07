@@ -288,3 +288,21 @@ test('defense shots originate at enlarged rendered muzzle and blocked barrels ca
  assert.equal(h.run('bullets.length'),1);assert.ok(Math.abs(h.run('bullets[0].x')-(300+144*.55))<1e-6);assert.equal(h.run('bullets[0].y'),10500);assert.equal(h.run('tower.v'),39);
  h.run('tower.defenseShotT=0;tower.defenseRestT=0;los=(a,b)=>b===enemy;updateDefenseTurrets(.01)');assert.equal(h.run('bullets.length'),1);assert.equal(h.run('tower.v'),39);
 });
+
+test('defense expands stage by five percent and preserves the generated building',()=>{
+ const h=createGameEngine(root);h.run("let footprintBefore;const setupOriginal=setupDefenseWorld;setupDefenseWorld=()=>{footprintBefore=JSON.stringify(indoorWorld.floors[0].footprint);setupOriginal();};defenseTest=true;stageMode='indoor';reset(false)");
+ assert.equal(h.run('WW'),1008);assert.equal(h.run('JSON.stringify(indoorWorld.floors[0].footprint)===footprintBefore'),true);
+ assert.ok(h.run('Math.abs((infiltrationFloorBounds().bottom-infiltrationFloorBounds().top)/(indoorWorld.floors[0].footprint.h+2*INDOOR_FORECOURT_DEPTH)-1.05)<1e-9'));
+ h.run("let terrainName;terrainSurfacePattern=z=>{terrainName=z.n;return null;};drawInfiltrationFloors(0,infiltrationFloorBounds().top)");assert.equal(h.run('terrainName'),'森林');
+ h.run("defenseTest=false;stageMode='base';reset(false)");assert.equal(h.run('WW'),960);
+});
+test('raiders walk from outer stage edges to entrances and enter without crossing walls',()=>{
+ for(const seed of [7,17,42,87,120,250]){
+  const h=start(seed);h.run("beginDefenseInvasion();defenseState.phase='defend';defenseSpawnWave();const arrivals=[...humans]");
+  assert.equal(h.run('arrivals.length'),3);
+  assert.equal(h.run('arrivals.every(h=>Math.abs(h.y-(h.defenseGate.side<0?defenseState.outdoorBounds.top+12:defenseState.outdoorBounds.bottom-12))<1e-8)'),true);
+  assert.equal(h.run('arrivals.every(h=>Math.abs(h.y-h.defenseGate.y)>100)'),true);
+  h.run('for(let i=0;i<600;i++)for(const h of arrivals)if(h.defenseEntering)updateDefenseRaider(h,.05)');
+  assert.equal(h.run('arrivals.every(h=>!h.defenseEntering)'),true,'seed '+seed);
+ }
+});

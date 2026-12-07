@@ -16,6 +16,10 @@ function defenseCutWall(c,gap){
 function setupDefenseWorld(){
  loadDefenseTurretArt();
  const w=indoorWorld,f=w.floors[0],fp=f.footprint;
+ // Expand the playable stage, without scaling or moving the building.
+ WW=Math.round(960*1.05);
+ const stageHeight=fp.h+INDOOR_FORECOURT_DEPTH*2;
+ const outdoorBounds={left:0,right:WW,top:fp.y-INDOOR_FORECOURT_DEPTH-stageHeight*.025,bottom:fp.y+fp.h+INDOOR_FORECOURT_DEPTH+stageHeight*.025};
  // Keep the existing 1F room/corridor plan. Remove stairs and all default patrols.
  covers=covers.filter(c=>!c.indoorStairWall&&!w.exterior.includes(c));
  f.stairs=[];f.stair=null;f.stairObstacle=null;f.stairObstacles=[];f.guards=[];f.postGuards=[];
@@ -52,7 +56,7 @@ function setupDefenseWorld(){
  f.props=f.props.filter(q=>covers.includes(q));covers.push(generator);f.props.push(generator);
 
  defenseCancelPlanGesture();
- defenseState={phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
+ defenseState={outdoorBounds,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
   spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:5,ally:12,commander:4}};
  setupDefenseApproaches(f,room);
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(fp.x+fp.w/2,fp.y+fp.h/2,Math.max(fp.w,fp.h));
@@ -104,12 +108,13 @@ function defenseSpawnWave(){
  const cap=24*defenseWaveScale(),live=humans.filter(h=>h.alive);if(live.length>=cap)return;
  for(const gate of d.gates){
   if(humans.filter(h=>h.alive).length>=cap)break;
-  const spot={x:gate.x,y:gate.y+gate.side*24};
+  const bounds=d.outdoorBounds;
+  const spot={x:Math.max(24,Math.min(WW-24,gate.x+(R()-.5)*240)),y:gate.side<0?bounds.top+12:bounds.bottom-12};
   if(hitsC(spot.x,spot.y,9)||humans.some(h=>h.alive&&D(h,spot)<28))continue;
   const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=sequence%(elapsed>=60?3:5)===0,commander=defenseCommanderSpawn(elapsed,shield),elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
   humans.push({...spot,defenseShield:shield,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite,commander:commander?'blue':null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
    path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,defenseEntering:true,
-   defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
+   defenseApproach:{x:gate.x,y:gate.y+gate.side*55},defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
  }
  indoorWorld.floors[0].guards=humans;d.waves++;
 }
@@ -162,7 +167,13 @@ function updateDefenseRaider(h,dt){
  const speed=h.elite?1.2:1;
  const d=defenseState;if(d.phase!=='defend'){h.modeFrozen=true;return true;}
  if(h.defenseEntering){
-  const gate=h.defenseGate;h.defenseMode='制圧';h.face=-gate.side*Math.PI/2;
+  const gate=h.defenseGate;h.defenseMode='制圧';
+  if(h.defenseApproach){
+   const q=h.defenseApproach,dx=q.x-h.x,dy=q.y-h.y,distance=Math.hypot(dx,dy);
+   if(distance>2){const step=Math.min(distance,72*speed*dt);h.face=Math.atan2(dy,dx);mv(h,dx/distance*step,dy/distance*step,8);return true;}
+   h.defenseApproach=null;
+  }
+  h.face=-gate.side*Math.PI/2;
   mv(h,0,-gate.side*72*speed*dt,8);
   if(gate.side*(h.y-gate.y)<-30)h.defenseEntering=false;
   return true;

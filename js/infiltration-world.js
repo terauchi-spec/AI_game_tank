@@ -2861,6 +2861,7 @@ function updateInfiltrationMission(dt){
 }
 // 各階の屋外を含む独立した行動範囲。1Fから座標上の2Fへ歩いて行かせない。
 function infiltrationFloorBounds(){
+  if(typeof isDefenseTest==='function'&&isDefenseTest())return defenseState.outdoorBounds;
   const floor=indoorWorld?.floors[indoorWorld.currentFloor];if(!floor)return null;
   const fp=floor.footprint,pad=floor.number===1?INDOOR_FORECOURT_DEPTH:0;
   return{left:fp.x,right:fp.x+fp.w,top:fp.y-pad,bottom:fp.y+fp.h+pad};
@@ -3052,7 +3053,7 @@ function indoorConcretePattern(){
   if(pattern)indoorConcretePatterns.set(g,pattern);
   return pattern;
 }
-const indoorOutdoorTerrain={n:'丘陵',g:'#6b7a3a'};
+const indoorOutdoorTerrain={n:'丘陵',g:'#6b7a3a'},defenseOutdoorTerrain={n:'森林',g:ZONE_STYLE['森林'].g};
 const indoorLaboratoryOutdoorTerrain={n:'街',g:'#57595e'};
 function drawInfiltrationStairSprite(floor){
   const stair=arguments[1]||floor.stairs?.[0]||floor.stair;
@@ -3079,7 +3080,7 @@ function drawInfiltrationFloors(cx,cy){
   if(!indoorWorld)return;
   const left=Math.max(0,cx-24),top=cy-24,right=Math.min(WW,cx+W+24),bottom=cy+H+24;
   // Upstairs has no exterior floor: use a flat void, never walkable ground.
-  const outdoor=indoorWorld.commandFacility?decisiveFacilityOutdoorTerrain:typeof isLaboratoryStage==='function'&&isLaboratoryStage()?indoorLaboratoryOutdoorTerrain:indoorOutdoorTerrain;
+  const outdoor=typeof isDefenseTest==='function'&&isDefenseTest()?defenseOutdoorTerrain:indoorWorld.commandFacility?decisiveFacilityOutdoorTerrain:typeof isLaboratoryStage==='function'&&isLaboratoryStage()?indoorLaboratoryOutdoorTerrain:indoorOutdoorTerrain;
   g.fillStyle=indoorWorld.currentFloor>=1?'#11171c':terrainSurfacePattern(outdoor)||outdoor.g;
   g.fillRect(left,top,right-left,bottom-top);
   // Extraction roads belong to the static floor layer. Drawing them in the
