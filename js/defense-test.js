@@ -19,7 +19,8 @@ function setupDefenseWorld(){
  // Expand the playable stage, without scaling or moving the building.
  WW=Math.round(960*1.05);
  const stageHeight=fp.h+INDOOR_FORECOURT_DEPTH*2;
- const outdoorBounds={left:0,right:WW,top:fp.y-INDOOR_FORECOURT_DEPTH-stageHeight*.025,bottom:fp.y+fp.h+INDOOR_FORECOURT_DEPTH+stageHeight*.025};
+ const outdoorDepth=(INDOOR_FORECOURT_DEPTH+stageHeight*.025)*.5;
+ const outdoorBounds={left:0,right:WW,top:fp.y-outdoorDepth,bottom:fp.y+fp.h+outdoorDepth};
  // Keep the existing 1F room/corridor plan. Remove stairs and all default patrols.
  covers=covers.filter(c=>!c.indoorStairWall&&!w.exterior.includes(c));
  f.stairs=[];f.stair=null;f.stairObstacle=null;f.stairObstacles=[];f.guards=[];f.postGuards=[];

@@ -289,10 +289,10 @@ test('defense shots originate at enlarged rendered muzzle and blocked barrels ca
  h.run('tower.defenseShotT=0;tower.defenseRestT=0;los=(a,b)=>b===enemy;updateDefenseTurrets(.01)');assert.equal(h.run('bullets.length'),1);assert.equal(h.run('tower.v'),39);
 });
 
-test('defense expands stage by five percent and preserves the generated building',()=>{
+test('defense preserves building and width while halving north and south outdoor depth',()=>{
  const h=createGameEngine(root);h.run("let footprintBefore;const setupOriginal=setupDefenseWorld;setupDefenseWorld=()=>{footprintBefore=JSON.stringify(indoorWorld.floors[0].footprint);setupOriginal();};defenseTest=true;stageMode='indoor';reset(false)");
  assert.equal(h.run('WW'),1008);assert.equal(h.run('JSON.stringify(indoorWorld.floors[0].footprint)===footprintBefore'),true);
- assert.ok(h.run('Math.abs((infiltrationFloorBounds().bottom-infiltrationFloorBounds().top)/(indoorWorld.floors[0].footprint.h+2*INDOOR_FORECOURT_DEPTH)-1.05)<1e-9'));
+ assert.ok(h.run('(()=>{const f=indoorWorld.floors[0].footprint,b=infiltrationFloorBounds(),depth=(INDOOR_FORECOURT_DEPTH+(f.h+2*INDOOR_FORECOURT_DEPTH)*.025)*.5;return Math.abs(f.y-b.top-depth)<1e-9&&Math.abs(b.bottom-f.y-f.h-depth)<1e-9;})()'));
  h.run("let terrainName;terrainSurfacePattern=z=>{terrainName=z.n;return null;};drawInfiltrationFloors(0,infiltrationFloorBounds().top)");assert.equal(h.run('terrainName'),'森林');
  h.run("defenseTest=false;stageMode='base';reset(false)");assert.equal(h.run('WW'),960);
 });
