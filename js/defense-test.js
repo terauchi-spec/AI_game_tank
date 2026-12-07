@@ -399,18 +399,49 @@ function loadDefenseTurretArt(){
  if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/turret-upper-feed-v2.webp')};
  return defenseTurretArt;
 }
+// Build the unlit body and three small lens patches once, after the WebP loads.
+// Recolor only the red lens pixels; retain the source's metal frame and shading.
+function prepareDefenseTurretSensor(art){
+ if(art.sensor)return;
+ const source=art.turret,w=source.naturalWidth,h=source.naturalHeight;
+ const sx=Math.round(w*.36),sy=Math.round(h*.455),sw=Math.round(w*.10),sh=Math.round(h*.10);
+ const patches={};
+ for(const color of ['off','cyan','red']){
+  const c=document.createElement('canvas');c.width=sw;c.height=sh;
+  const ctx=c.getContext('2d');ctx.drawImage(source,sx,sy,sw,sh,0,0,sw,sh);
+  if(color!=='red'){
+   const pixels=ctx.getImageData(0,0,sw,sh),d=pixels.data;
+   for(let i=0;i<d.length;i+=4)if(d[i]>d[i+1]*1.15&&d[i]>d[i+2]*1.1){
+    const light=d[i];
+    d[i]=light*(color==='cyan'?.28:.20);d[i+1]=light*(color==='cyan'?.85:.24);d[i+2]=light*(color==='cyan'?1:.25);
+   }
+   ctx.putImageData(pixels,0,0);
+  }
+  patches[color]=c;
+ }
+ const body=document.createElement('canvas');body.width=w;body.height=h;
+ const ctx=body.getContext('2d');ctx.drawImage(source,0,0);ctx.drawImage(patches.off,sx,sy,sw,sh);
+ art.sensor={body,patches};
+}
+function defenseTurretLight(v){return defenseState?.phase==='prepare'?'cyan':v.v>0?'red':'off';}
 function drawDefensePixelTurret(v,x,y,angle){
  const art=loadDefenseTurretArt();
  if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
- const w=144,h=144,px=w*.5,py=h*.635;
+ prepareDefenseTurretSensor(art);
+ const w=144,h=144,upperH=h*.8,light=defenseTurretLight(v);
  g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
- g.drawImage(art.base,-px,-py,w,h);
- g.rotate(defensePlanActive()?angle:(v.defenseRenderAim??angle));g.drawImage(art.turret,-w*.41,-h*.505,w,h);
- // Red optical sensor is part of the upper layer and follows its rotation.
- const sy=0;
- const glow=g.createRadialGradient(0,sy,0,0,sy,4);
- glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
- g.fillStyle=glow;g.fillRect(-4,sy-4,8,8);g.fillStyle='#ff5749';g.fillRect(-2,sy-2,4,4);
+ g.drawImage(art.base,-w*.5,-h*.635,w,h);
+ g.rotate(defensePlanActive()?angle:(v.defenseRenderAim??angle));
+ g.drawImage(art.sensor.body,-w*.41,-upperH*.505,w,upperH);
+ const sensorW=w*.10*1.2,sensorH=upperH*.10*1.2;
+ g.drawImage(art.sensor.patches[light],-sensorW/2,-sensorH/2,sensorW,sensorH);
+ if(light!=='off'){
+  const cyan=light==='cyan',r=4*1.2,glow=g.createRadialGradient(0,0,0,0,0,r);
+  glow.addColorStop(0,cyan?'rgba(100,225,255,.95)':'rgba(255,90,75,.95)');
+  glow.addColorStop(.4,cyan?'rgba(50,195,255,.65)':'rgba(255,25,15,.65)');
+  glow.addColorStop(1,cyan?'rgba(0,180,255,0)':'rgba(255,0,0,0)');
+  g.fillStyle=glow;g.fillRect(-r,-r,r*2,r*2);
+ }
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 // Fallback while the defense-only WebP layers load.
@@ -420,9 +451,9 @@ function drawDefenseTurretFallback(v,x,y,angle){
  box('#172521',-28,-24,56,48);box('#3b5145',-24,-20,48,40);
  for(const sx of [-1,1])for(const sy of [-1,1]){box('#192b27',sx*24-6,sy*22-6,12,12);box('#829479',sx*24-3,sy*22-3,6,6);}
  box('#5e755e',-18,-16,36,32);box('#263d34',-12,-10,24,20);
- g.rotate(angle);box('#1b2c29',-17,-15,34,30);box('#71826b',-13,-11,26,22);box('#a7b494',-10,-10,18,4);
+ g.rotate(angle);g.scale(1,.8);box('#1b2c29',-17,-15,34,30);box('#71826b',-13,-11,26,22);box('#a7b494',-10,-10,18,4);
  box('#263a36',8,-10,32,7);box('#263a36',8,3,32,7);box('#82948a',10,-9,26,2);box('#82948a',10,4,26,2);
- box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box('#78d1ad',-6,-4,8,8);
+ box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box(defenseTurretLight(v)==='cyan'?'#64e1ff':defenseTurretLight(v)==='red'?'#ff5749':'#263a36',-6.8,-4.8,9.6,9.6);
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 

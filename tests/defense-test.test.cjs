@@ -261,9 +261,21 @@ test('alarm warning sound is muted only in defense',()=>{
  h.run("defenseTest=false;indoorWorld.alarm.active=false;indoorWorld.alarm.witnesses=new Set();indoorWorld.alarm.noiseCount=0;indoorWorld.alarm.bodyCount=0;indoorRefreshAlarm('test')");assert.equal(h.run('ticks'),1);
 });
 
-test('defense turret artwork uses cached layers, fixed base and rotating red cap without changing performance',()=>{
- const h=start();h.run("const art=loadDefenseTurretArt();let layers=[],rotations=[],colors=[];g.drawImage=(im,...args)=>layers.push(im);g.rotate=a=>rotations.push(a);g.createRadialGradient=()=>({addColorStop:(p,c)=>colors.push(c)});const tower={...makeGunTower({x:200,y:200}),defenseFriendly:true,v:40};drawDefensePixelTurret(tower,100,100,Math.PI)");
- assert.equal(h.run('loadDefenseTurretArt()===art'),true);assert.equal(h.run('layers[0]===art.base&&layers[1]===art.turret'),true);assert.equal(h.run('rotations[0]'),Math.PI);assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
+test('defense turret keeps the base, narrows its upper layer and caches enlarged lens patches',()=>{
+ const h=start();h.run("const art=loadDefenseTurretArt();let layers=[],rotations=[];g.drawImage=(im,...args)=>layers.push({im,args});g.rotate=a=>rotations.push(a);const tower={...makeGunTower({x:200,y:200}),defenseFriendly:true,v:40};drawDefensePixelTurret(tower,100,100,Math.PI);const sensor=art.sensor");
+ assert.equal(h.run('loadDefenseTurretArt()===art'),true);
+ assert.equal(h.run('layers[0].im===art.base&&layers[1].im===sensor.body&&layers[2].im===sensor.patches.cyan'),true);
+ assert.equal(h.run('layers[0].args[3]'),144);assert.equal(h.run('layers[1].args[3]'),144*.8);
+ assert.equal(h.run('layers[2].args[2]'),144*.1*1.2);assert.equal(h.run('layers[2].args[3]'),144*.8*.1*1.2);
+ assert.equal(h.run('rotations[0]'),Math.PI);
+ h.run('drawDefensePixelTurret(tower,100,100,0)');assert.equal(h.run('art.sensor===sensor'),true);
+ assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
+});
+test('defense lens is cyan during preparation, red with ammunition and unlit when empty',()=>{
+ const h=start();h.run("const tower={v:40};let colors=[];g.createRadialGradient=()=>({addColorStop:(p,c)=>colors.push(c)});drawDefensePixelTurret(tower,100,100,0)");
+ assert.equal(h.run('defenseTurretLight(tower)'), 'cyan');assert.equal(h.run("colors.includes('rgba(100,225,255,.95)')"),true);
+ h.run('beginDefenseInvasion();colors=[];drawDefensePixelTurret(tower,100,100,0)');assert.equal(h.run('defenseTurretLight(tower)'), 'red');assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);
+ h.run('tower.v=0;colors=[];drawDefensePixelTurret(tower,100,100,0)');assert.equal(h.run('defenseTurretLight(tower)'), 'off');assert.equal(h.run('colors.length'),0);
 });
 
 test('defense visual rotation crosses angle wrap smoothly and converges independently of frame rate',()=>{
