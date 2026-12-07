@@ -270,3 +270,9 @@ test('defense visual rotation crosses angle wrap smoothly and converges independ
  const h=start();h.run('const a={aim:-Math.PI+.1,defenseFacing:Math.PI-.1};smoothDefenseTurret(a,.01)');assert.ok(h.run('a.defenseRenderAim>Math.PI-.1&&a.defenseRenderAim<Math.PI+.1'));
  h.run('const fast={aim:1,defenseFacing:0},slow={aim:1,defenseFacing:0};for(let i=0;i<60;i++)smoothDefenseTurret(fast,1/60);for(let i=0;i<30;i++)smoothDefenseTurret(slow,1/30)');assert.ok(h.run('Math.abs(fast.defenseRenderAim-slow.defenseRenderAim)<1e-9'));assert.equal(h.run('fast.aim'),1);assert.ok(h.run('Math.abs(fast.defenseRenderAim-1)<.001'));
 });
+
+test('defense shots originate at enlarged rendered muzzle and blocked barrels cannot shoot through walls',()=>{
+ const h=start();h.run("const tower={...makeGunTower({x:300,y:10500}),defenseFriendly:true,defenseFacing:0,aim:0,defenseRenderAim:0,defenseScanT:1,defenseRestT:0,defenseShotT:0,defenseBurstLeft:5,v:40};const enemy={x:550,y:10500,alive:true};tower.defenseTarget=enemy;cars=[tower];los=()=>true;updateGunTowerSpin=()=>true;updateDefenseTurrets(.01)");
+ assert.equal(h.run('bullets.length'),1);assert.ok(Math.abs(h.run('bullets[0].x')-(300+144*.585))<1e-6);assert.equal(h.run('bullets[0].y'),10500);assert.equal(h.run('tower.v'),39);
+ h.run('tower.defenseShotT=0;tower.defenseRestT=0;los=(a,b)=>b===enemy;updateDefenseTurrets(.01)');assert.equal(h.run('bullets.length'),1);assert.equal(h.run('tower.v'),39);
+});

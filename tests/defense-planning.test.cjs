@@ -92,7 +92,7 @@ test('defense turret has exactly 40 rounds, empties after 40 shots and leaves or
 
 test('defense turret uses longer detection and firing ranges with a narrower cone; ordinary towers keep their range',()=>{
  const h=start();place(h,'turret');h.run("const tower=cars[0];tower.defenseFacing=0;los=()=>true;const enemy={x:tower.x+383,y:tower.y,alive:true};humans=[enemy];for(let i=0;i<60;i++)updateDefenseTurrets(1/60)");
- assert.equal(h.run('tower.defenseTarget===enemy'),true);assert.ok(h.run('tower.v')<40);assert.ok(Math.abs(h.run('bullets[0].life*600')-408)<1e-6);
+ assert.equal(h.run('tower.defenseTarget===enemy'),true);assert.ok(h.run('tower.v')<40);assert.ok(Math.abs(h.run('bullets[0].life*600+D(tower,bullets[0])')-408)<1e-6);
  h.run('enemy.x=tower.x+409;const before=tower.v;updateDefenseTurrets(.01)');assert.equal(h.run('tower.v===before'),true);
  h.run('tower.defenseScanT=0;tower.defenseTarget=null;enemy.x=tower.x+385;updateDefenseTurrets(.01)');assert.equal(h.run('tower.defenseTarget'),null);
  assert.equal(h.run('defenseTurretInArc(tower,{x:tower.x+200*Math.cos(31.5*Math.PI/180),y:tower.y+200*Math.sin(31.5*Math.PI/180)})'),true);

@@ -119,13 +119,23 @@ function smoothDefenseTurret(v,dt){
  const delta=Math.atan2(Math.sin(v.aim-from),Math.cos(v.aim-from));
  v.defenseRenderAim=from+delta*(1-Math.exp(-dt*12));
 }
+// Same pivot, scale and direction as the rendered upper layer; mouth at y=5%.
+function defenseTurretMuzzle(v){
+ const angle=v.defenseRenderAim??v.aim??v.defenseFacing??v.body??0,distance=144*(.635-.05);
+ return{x:v.x+Math.cos(angle)*distance,y:v.y+Math.sin(angle)*distance};
+}
 function updateDefenseTurrets(dt){
  for(const v of cars)if(v.defenseFriendly&&!v.destroyed&&p.tank!==v&&partner?.vehicle!==v){
   v.defenseRestT=Math.max(0,(v.defenseRestT||0)-dt);v.defenseScanT-=dt;v.defenseShotT=Math.max(0,v.defenseShotT-dt);
   if(v.defenseScanT<=0){v.defenseScanT=.25;v.defenseTarget=humans.filter(h=>h.alive&&!h.defenseEntering&&!(h.stun>0)&&D(h,v)<DEFENSE_TURRET_SCAN_RANGE&&defenseTurretInArc(v,h)&&los(v,h)).sort((a,b)=>D(a,v)-D(b,v))[0]||null;}
   const h=v.defenseTarget;if(!h?.alive||v.v<=0||D(h,v)>DEFENSE_TURRET_FIRE_RANGE||!defenseTurretInArc(v,h)||!los(v,h)){v.spinActive=false;v.spinTime=0;v.aim=v.defenseFacing??v.body??-Math.PI/2;smoothDefenseTurret(v,dt);continue;}
   v.aim=Math.atan2(h.y-v.y,h.x-v.x);smoothDefenseTurret(v,dt);if(!updateGunTowerSpin(v,dt,true))continue;
-  if(v.defenseShotT<=0&&v.defenseRestT<=0){v.defenseShotT=.18;v.v--;v.defenseBurstLeft=(v.defenseBurstLeft??5)-1;if(v.defenseBurstLeft<=0){v.defenseBurstLeft=5;v.defenseRestT=3;}fire(v.x,v.y,v.aim,'ally','v',600,DEFENSE_TURRET_FIRE_RANGE);v.gunT=.08;}
+  if(v.defenseShotT<=0&&v.defenseRestT<=0){
+   const muzzle=defenseTurretMuzzle(v);if(!los(v,muzzle))continue;
+   v.defenseShotT=.18;v.v--;v.defenseBurstLeft=(v.defenseBurstLeft??5)-1;
+   if(v.defenseBurstLeft<=0){v.defenseBurstLeft=5;v.defenseRestT=3;}
+   fire(muzzle.x,muzzle.y,Math.atan2(h.y-muzzle.y,h.x-muzzle.x),'ally','v',600,Math.max(1,DEFENSE_TURRET_FIRE_RANGE-D(v,muzzle)));v.gunT=.08;
+  }
  }
 }
 function updateDefenseMission(dt){
@@ -386,13 +396,13 @@ function defensePlanArrow(c,x,y,a,scale){
 // Cached, defense-only artwork. Source canvases share scale and registration.
 let defenseTurretArt=null;
 function loadDefenseTurretArt(){
- if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/compact-x-turret.webp')};
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/compact-x-turret-plain.webp')};
  return defenseTurretArt;
 }
 function drawDefensePixelTurret(v,x,y,angle){
  const art=loadDefenseTurretArt();
  if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
- const w=96,h=96,px=w*.5,py=h*.635;
+ const w=144,h=144,px=w*.5,py=h*.635;
  g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
  g.drawImage(art.base,-px,-py,w,h);
  g.rotate((defensePlanActive()?angle:(v.defenseRenderAim??angle))+Math.PI/2);g.drawImage(art.turret,-px,-py,w,h);
@@ -401,12 +411,11 @@ function drawDefensePixelTurret(v,x,y,angle){
  const glow=g.createRadialGradient(0,sy,0,0,sy,4);
  glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
  g.fillStyle=glow;g.fillRect(-4,sy-4,8,8);g.fillStyle='#ff5749';g.fillRect(-2,sy-2,4,4);
- if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(-1.5,h*.05-py-3,3,5);}
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 // Fallback while the defense-only WebP layers load.
 function drawDefenseTurretFallback(v,x,y,angle){
- g.save();g.translate(Math.round(x),Math.round(y));g.imageSmoothingEnabled=false;
+ g.save();g.translate(Math.round(x),Math.round(y));g.scale(1.5,1.5);g.imageSmoothingEnabled=false;
  const box=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h);};
  box('#172521',-28,-24,56,48);box('#3b5145',-24,-20,48,40);
  for(const sx of [-1,1])for(const sy of [-1,1]){box('#192b27',sx*24-6,sy*22-6,12,12);box('#829479',sx*24-3,sy*22-3,6,6);}
@@ -414,7 +423,6 @@ function drawDefenseTurretFallback(v,x,y,angle){
  g.rotate(angle);box('#1b2c29',-17,-15,34,30);box('#71826b',-13,-11,26,22);box('#a7b494',-10,-10,18,4);
  box('#263a36',8,-10,32,7);box('#263a36',8,3,32,7);box('#82948a',10,-9,26,2);box('#82948a',10,4,26,2);
  box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box('#78d1ad',-6,-4,8,8);
- if(v.gunT>0){box('#ffdd83',44,-10,10,5);box('#fff5cb',44,4,10,5);}
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 
