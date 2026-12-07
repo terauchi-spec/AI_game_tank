@@ -68,6 +68,10 @@ function spawnFrontlineWave(count=frontlineEnemyCount(3*frontlineEnemyMultiplier
    buildingPatrol:false,patrolCover:null,edgePatrol:null,returnRoute:null,patrolSearch:null,
    chatT:0,chatMate:null,chatResumeT:0,chatCooldown:0,foundPause:0,sharePause:0,
    wallFollow:null,dogWall:null,dogEscape:null,_detectCache:null,_nextDetectAt:0});
+  if(isFrontlineAdvanced()&&!h.elite&&!h.commander&&!h.dog&&!h.dogHandler){
+   m.enemyBlueSpawned=(m.enemyBlueSpawned||0)+1;
+   h.defenseShield=m.enemyBlueSpawned%5===0;h.defenseShieldOpenUntil=0;
+  }
   humans.push(h);
   if(h.dog){const dog=h.dog;Object.assign(dog,{x:h.x,y:h.y+75,handler:h,face:Math.PI/2,state:'patrol',targetKey:null,dogWall:null,dogEscape:null,southX:h.x,southY:h.y+75});enemyDogs.push(dog);}
   spawned++;

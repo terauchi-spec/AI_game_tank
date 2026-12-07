@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.08.0041</title>
+<title>こっそり戦車大作戦 2026.12.08.0054</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1049,7 +1049,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.08.0041',FILE_CREATED_AT='2026/12/08 00:41',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.08.0054',FILE_CREATED_AT='2026/12/08 00:54',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -6552,7 +6552,7 @@ function update(dt){
     if(h.plantT>0){h.plantT=Math.max(0,h.plantT-dt);h.face=h.plantA??toT;if(h.plantT<=0){const bp=enemyBombPoint(h,h.plantA??toT,100);bombs.push({x:h.x,y:h.y,own:'e',armed:true,t:4,fly:.35,sx:h.x,sy:h.y,tx:bp.x,ty:bp.y});h.plantA=null;}}
     else if(!movePause){if(!moveEliteBombAvoidance(h,moveSp,dt)&&!moveHumanAroundObjective(h,tg,moveSp,dt)&&d>110)moveHumanChase(h,toT,moveSp,dt);}
     // 発見モードへの移行直後は、0.5〜1秒の静止が終わるまで発砲しない。
-    if(!movePause&&d<150&&h.cd<=0&&vis){if(h.elite){h.characterShotAt=performance.now();fire(h.x,h.y,toT+(R()-.5)*.08,'e','r',330,150);h.cd=1.35;}else{if(!(h.burstLeft>0))h.burstLeft=3;h.characterShotAt=performance.now();fire(h.x,h.y,toT+(R()-.5)*.15,'e','r',330,150);h.burstLeft--;h.cd=h.burstLeft>0?.14:2;}}}
+    if(!movePause&&d<150&&h.cd<=0&&vis){if(h.elite){h.characterShotAt=performance.now();fire(h.x,h.y,toT+(R()-.5)*.08,'e','r',330,150);h.cd=1.35;}else{if(!(h.burstLeft>0))h.burstLeft=3;h.characterShotAt=performance.now();if(h.defenseShield)h.defenseShieldOpenUntil=h.characterShotAt+350;fire(h.x,h.y,toT+(R()-.5)*.15,'e','r',330,150);h.burstLeft--;h.cd=h.burstLeft>0?.14:2;}}}
   }
   if(!h.st){h.wallFollow=null;h.objectiveDetour=null;if(!enemyModePaused(h)&&!(h.chatResumeT>0))h.face=patrol(h,dt,30*(h.elite?1.2:1),8);}
   }finally{syncEnemyMoveBand(h);}
@@ -9382,7 +9382,7 @@ function reportGameError(error){
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
 <script src="js/stage-progress.js?v=2026.12.05.0805"></script>
 <script src="js/decisive.js?v=2026.12.05.0805"></script>
-<script src="js/frontline.js?v=2026.11.13.1834"></script>
+<script src="js/frontline.js?v=2026.12.08.0054"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
 <script src="js/developer.js?v=2026.11.11.2308"></script>
 <script src="js/leaderboard.js?v=2026.11.27.2154"></script>
@@ -9404,9 +9404,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.12.08.0041"></script>
-<script src="js/infiltration-render.js?v=2026.12.08.0041"></script>
-<script src="js/defense-test.js?v=2026.12.08.0041"></script>
+<script src="js/infiltration-world.js?v=2026.12.08.0054"></script>
+<script src="js/infiltration-render.js?v=2026.12.08.0054"></script>
+<script src="js/defense-test.js?v=2026.12.08.0054"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

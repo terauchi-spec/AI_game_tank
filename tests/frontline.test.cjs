@@ -744,3 +744,20 @@ test('advanced frontline restores baseline enemy/ally counts and live caps witho
  assert.equal(c.frontlineEnemyLimit(),16);assert.equal(c.frontlineAllyMultiplier(),1);
  c.currentStageId=()=> 'front';c.frontlineBeginner=true;assert.equal(c.frontlineAllyMultiplier(),1);
 });
+
+test('advanced frontline makes every fifth ordinary blue infantry a shield across waves and counters',()=>{
+ const c=harness();c.currentStageId=()=> 'front';const eligible=[];
+ for(let i=0;i<15;i++){
+  c.humans=[];c.spawnFrontlineWave(4,i%3===0?{x:480,y:9000,counterBluePending:1}:null);
+  for(const h of c.humans){if(!h.elite&&!h.commander&&!h.dog&&!h.dogHandler)eligible.push(h);else assert.equal(!!h.defenseShield,false);}
+ }
+ assert.ok(eligible.length>=15);
+ eligible.forEach((h,i)=>assert.equal(!!h.defenseShield,(i+1)%5===0));
+});
+test('shield allocation leaves other frontline difficulties unchanged',()=>{
+ for(const id of ['frontBeginner','frontIntermediate','frontOni']){
+  const c=harness();c.currentStageId=()=>id;
+  for(let i=0;i<10;i++){c.humans=[];c.spawnFrontlineWave(4);assert.equal(c.humans.some(h=>h.defenseShield),false);}
+  assert.equal(c.mission.enemyBlueSpawned,undefined);
+ }
+});
