@@ -263,7 +263,7 @@ test('alarm warning sound is muted only in defense',()=>{
 
 test('defense turret artwork uses cached layers, fixed base and rotating red cap without changing performance',()=>{
  const h=start();h.run("const art=loadDefenseTurretArt();let layers=[],rotations=[],colors=[];g.drawImage=(im,...args)=>layers.push(im);g.rotate=a=>rotations.push(a);g.createRadialGradient=()=>({addColorStop:(p,c)=>colors.push(c)});const tower={...makeGunTower({x:200,y:200}),defenseFriendly:true,v:40};drawDefensePixelTurret(tower,100,100,Math.PI)");
- assert.equal(h.run('loadDefenseTurretArt()===art'),true);assert.equal(h.run('layers[0]===art.base&&layers[1]===art.turret'),true);assert.equal(h.run('rotations[0]'),Math.PI);assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
+ assert.equal(h.run('loadDefenseTurretArt()===art'),true);assert.equal(h.run('layers[0]===art.base&&layers[1]===art.turret'),true);assert.equal(h.run('rotations[0]'),Math.PI*1.5);assert.equal(h.run("colors.includes('rgba(255,90,75,.95)')"),true);assert.equal(h.run('tower.v'),40);assert.equal(h.run('gunTowerAvailable(tower)'),false);
 });
 
 test('defense visual rotation crosses angle wrap smoothly and converges independently of frame rate',()=>{

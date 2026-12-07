@@ -386,21 +386,22 @@ function defensePlanArrow(c,x,y,a,scale){
 // Cached, defense-only artwork. Source canvases share scale and registration.
 let defenseTurretArt=null;
 function loadDefenseTurretArt(){
- if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/square-base.webp'),turret:makeAssetImage('assets/defense/single-red.webp')};
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/compact-x-turret.webp')};
  return defenseTurretArt;
 }
 function drawDefensePixelTurret(v,x,y,angle){
  const art=loadDefenseTurretArt();
  if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
- const w=80,h=80,px=w*.41,py=h*.505;
+ const w=96,h=96,px=w*.5,py=h*.635;
  g.save();g.translate(x,y);g.imageSmoothingEnabled=true;
- g.drawImage(art.base,-38,-38,76,76);
- g.rotate(defensePlanActive()?angle:(v.defenseRenderAim??angle));g.drawImage(art.turret,-px,-py,w,h);
+ g.drawImage(art.base,-px,-py,w,h);
+ g.rotate((defensePlanActive()?angle:(v.defenseRenderAim??angle))+Math.PI/2);g.drawImage(art.turret,-px,-py,w,h);
  // Red optical sensor is part of the upper layer and follows its rotation.
- const glow=g.createRadialGradient(0,0,0,0,0,3);
+ const sy=h*.615-py;
+ const glow=g.createRadialGradient(0,sy,0,0,sy,4);
  glow.addColorStop(0,'rgba(255,90,75,.95)');glow.addColorStop(.4,'rgba(255,25,15,.65)');glow.addColorStop(1,'rgba(255,0,0,0)');
- g.fillStyle=glow;g.fillRect(-3,-3,6,6);
- if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(w*.96-px,-1.5,5,3);}
+ g.fillStyle=glow;g.fillRect(-4,sy-4,8,8);g.fillStyle='#ff5749';g.fillRect(-2,sy-2,4,4);
+ if(v.gunT>0){g.fillStyle='#ffdd83';g.fillRect(-1.5,h*.05-py-3,3,5);}
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 // Fallback while the defense-only WebP layers load.

@@ -1,28 +1,24 @@
 {
-  "base": {
-    "canvasWorldSize": [
-      76,
-      76
-    ],
-    "pivot": [
-      0.5,
-      0.5
-    ]
-  },
-  "turret": {
-    "canvasWorldSize": [
-      80,
-      80
-    ],
-    "pivot": [
-      0.41,
-      0.505
-    ],
-    "direction": "right",
-    "sensor": [
-      0.41,
-      0.505
-    ]
-  },
-  "rotation": "shortest-path exponential interpolation at 12 per second; simulation aim unchanged"
+  "assets": [
+    "compact-x-base.webp",
+    "compact-x-turret.webp"
+  ],
+  "sourceCanvas": [
+    1254,
+    1254
+  ],
+  "canvasWorldSize": [
+    96,
+    96
+  ],
+  "pivot": [
+    0.5,
+    0.635
+  ],
+  "sensor": [
+    0.5,
+    0.615
+  ],
+  "direction": "up",
+  "rotation": "base fixed, turret only; shortest-path interpolation unchanged"
 }
