@@ -1794,6 +1794,7 @@ function indoorGridDetour(nav,start,goal,maxVisits=850){
       (k===2&&x===0)||(k===3&&x===g.cols-1))continue;
    const v=u+(k===0?-g.cols:k===1?g.cols:k===2?-1:1);
    if(g.solid[v]||visited[v]===mark)continue;
+   if(typeof isDefenseTest==='function'&&isDefenseTest()&&defenseTurretBlocks(g.x+(v%g.cols+.5)*g.step,g.y+(((v/g.cols)|0)+.5)*g.step,10))continue;
    visited[v]=mark;parent[v]=u;queue[tail++]=v;
   }
  }

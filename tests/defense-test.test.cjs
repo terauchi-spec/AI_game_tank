@@ -332,3 +332,26 @@ test('outdoor pursuit reuses existing visibility cache and still refreshes it as
  const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0];p.x=gate.x+150;p.y=gate.y+gate.side*250;const raider={x:gate.x,y:gate.y+gate.side*250,alive:true,defenseRaider:true,defenseEntering:true,defenseGate:gate,defenseMove:{},st:1,target:'p',lost:100,cd:100};humans=[raider];findDetectedTarget=()=>({key:'p',obj:p});let clock=1000,checks=0;performance.now=()=>clock;const oldLos=los;los=(...args)=>{checks++;return oldLos(...args)};for(let i=0;i<10;i++){clock+=16;updateDefenseRaider(raider,1/60)}");
  assert.ok(h.run('checks>1&&checks<=3'));assert.ok(h.run('raider.x>gate.x'));assert.equal(h.run('raider.defenseMode'),'発見');
 });
+
+test('upper turret collision follows rotation, blocks bodies and barrels but leaves base legs clear',()=>{
+ const h=start();h.run("const tower={...makeGunTower({x:450,y:10500}),defenseFriendly:true,aim:0,body:0};cars=[tower]");
+ assert.equal(h.run('defenseTurretBlocks(450,10500,8)'),true);
+ assert.equal(h.run('defenseTurretBlocks(520,10500,8)'),true);
+ assert.equal(h.run('defenseTurretBlocks(490,10540,8)'),false);
+ h.run('tower.aim=Math.PI/2');assert.equal(h.run('defenseTurretBlocks(450,10570,8)'),true);assert.equal(h.run('defenseTurretBlocks(520,10500,8)'),false);
+ h.run("tower.aim=0;tower.defenseRenderAim=Math.PI/2;beginDefenseInvasion()");assert.equal(h.run('defenseTurretBlocks(450,10570,8)'),true);
+ h.run('tower.destroyed=true');assert.equal(h.run('defenseTurretBlocks(450,10500,8)'),false);
+ h.run('tower.destroyed=false;defenseTest=false');assert.equal(h.run('defenseTurretBlocks(450,10500,8)'),false);
+});
+test('movement cannot pass through the upper turret and overlapping actors can move out',()=>{
+ const h=start();h.run("const tower={...makeGunTower({x:450,y:10500}),defenseFriendly:true,aim:0,body:0};cars=[tower];covers=[];objects=[];rebuildSpatialGrid();p.x=450;p.y=10540;const oldY=p.y;mv(p,0,-20,8)");assert.equal(h.run('p.y===oldY'),true);
+ h.run('p.x=450;p.y=10500');assert.equal(h.run('tankBlocked(p,450,10501,8)'),false);assert.equal(h.run('defenseTurretBlocks(450,10501,8)'),true);
+ h.run('tower.destroyed=true;mv(p,0,40,8)');assert.equal(h.run('p.y'),10540);
+});
+
+test('defense detours route around the rotating turret upper layer',()=>{
+ const h=start();h.run("cars=[{...makeGunTower({x:100,y:100}),defenseFriendly:true,aim:0}];const count=400;const grid={x:0,y:0,step:10,cols:20,rows:20,solid:new Uint8Array(count),seen:new Uint16Array(count),parents:new Int32Array(count),queue:new Int32Array(count),epoch:0};const path=indoorGridDetour({grid},{x:15,y:105},{x:195,y:105},850)");
+ assert.ok(h.run('path&&path.length>0'));
+ assert.equal(h.run('path.every(q=>!defenseTurretBlocks(q.x,q.y,10))'),true);
+ assert.ok(h.run('path.some(q=>Math.abs(q.y-105)>25)'));
+});

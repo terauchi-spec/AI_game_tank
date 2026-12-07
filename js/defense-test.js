@@ -126,6 +126,29 @@ function smoothDefenseTurret(v,dt){
  v.defenseRenderAim=from+delta*(1-Math.exp(-dt*12));
 }
 // Same pivot and scale as the right-facing upper layer; mouth at x=96%.
+// Local bounds of the upper artwork at 144 x 115.2 world pixels; no base legs.
+const DEFENSE_TURRET_SOLIDS=[[-39,-21,71,42],[-34,-39,43,18],[32,-6,47,12]];
+function defenseTurretOverlap(v,x,y,r){
+ const dx=x-v.x,dy=y-v.y;if(Math.abs(dx)>90+r||Math.abs(dy)>90+r)return 0;
+ const a=defensePlanActive()?(v.aim??v.body??0):(v.defenseRenderAim??v.aim??v.body??0),c=Math.cos(a),s=Math.sin(a);
+ const lx=dx*c+dy*s,ly=dy*c-dx*s;let depth=0;
+ for(const [bx,by,w,h] of DEFENSE_TURRET_SOLIDS){
+  const ox=Math.max(bx-lx,0,lx-bx-w),oy=Math.max(by-ly,0,ly-by-h);
+  const d=ox||oy?r-Math.hypot(ox,oy):r+Math.min(lx-bx,bx+w-lx,ly-by,by+h-ly);
+  depth=Math.max(depth,d);
+ }
+ return depth;
+}
+function defenseTurretBlocks(x,y,r,actor=null){
+ if(!isDefenseTest())return false;
+ for(const v of cars)if(v.defenseFriendly&&!v.destroyed&&v!==actor){
+  const depth=defenseTurretOverlap(v,x,y,r);if(depth<=0)continue;
+  // A rotating upper layer must not trap a unit already touching it.
+  if(actor&&depth<defenseTurretOverlap(v,actor.x,actor.y,r)-.001)continue;
+  return true;
+ }
+ return false;
+}
 function defenseTurretMuzzle(v){
  const angle=v.defenseRenderAim??v.aim??v.defenseFacing??v.body??0,distance=144*(.96-.41);
  return{x:v.x+Math.cos(angle)*distance,y:v.y+Math.sin(angle)*distance};
