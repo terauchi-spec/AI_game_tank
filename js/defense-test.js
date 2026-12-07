@@ -163,6 +163,35 @@ function defenseGeneratorPoint(h){
  const dx=h.x-c.x,dy=h.y-c.y,k=Math.max(Math.abs(dx)/(q.w/2+3),Math.abs(dy)/(q.h/2+3),.001);
  return{x:c.x+dx/k,y:c.y+dy/k};
 }
+// Outdoor pursuit must use a doorway instead of steering into the perimeter wall.
+function defenseMoveRaiderTo(h,goal,dt,speed){
+ const f=indoorWorld.floors[0].footprint;
+ const outside=h.y<f.y||h.y>f.y+f.h||h.x<f.x||h.x>f.x+f.w||h.defenseEntering&&h.defenseGate&&h.defenseGate.side*(h.y-h.defenseGate.y)>=-30;
+ if(!outside)return indoorMoveGuardTo(h,goal,dt,speed,h.defenseMove);
+ // Unit separation can leave a soldier overlapping the outside edge of a wall.
+ // Release it outward only; never relocate it through the wall into the building.
+ if(hitsC(h.x,h.y,8,h)){
+  const side=h.y<=f.y?-1:h.y>=f.y+f.h?1:0;
+  if(side)for(let distance=4;distance<=64;distance+=4)if(!hitsC(h.x,h.y+side*distance,8,h)){
+   mv(h,0,side*distance,8);break;
+  }
+ }
+ const goalOutside=goal.y<f.y||goal.y>f.y+f.h||goal.x<f.x||goal.x>f.x+f.w;
+ let dest=goal;
+ if(!goalOutside||!los(h,goal)){
+  const side=h.y<f.y?-1:h.y>f.y+f.h?1:h.defenseGate?.side||-1;
+  const gates=defenseState.gates.filter(g=>g.side===side);
+  const gate=gates.includes(h.defenseGate)?h.defenseGate:(gates.length?gates:defenseState.gates).reduce((a,b)=>D(h,a)<D(h,b)?a:b);
+  h.defenseGate=gate;
+  const outerY=gate.y+gate.side*55;
+  // First get clear of the wall, then align with the opening, then cross it.
+  dest=Math.abs(h.x-gate.x)>8?{x:h.x,y:outerY}:{x:gate.x,y:gate.y-gate.side*64};
+  if(Math.abs(h.x-gate.x)>8&&Math.abs(h.y-outerY)<3)dest={x:gate.x,y:outerY};
+ }
+ const distance=D(h,dest);if(distance<.01)return false;
+ const angle=Math.atan2(dest.y-h.y,dest.x-h.x),step=Math.min(distance,speed*dt);
+ mv(h,Math.cos(angle)*step,Math.sin(angle)*step,8);h.face=angle;return true;
+}
 function updateDefenseRaider(h,dt){
  if(!isDefenseTest()||!h.defenseRaider)return false;
  const speed=h.elite?1.2:1;
@@ -179,20 +208,14 @@ function updateDefenseRaider(h,dt){
   h.defenseObjectTarget=null;h.defenseObjectScanT=0;h.defenseObjectPause=0;
   h.defenseMode='発見';h.face=Math.atan2(target.y-h.y,target.x-h.x);
   if(h.foundPause>0){h.foundPause=Math.max(0,h.foundPause-dt);return true;}
-  if(D(h,target)>110)indoorMoveGuardTo(h,target,dt,95*speed,h.defenseMove);
+  if(D(h,target)>110||!cachedLos(h,target))defenseMoveRaiderTo(h,target,dt,95*speed);
   if(D(h,target)<(h.commander?480:150)&&cachedLos(h,target)&&h.cd<=0)defenseTryShot(h,h.face,h.commander?480:150,dt);else h.defenseAimT=0;
   return true;
  }
  if(h.defenseEntering){
   const gate=h.defenseGate;h.defenseMode='制圧';
-  if(h.defenseApproach){
-   const q=h.defenseApproach,dx=q.x-h.x,dy=q.y-h.y,distance=Math.hypot(dx,dy);
-   if(distance>2){const step=Math.min(distance,72*speed*dt);h.face=Math.atan2(dy,dx);mv(h,dx/distance*step,dy/distance*step,8);return true;}
-   h.defenseApproach=null;
-  }
-  h.face=-gate.side*Math.PI/2;
-  mv(h,0,-gate.side*72*speed*dt,8);
-  if(gate.side*(h.y-gate.y)<-30)h.defenseEntering=false;
+  defenseMoveRaiderTo(h,{x:gate.x,y:gate.y-gate.side*64},dt,72*speed);
+  if(gate.side*(h.y-gate.y)<-30){h.defenseEntering=false;h.defenseApproach=null;}
   return true;
  }
  if(updateDefenseObstacleTarget(h,dt))return true;

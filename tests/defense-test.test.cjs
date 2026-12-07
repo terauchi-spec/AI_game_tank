@@ -193,7 +193,7 @@ test('commander quotas approach 8 and 15 percent without replacing shield soldie
  for(const [elapsed,expected] of [[0,0],[60,24],[120,45]]){h.c.elapsed=elapsed;const count=h.run('(()=>{let n=0;for(let i=1;i<=300;i++){const shield=i%(elapsed>=60?3:5)===0;const commander=defenseCommanderSpawn(elapsed,shield);if(commander&&shield)throw Error("overlap");if(commander)n++;}return n;})()');assert.ok(Math.abs(count-expected)<=1);}
 });
 test('white defense raiders move 20 percent faster when entering, advancing and pursuing',()=>{
- const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const raider={x:350,y:10500,alive:true,elite:true,defenseRaider:true,defenseEntering:true,defenseGate:{x:350,y:10500,side:-1},cd:0};let delta=0;mv=(h,x,y)=>delta=Math.hypot(x,y);updateDefenseRaider(raider,1)");assert.ok(Math.abs(h.run('delta')-86.4)<1e-6);
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const raider={x:350,y:10500,alive:true,elite:true,defenseRaider:true,defenseEntering:true,defenseGate:{x:350,y:10500,side:-1},cd:0};let delta=0;mv=(h,x,y)=>delta=Math.hypot(x,y);updateDefenseRaider(raider,.1)");assert.ok(Math.abs(h.run('delta')-8.64)<1e-6);
  h.run("raider.defenseEntering=false;findDetectedTarget=()=>null;enemyModePaused=()=>false;let moveSpeed=0;indoorMoveGuardTo=(h,q,dt,speed)=>{moveSpeed=speed;};updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-86.4)<1e-6);
  h.run("p.x=550;p.y=10500;raider.st=1;raider.target='p';raider.foundPause=0;findDetectedTarget=()=>({key:'p'});updateDefenseRaider(raider,.01)");assert.ok(Math.abs(h.run('moveSpeed')-114)<1e-6);
 });
@@ -318,4 +318,12 @@ test('outdoor entering raider detects and fires at player, then resumes entry af
  assert.equal(h.run('raider.defenseEntering'),true);assert.equal(h.run('raider.defenseMode'),'発見');assert.equal(h.run('raider.target'),'p');
  h.run('raider.foundPause=0;raider.sharePause=0;raider.cd=0;updateDefenseRaider(raider,.1)');assert.ok(h.run('bullets.some(b=>b.from===\'e\')'));
  h.run('findDetectedTarget=()=>null;raider.lost=0;updateDefenseRaider(raider,.1)');assert.equal(h.run('raider.defenseMode'),'制圧');assert.equal(h.run('!!raider.defenseApproach'),true);
+});
+
+test('outdoor pursuit recovers from wall positions and reaches a doorway instead of camping behind a nearby target',()=>{
+ for(const seed of [7,17,42,87]){
+ const h=start(seed);h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0],f=indoorWorld.floors[0].footprint;const raider={x:Math.max(f.x+40,Math.min(f.x+f.w-40,gate.x+150)),y:gate.y+gate.side*18,alive:true,defenseRaider:true,defenseEntering:true,defenseGate:gate,defenseMove:{},face:-gate.side*Math.PI/2,cd:100};humans=[raider];const goal={x:gate.x,y:gate.y-gate.side*64};for(let i=0;i<500&&gate.side*(raider.y-gate.y)>-30;i++)defenseMoveRaiderTo(raider,goal,.05,95)");
+ assert.ok(h.run('gate.side*(raider.y-gate.y)<-30'),'seed '+seed);
+ }
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0];p.x=gate.x;p.y=gate.y-gate.side*30;const raider={x:gate.x+120,y:gate.y+gate.side*18,alive:true,defenseRaider:true,defenseEntering:true,defenseGate:gate,defenseMove:{},face:0,st:1,target:'p',lost:5,cd:100};findDetectedTarget=()=>null;cachedLos=()=>false;let moved=0;defenseMoveRaiderTo=()=>moved++;updateDefenseRaider(raider,.05)");assert.equal(h.run('moved'),1);
 });
