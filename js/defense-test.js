@@ -396,7 +396,7 @@ function defensePlanArrow(c,x,y,a,scale){
 // Cached, defense-only artwork. Source canvases share scale and registration.
 let defenseTurretArt=null;
 function loadDefenseTurretArt(){
- if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/turret-upper-feed.webp')};
+ if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/turret-upper-feed-v2.webp')};
  return defenseTurretArt;
 }
 function drawDefensePixelTurret(v,x,y,angle){
