@@ -534,7 +534,7 @@ function setupDefenseApproaches(f,room){
  for(const q of added){
   const gap={x:q.x-(q.vertical?35:48),y:q.y-(q.vertical?80:35),w:q.vertical?70:96,h:q.vertical?160:70};
   covers=covers.flatMap(c=>c.indoorWall?defenseCutWall(c,gap):[c]);
-  const door={x:q.x,y:q.y,vertical:q.vertical,outer:false,kind:'room-hall',open:0};
+  const door={x:q.x,y:q.y,vertical:q.vertical,halfSpan:(q.vertical?gap.h:gap.w)/2,outer:false,kind:'room-hall',open:0};
   door.cover={...indoorDoorCollisionRect(door),kd:1,indoorDoor:true,noHit:false,hp:999999};covers.push(door.cover);f.doors.push(door);
   for(const [a,b] of [[q.a,q.b],[q.b,q.a]])if(!f.navigation.neighbors[a].includes(b))f.navigation.neighbors[a].push(b);
   approaches.push({x:q.x+q.dx,y:q.y+q.dy});

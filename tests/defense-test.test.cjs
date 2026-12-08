@@ -382,9 +382,9 @@ test('defense door panels and colliders meet both wall ends in each layout',()=>
    const lo=Math.max(...walls.filter(w=>w[axis]+w[size]<=center).map(w=>w[axis]+w[size]));
    const hi=Math.min(...walls.filter(w=>w[axis]>=center).map(w=>w[axis]));
    const rect=indoorDoorCollisionRect(d);
-   return{v:d.vertical,left:center-d.halfSpan-lo,right:hi-center-d.halfSpan,collider:rect[size]-d.halfSpan*2};
+   return{v:d.vertical,finite:Number.isFinite(d.halfSpan),left:center-d.halfSpan-lo,right:hi-center-d.halfSpan,collider:rect[size]-d.halfSpan*2};
   }))`);
-  for(const gap of JSON.parse(gaps)){assert.ok(Math.abs(gap.left)<1e-7,JSON.stringify({seed,gap}));assert.ok(Math.abs(gap.right)<1e-7);assert.ok(Math.abs(gap.collider)<1e-7);}
+  for(const gap of JSON.parse(gaps)){assert.equal(gap.finite,true,JSON.stringify({seed,gap}));assert.ok(Math.abs(gap.left)<1e-7,JSON.stringify({seed,gap}));assert.ok(Math.abs(gap.right)<1e-7);assert.ok(Math.abs(gap.collider)<1e-7);}
  }
 });
 
@@ -395,5 +395,15 @@ test('defense exterior walls use one native-thickness perimeter with three uncha
  assert.ok(h.run('outer.filter(c=>c.w>c.h).every(c=>Math.abs(c.h-oldThickness)<1e-7)'));
  assert.equal(h.run('outer.some((a,i)=>outer.some((b,j)=>j>i&&Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.001&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.001))'),false);
  assert.equal(h.run('defenseState.gates.length'),3);assert.equal(h.run('defenseState.gates.every(g=>g.w===82&&!hitsC(g.x,g.y,8))'),true);
+ }
+});
+
+test('generator-room added door artwork fills the full 160px vertical and 96px horizontal apertures',()=>{
+ const h=start();h.run("const added=indoorWorld.floors[0].doors.slice(-3);let draws=[];indoorPropImage=()=>({naturalWidth:512,naturalHeight:75});g.drawImage=(...args)=>draws.push(args);for(const door of added)drawInfiltrationDoorPanels(door,0,door.halfSpan,door.halfSpan)");
+ assert.equal(h.run('added.length'),3);assert.equal(h.run('draws.length'),6);
+ for(let i=0;i<3;i++){
+ const half=h.run('added['+i+'].halfSpan');assert.equal(half,i===0?48:80);
+ assert.equal(h.run('draws['+(i*2)+'][5]'),-half);assert.equal(h.run('draws['+(i*2)+'][7]'),half);
+ assert.equal(h.run('draws['+(i*2+1)+'][5]'),0);assert.equal(h.run('draws['+(i*2+1)+'][7]'),half);
  }
 });
