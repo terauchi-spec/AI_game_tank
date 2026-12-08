@@ -368,8 +368,8 @@ test('defense turret can fire through an actual entrance at outdoor raiders acro
  }
 });
 
-test('defense ordinary allies detect beyond firing range but shoot only within 150px with 150px travel',()=>{
- const h=start();h.run("const guard={x:300,y:10500,id:801,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:451,y:10500,alive:true};los=()=>true;indoorMoveGuardTo=()=>{};let ranges=[];fire=(...args)=>ranges.push(args[6]);updateDefenseAlly(guard,enemy,1.1)");
+test('defense ordinary allies detect beyond firing range but shoot only within 180px with 180px travel',()=>{
+ const h=start();h.run("const guard={x:300,y:10500,id:801,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:481,y:10500,alive:true};los=()=>true;indoorMoveGuardTo=()=>{};let ranges=[];fire=(...args)=>ranges.push(args[6]);updateDefenseAlly(guard,enemy,1.1)");
  assert.equal(h.run('guard.defenseMode'),'発見');assert.equal(h.run('ranges.length'),0);
- h.run('enemy.x=450;updateDefenseAlly(guard,enemy,.01)');assert.equal(h.run('ranges.length'),1);assert.equal(h.run('ranges[0]'),150);
+ h.run('enemy.x=480;updateDefenseAlly(guard,enemy,.01)');assert.equal(h.run('ranges.length'),1);assert.equal(h.run('ranges[0]'),180);
 });
