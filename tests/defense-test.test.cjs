@@ -387,3 +387,13 @@ test('defense door panels and colliders meet both wall ends in each layout',()=>
   for(const gap of JSON.parse(gaps)){assert.ok(Math.abs(gap.left)<1e-7,JSON.stringify({seed,gap}));assert.ok(Math.abs(gap.right)<1e-7);assert.ok(Math.abs(gap.collider)<1e-7);}
  }
 });
+
+test('defense exterior walls use one native-thickness perimeter with three unchanged entrances',()=>{
+ for(const seed of [7,17,42,87,120,250]){
+ const h=createGameEngine(root,{seed});h.run("defenseTest=true;stageMode='indoor';let oldThickness;const original=setupDefenseWorld;setupDefenseWorld=()=>{const fp=indoorWorld.floors[0].footprint;oldThickness=covers.find(c=>c.indoorWall&&Math.abs(c.y+c.h/2-fp.y)<.01).h;original();};reset(false);const fp=indoorWorld.floors[0].footprint;const outer=covers.filter(c=>c.indoorWall&&(Math.abs(c.x+c.w/2-fp.x)<.01||Math.abs(c.x+c.w/2-fp.x-fp.w)<.01||Math.abs(c.y+c.h/2-fp.y)<.01||Math.abs(c.y+c.h/2-fp.y-fp.h)<.01))");
+ assert.equal(h.run('outer.every(c=>c.defensePerimeter)'),true);
+ assert.ok(h.run('outer.filter(c=>c.w>c.h).every(c=>Math.abs(c.h-oldThickness)<1e-7)'));
+ assert.equal(h.run('outer.some((a,i)=>outer.some((b,j)=>j>i&&Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>.001&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>.001))'),false);
+ assert.equal(h.run('defenseState.gates.length'),3);assert.equal(h.run('defenseState.gates.every(g=>g.w===82&&!hitsC(g.x,g.y,8))'),true);
+ }
+});

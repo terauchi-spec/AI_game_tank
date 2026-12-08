@@ -34,9 +34,15 @@ function setupDefenseWorld(){
  indoorShuffle(candidates,R);const gates=[];
  // Select any three candidates; a single side may contain all entrances.
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
- const perimeter=[{x:fp.x-8,y:fp.y-8,w:fp.w+16,h:16},{x:fp.x-8,y:fp.y+fp.h-8,w:fp.w+16,h:16},
-  {x:fp.x-8,y:fp.y,w:16,h:fp.h},{x:fp.x+fp.w-8,y:fp.y,w:16,h:fp.h}];
- covers.push(...perimeter.map(q=>({...q,kd:1,indoorWall:true,hp:999999})));
+ // Replace the generated outer walls, rather than layering a second perimeter.
+ const onX=(c,x)=>Math.abs(c.x+c.w/2-x)<.01,onY=(c,y)=>Math.abs(c.y+c.h/2-y)<.01;
+ const horizontal=covers.find(c=>c.indoorWall&&onY(c,fp.y));
+ const vertical=covers.find(c=>c.indoorWall&&onX(c,fp.x));
+ const ht=horizontal?.h||16,vt=vertical?.w||16;
+ covers=covers.filter(c=>!c.indoorWall||!(onX(c,fp.x)||onX(c,fp.x+fp.w)||onY(c,fp.y)||onY(c,fp.y+fp.h)));
+ const perimeter=[{x:fp.x-vt/2,y:fp.y-ht/2,w:fp.w+vt,h:ht},{x:fp.x-vt/2,y:fp.y+fp.h-ht/2,w:fp.w+vt,h:ht},
+  {x:fp.x-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht},{x:fp.x+fp.w-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht}];
+ covers.push(...perimeter.map(q=>({...q,kd:1,indoorWall:true,defensePerimeter:true,hp:999999})));
  for(const gate of gates){const gap={x:gate.x-41,y:gate.y-35,w:82,h:70};covers=covers.flatMap(c=>c.indoorWall||c.indoorWindow?defenseCutWall(c,gap):[c]);}
  for(const gate of gates){const passage={x:gate.x-50,y:gate.side<0?gate.y:gate.y-120,w:100,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
  f.props=f.props.filter(c=>covers.includes(c));
