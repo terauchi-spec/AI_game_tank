@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.08.1438</title>
+<title>こっそり戦車大作戦 2026.12.08.1453</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1049,7 +1049,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.08.1438',FILE_CREATED_AT='2026/12/08 14:38',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.08.1453',FILE_CREATED_AT='2026/12/08 14:53',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -5057,7 +5057,7 @@ function finishDig(msg,withBurst=true){
  if(withBurst)digSoilBurst(p.x,p.y,1.12);
  sfx('skill');if(msg)say(msg);return true;
 }
-function explode(x,y,rad,big,source='',actionId=0,humanKillRadius=rad){scatterSpinifexAt(x,y,rad);if(big)sfx(source==='air'?'airExplosion':'shellExplosion',{x,y});fb(x,y,big?46:22);
+function explode(x,y,rad,big,source='',actionId=0,humanKillRadius=rad,preserveNature=false){if(!preserveNature)scatterSpinifexAt(x,y,rad);if(big)sfx(source==='air'?'airExplosion':'shellExplosion',{x,y});fb(x,y,big?46:22);
  if(stageMode==='indoor')indoorDamageWindows(x,y,rad);
  burst(x,y,big?60:20,'#ff8a3a',big?400:200);burst(x,y,big?25:6,'#fff3b0',big?500:200);if(big){shake=18;flash=.7;}
  for(const h of humans)if(h.alive&&Math.hypot(h.x-x,h.y-y)<humanKillRadius){if(typeof noteEnemyFallHit==='function')noteEnemyFallHit(h,h.x-x,h.y-y);h.alive=false;if(source==='ally')recordSupportResult('kill','ally',h);else if(actionId)recordPlayerKill(actionId,'',h);burst(h.x,h.y,10,'#c05a3a',160);}
@@ -5425,7 +5425,7 @@ function airBombBlast(x,y,kind='radio'){
  if(isRadio)radioStrikeKillContext++;
  try{
   damageBridgeByBomb(x,y,42);
-  carve(x,y,100,true,'impact');explode(x,y,88,true,isRadio?'air':'',actionId);
+  carve(x,y,100,true,'impact',isRadio);if(isRadio)igniteNatureInBlast(x,y,88);explode(x,y,88,true,isRadio?'air':'',actionId,88,isRadio);
   const br=baseHitRect(),nx=Math.max(br.x,Math.min(br.x+br.w,x)),ny=Math.max(br.y,Math.min(br.y+br.h,y));
   if(Math.hypot(nx-x,ny-y)<88&&base.hp>0)damageBase(isRadio&&base.decisiveFortress?2:4,nx,ny,24,2,isRadio?'support':'player');
   shake=Math.max(shake,15);
@@ -5700,6 +5700,13 @@ function pointSegDistance(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,l2=dx*dx+dy*dy;
 function rectGap(a,b){const dx=Math.max(0,a.x-(b.x+b.w),b.x-(a.x+a.w)),dy=Math.max(0,a.y-(b.y+b.h),b.y-(a.y+a.h));return Math.hypot(dx,dy);}
 const burningNatureSet=new Set();
 function igniteNature(o){if(!o||o.burnT>0||weather==='rain'||weather==='squall')return false;o.burnT=5;o.burnSpread=(.65+R()*.35)/.3;o.burnSpreadDone=false;burningNatureSet.add(o);return true;}
+// Carpet bombs share flame-skill ignition; query only scenery near each blast.
+function igniteNatureInBlast(x,y,r){
+ if(weather==='rain'||weather==='squall')return;
+ const touches=o=>Math.hypot(Math.max(o.x-x,0,x-o.x-o.w),Math.max(o.y-y,0,y-o.y-o.h))<=r;
+ for(const o of coversInBox(x-r,y-r,x+r,y+r))if(!o.fr&&o.kd===6&&touches(o))igniteNature(o);
+ for(const o of nearbyBushes(x,y,r+160))if(touches(o))igniteNature(o);
+}
 function igniteBridge(b){if(!b||b.burnT>0)return false;b.burnT=5;b.bridgeBurn=true;return true;}
 function natureHitByPath(path){
  if(!path||path.length<2)return;igniteTumbleweedsByPath(path);let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const q of path){if(q.x<minX)minX=q.x;if(q.x>maxX)maxX=q.x;if(q.y<minY)minY=q.y;if(q.y>maxY)maxY=q.y;}const pad=90;
@@ -9409,18 +9416,18 @@ function reportGameError(error){
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
 <script src="js/stage-progress.js?v=2026.12.05.0805"></script>
 <script src="js/decisive.js?v=2026.12.05.0805"></script>
-<script src="js/frontline.js?v=2026.12.08.1438"></script>
+<script src="js/frontline.js?v=2026.12.08.1453"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
 <script src="js/developer.js?v=2026.11.11.2308"></script>
 <script src="js/leaderboard.js?v=2026.11.27.2154"></script>
 <script src="js/success-fireworks.js?v=2026.11.21.1538"></script>
 <script src="js/intro.js?v=2026.11.19.2241"></script>
 <script src="js/unlocks.js?v=2026.11.11.2308"></script>
-<script src="js/enemy-bomber.js?v=2026.11.28.0033"></script>
+<script src="js/enemy-bomber.js?v=2026.12.08.1453"></script>
 <script src="js/characters.js?v=2026.12.05.0805"></script>
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
-<script src="js/training.js?v=2026.12.08.1438"></script>
+<script src="js/training.js?v=2026.12.08.1453"></script>
 <script src="js/gun-tower.js?v=2026.12.06.1156"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
@@ -9431,9 +9438,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.12.08.1438"></script>
-<script src="js/infiltration-render.js?v=2026.12.08.1438"></script>
-<script src="js/defense-test.js?v=2026.12.08.1438"></script>
+<script src="js/infiltration-world.js?v=2026.12.08.1453"></script>
+<script src="js/infiltration-render.js?v=2026.12.08.1453"></script>
+<script src="js/defense-test.js?v=2026.12.08.1453"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){
