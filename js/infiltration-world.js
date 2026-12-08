@@ -1055,11 +1055,11 @@ function indoorDamageWindows(x,y,r){
 }
 function indoorDoorCollisionRect(q){
   // 縦横とも世界座標で6pxの薄型パネル。当たり判定も描画と一致させる。
-  const half=INDOOR_DOOR_WIDTH/2,thick=INDOOR_DOOR_THICKNESS;
+  const half=q.halfSpan??INDOOR_DOOR_WIDTH/2*(q.vertical?INDOOR_SCALE_Y:INDOOR_SCALE_X),thick=INDOOR_DOOR_THICKNESS;
   return q.vertical
-    ?{x:q.x-thick/2,y:q.y-half*INDOOR_SCALE_Y,w:thick,h:INDOOR_DOOR_WIDTH*INDOOR_SCALE_Y}
-    :{x:q.x-half*INDOOR_SCALE_X,y:q.y-thick/2,
-      w:INDOOR_DOOR_WIDTH*INDOOR_SCALE_X,h:thick};
+    ?{x:q.x-thick/2,y:q.y-half,w:thick,h:half*2}
+    :{x:q.x-half,y:q.y-thick/2,
+      w:half*2,h:thick};
 }
 const indoorAt=(x,y,offset)=>{if(typeof defenseTest!=='undefined'&&defenseTest){x=defenseLayoutAxis(x,false);y=defenseLayoutAxis(y,true);}return{x:INDOOR_OFFSET_X+x*INDOOR_SCALE_X,y:y*INDOOR_SCALE_Y+offset};};
 const indoorRect=(rect,offset)=>{if(!(typeof defenseTest!=='undefined'&&defenseTest))return{x:INDOOR_OFFSET_X+rect.x*INDOOR_SCALE_X,y:rect.y*INDOOR_SCALE_Y+offset,w:rect.w*INDOOR_SCALE_X,h:rect.h*INDOOR_SCALE_Y};const a=indoorAt(rect.x,rect.y,offset),b=indoorAt(rect.x+rect.w,rect.y+rect.h,offset);const w=b.x-a.x,h=b.y-a.y;if(rect.artKind){const artW=rect.w,artH=rect.h*INDOOR_SCALE_Y,scale=Math.min(w/artW,h/artH);return{x:a.x+(w-artW*scale)/2,y:a.y+(h-artH*scale)/2,w:artW*scale,h:artH*scale};}return{...a,w,h};};
@@ -1248,6 +1248,12 @@ function setupInfiltrationWorld(commandFacility=false){
     const openingPoint=q=>({...to(q),vertical:q.vertical,kind:q.kind,outer:!!q.outer});
     const doors=raw.doors.map(q=>{
       const door={...openingPoint(q),open:0};
+      if(typeof defenseTest!=='undefined'&&defenseTest){
+        // Use the same piecewise map as the walls on both ends of the aperture.
+        const axis=q.vertical?'y':'x',half=INDOOR_DOOR_WIDTH/2;
+        const a=to({...q,[axis]:q[axis]-half}),b=to({...q,[axis]:q[axis]+half});
+        door[axis]=(a[axis]+b[axis])/2;door.halfSpan=(b[axis]-a[axis])/2;
+      }
       // 動的ドアは既存の壁コリジョン配列へ追加。開いた時はnoHitを切り替えるだけ。
       // 配列や空間グリッドを毎フレーム作り直さないため処理負荷を抑える。
       door.cover={...indoorDoorCollisionRect(door),kd:1,indoorDoor:true,noHit:false,hp:999999};
@@ -2765,7 +2771,7 @@ function updateInfiltrationDoors(dt){
     if(hound)players.push(hound);
     if(typeof enemyDogs!=='undefined')players.push(...enemyDogs.filter(d=>d.indoorFloor===floor.number));
     for(const door of floor.doors){
-      const half=INDOOR_DOOR_WIDTH/2*(door.vertical?INDOOR_SCALE_Y:INDOOR_SCALE_X);
+      const half=door.halfSpan??INDOOR_DOOR_WIDTH/2*(door.vertical?INDOOR_SCALE_Y:INDOOR_SCALE_X);
       let near=false;
       for(const a of players){
         if(!a||a.alive===false||a.down||a.stun>0)continue;
@@ -3268,7 +3274,7 @@ function drawInfiltrationOpenings(cx,cy){
       const panel=q.rescueCell&&!q.rescueUnlocked?'#72383b':'#65695b';
       const border=q.rescueCell&&!q.rescueUnlocked?'#e05a55':'#a5a695';
       g.fillStyle=panel;g.strokeStyle=border;g.lineWidth=2;
-      const open=Math.max(0,Math.min(1,q.open||0)),half=INDOOR_DOOR_WIDTH/2*(q.vertical?INDOOR_SCALE_Y:INDOOR_SCALE_X);
+      const open=Math.max(0,Math.min(1,q.open||0)),half=q.halfSpan??INDOOR_DOOR_WIDTH/2*(q.vertical?INDOOR_SCALE_Y:INDOOR_SCALE_X);
       const visualScale=q.vertical?1.35:1;
       const part=half*(1-open),thick=INDOOR_DOOR_THICKNESS*visualScale,frame=(INDOOR_DOOR_THICKNESS/2+4)*visualScale;
       const textured=part>1&&drawInfiltrationDoorPanels(q,open,half,part);

@@ -373,3 +373,17 @@ test('defense ordinary allies detect beyond firing range but shoot only within 1
  assert.equal(h.run('guard.defenseMode'),'発見');assert.equal(h.run('ranges.length'),0);
  h.run('enemy.x=460;updateDefenseAlly(guard,enemy,.01)');assert.equal(h.run('ranges.length'),1);assert.equal(h.run('ranges[0]'),160);
 });
+
+test('defense door panels and colliders meet both wall ends in each layout',()=>{
+ for(const seed of [7,17,42,87,120,250]){
+  const h=start(seed);const gaps=h.run(`JSON.stringify(indoorWorld.floors[0].doors.map(d=>{
+   const axis=d.vertical?'y':'x',size=d.vertical?'h':'w',cross=d.vertical?'x':'y',cs=d.vertical?'w':'h',center=d[axis];
+   const walls=covers.filter(w=>w.indoorWall&&w[cross]<=d[cross]&&w[cross]+w[cs]>=d[cross]);
+   const lo=Math.max(...walls.filter(w=>w[axis]+w[size]<=center).map(w=>w[axis]+w[size]));
+   const hi=Math.min(...walls.filter(w=>w[axis]>=center).map(w=>w[axis]));
+   const rect=indoorDoorCollisionRect(d);
+   return{v:d.vertical,left:center-d.halfSpan-lo,right:hi-center-d.halfSpan,collider:rect[size]-d.halfSpan*2};
+  }))`);
+  for(const gap of JSON.parse(gaps)){assert.ok(Math.abs(gap.left)<1e-7,JSON.stringify({seed,gap}));assert.ok(Math.abs(gap.right)<1e-7);assert.ok(Math.abs(gap.collider)<1e-7);}
+ }
+});
