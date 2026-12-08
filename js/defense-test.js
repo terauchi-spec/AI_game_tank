@@ -551,8 +551,8 @@ function updateDefenseAlly(a,target,dt){
   if(a.frontCommander&&updateFrontlineCommander(a,enemy,dt))return true;
   if(D(a,enemy)>110)indoorMoveGuardTo(a,enemy,dt,110,a.defenseMove);
   a.face=Math.atan2(enemy.y-a.y,enemy.x-a.x);
-  if(!a.frontCommander&&D(a,enemy)<=180&&los(a,enemy)&&a.shotCd<=0){
-   fire(a.x+Math.cos(a.face)*12,a.y+Math.sin(a.face)*12,a.face+(R()-.5)*.08,'ally','v',480,180);
+  if(!a.frontCommander&&D(a,enemy)<=160&&los(a,enemy)&&a.shotCd<=0){
+   fire(a.x+Math.cos(a.face)*12,a.y+Math.sin(a.face)*12,a.face+(R()-.5)*.08,'ally','v',480,160);
    a.burstLeft=(a.burstLeft||3)-1;if(a.burstLeft<=0){a.burstLeft=3;a.shotCd=2;}else a.shotCd=.16;
   }
  }else{
