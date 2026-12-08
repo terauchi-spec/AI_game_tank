@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.08.0054</title>
+<title>こっそり戦車大作戦 2026.12.08.1438</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1049,7 +1049,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.08.0054',FILE_CREATED_AT='2026/12/08 00:54',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2026.12.08.1438',FILE_CREATED_AT='2026/12/08 14:38',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -3215,7 +3215,7 @@ function reset(rerollSkills=true){
  WW=960;WH=STANDARD_WORLD_HEIGHT+(stageMode==='decisive'&&!areaDebugEnabled?DECISIVE_DESERT_EXTENSION:0);
  setupZones();if(rerollSkills)rollSkillChoices();
  waterRipples=[];
- p={x:WW/2,y:3100,hp:3,tank:null,cc:0,vc:0,ang:-1.57,body:-1.57,dig:0,digPrep:0,digElapsed:0,digExitAnim:0,digExitX:0,digExitY:0,scd:0,scdMax:0,drill:0,drillHit:0,drillTarget:null,drillSfx:0,bushHide:0,grappleT:0,grappleTarget:null,flameFuel:3,flameActive:false,flameLockA:null,flamePath:[],flameSfx:0,flameReach:0,fireExposure:0,sniperMode:false,sniperLockA:null,sniperAimN:0,sniperZoom:1.5,sniperLensChangeT:0,sniperEnterT:0,sniperReadyT:0,sniperExitT:0,sniperFlash:0,sniperHitT:0,sniperHitX:0,sniperHitY:0,sniperFireCd:0,sniperNoiseEvents:[]};touchTurretAngle=null;
+ p={x:WW/2,y:3100,hp:3,tank:null,cc:0,vc:0,ang:-1.57,body:-1.57,dig:0,digPrep:0,digElapsed:0,digExitAnim:0,digExitX:0,digExitY:0,scd:0,scdMax:0,drill:0,drillHit:0,drillTarget:null,drillSfx:0,bushHide:0,grappleT:0,grappleTarget:null,flameFuel:3,flameActive:false,flameLockA:null,flamePath:[],flameSfx:0,flameReach:0,fireExposure:0,playerBurnT:0,sniperMode:false,sniperLockA:null,sniperAimN:0,sniperZoom:1.5,sniperLensChangeT:0,sniperEnterT:0,sniperReadyT:0,sniperExitT:0,sniperFlash:0,sniperHitT:0,sniperHitX:0,sniperHitY:0,sniperFireCd:0,sniperNoiseEvents:[]};touchTurretAngle=null;
  if(areaDebugEnabled&&selectedAreaDebug){setupSelectedAreaDebugStage();setupForestBroadleafTrees();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='escapeTest'){setupEscapeTestWorld();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='training'){setupTrainingWorld();return;}
@@ -5785,7 +5785,33 @@ function updateBurningNature(dt){
    }
   }
  }
- if(!p.tank&&!(p.dig>0)){const hot=burningAt(p.x,p.y,7);p.fireExposure=hot?(p.fireExposure||0)+dt:0;if(p.fireExposure>=2&&state==='play'&&beginPlayerDamage())triggerPlayerDeath();}else p.fireExposure=0;
+ updatePlayerBurn(dt);
+}
+function updatePlayerBurn(dt){
+ if(!p||state!=='play')return;
+ const wet=weather==='rain'||weather==='squall'||inWaterAt(p.x,p.y,0)||inMudAt(p.x,p.y,0);
+ if(wet){p.playerBurnT=0;p.fireExposure=0;return;}
+ if(p.playerBurnT>0){
+  p.fireExposure=0;p.playerBurnT=Math.max(0,p.playerBurnT-dt);
+  if(p.playerBurnT<=1e-9){
+   p.playerBurnT=5;
+   if(!debugInvincible&&beginPlayerDamage()){
+    recordPlayerDamage(Math.min(p.hp,1)/3);p.hp=Math.max(0,p.hp-1);shake=Math.max(shake,6);
+    if(p.hp<=0){p.playerBurnT=0;triggerPlayerDeath();}
+   }
+  }
+  return;
+ }
+ const hot=!p.tank&&!(p.dig>0)&&burningAt(p.x,p.y,7);
+ p.fireExposure=hot?(p.fireExposure||0)+dt:0;
+ if(p.fireExposure>=1-1e-9){p.playerBurnT=5;p.fireExposure=0;}
+}
+function drawPlayerBurn(){
+ if(!(p?.playerBurnT>0)||state==='dying')return;
+ const t=performance.now()*.018,y=p.y-blastLift(p);
+ g.save();g.globalCompositeOperation='lighter';
+ flameBlob(p.x-4,y+2,7+Math.sin(t)*1.5,t,.42);
+ flameBlob(p.x+4,y-5,9+Math.sin(t*.9)*2,t+1.7,.7);g.restore();
 }
 function makeFlamePath(maxD){
  maxD=Math.max(0,Math.min(200,maxD||0));const a=p.body,start={x:p.x+Math.cos(a)*12,y:p.y+Math.sin(a)*12},pts=[start];if(maxD<4)return pts;let last={...start},hit=null,used=0;
@@ -5856,7 +5882,8 @@ function flameSprites(){
  }
  return flameSpriteCache;
 }
-function flameBlob(x,y,r,phase,u=.68,ang=0){
+function flameBlob(x,y,r,phase,u=.68,ang=0,burning=true){
+ if(burning)r*=1.5;
  const imgs=flameSprites(),which=(Math.abs(Math.floor(phase*2.4))%3);
  const flicker=.88+.13*Math.sin(phase*2.3),rise=Math.sin(phase*1.9)*r*.10;
  g.save();g.translate(x+Math.sin(phase)*r*.13,y+rise);g.rotate(ang+Math.sin(phase*.73)*.17);
@@ -5872,7 +5899,7 @@ function drawFlame(){
   const a=p.flamePath[i-1],b=p.flamePath[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
   for(let q=3;q<d;q+=9){
    const t=q/d,dist=walked+q,u=Math.min(1,dist/Math.max(1,total)),j=Math.sin(tm+dist*.09)*(3+u*7)+(R()-.5)*(2+u*5),x=a.x+dx*t+nx*j,y=a.y+dy*t+ny*j,r=3.5+u*13+R()*(2+u*3);
-   flameBlob(x,y,r,tm+dist*.07,u,Math.atan2(dy,dx)+Math.PI/2);
+   flameBlob(x,y,r,tm+dist*.07,u,Math.atan2(dy,dx)+Math.PI/2,false);
    if((q/9|0)%2===0){const c=flameRGB(u);g.fillStyle='rgba('+(c[0]|0)+','+(c[1]|0)+','+(c[2]|0)+',.5)';g.beginPath();g.arc(x+nx*(R()-.5)*(5+u*15),y+ny*(R()-.5)*(5+u*15),1.5+R()*(2+u*4),0,6.28);g.fill();}
   }
   walked+=d;
@@ -8426,7 +8453,7 @@ function drawWorld(near,cx,cy,shakeX,shakeY){
  for(const b of bombs)if(b.own==='p'&&inBush(b)){const rr=7.5;g.save();g.globalAlpha=.5;g.fillStyle='#181818';g.beginPath();g.arc(b.x,b.y,rr,0,6.28);g.fill();g.strokeStyle='#ff5f4b';g.lineWidth=1.7;g.beginPath();g.arc(b.x,b.y,rr+3,0,6.28);g.stroke();g.fillStyle='#ff4f45';g.fillRect(b.x-2,b.y-2,4,4);g.restore();}
  // 降下中の相棒は草むらより上のレイヤーに表示する。
  for(const ally of (allies||[]))if(ally.alive&&ally.chute>0)drawAllyParachute(ally);
- drawBurningNature(cx,cy);drawFlame();
+ drawBurningNature(cx,cy);drawFlame();drawPlayerBurn();
  // 草むらにいる戦車は車体も砲塔もここで一度だけ描画し、すべての草より手前に表示する。
  for(const c of cars)if(drawPointInView(c.x,c.y,cx,cy,160)&&(c.kind==='truck'||(c.kind==='tank'&&inBush(c))))drawVehicle(c,c.x,c.y,c.body??-1.57,c.body??-1.57);
  if(enemyAlpha>.001){g.save();g.globalAlpha*=enemyAlpha;for(const e of etanks)if(e.alive&&enemyInView(e,cx,cy,140)&&inBush(e))drawEnemyTank(e);g.restore();}
@@ -9382,7 +9409,7 @@ function reportGameError(error){
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
 <script src="js/stage-progress.js?v=2026.12.05.0805"></script>
 <script src="js/decisive.js?v=2026.12.05.0805"></script>
-<script src="js/frontline.js?v=2026.12.08.0054"></script>
+<script src="js/frontline.js?v=2026.12.08.1438"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
 <script src="js/developer.js?v=2026.11.11.2308"></script>
 <script src="js/leaderboard.js?v=2026.11.27.2154"></script>
@@ -9393,7 +9420,7 @@ function reportGameError(error){
 <script src="js/characters.js?v=2026.12.05.0805"></script>
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
-<script src="js/training.js?v=2026.10.31.0728"></script>
+<script src="js/training.js?v=2026.12.08.1438"></script>
 <script src="js/gun-tower.js?v=2026.12.06.1156"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
@@ -9404,9 +9431,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.12.08.0054"></script>
-<script src="js/infiltration-render.js?v=2026.12.08.0054"></script>
-<script src="js/defense-test.js?v=2026.12.08.0054"></script>
+<script src="js/infiltration-world.js?v=2026.12.08.1438"></script>
+<script src="js/infiltration-render.js?v=2026.12.08.1438"></script>
+<script src="js/defense-test.js?v=2026.12.08.1438"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

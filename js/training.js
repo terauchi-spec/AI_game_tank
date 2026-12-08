@@ -60,7 +60,7 @@ function trainingAdvanceDialogue(){
 }
 function trainingGuard(x,y,face){return{x,y,face,alive:true,elite:false,commander:null,trainingGuard:true,trainingAStun:false,st:0,sus:0,cd:999,path:[{x,y}],wi:0,dir:1,stun:0,walking:false};}
 function trainingClearTransient(){
- trainingClearInput();bombs=[];bullets=[];waves=[];fx=[];parts=[];decoy=null;allies=[];partner=null;hound=null;builtWalls=[];burningNatureSet.clear();clearFallenEnemies();p.grappleT=0;p.grappleTarget=null;p.blastAirT=0;p.fireExposure=0;
+ trainingClearInput();bombs=[];bullets=[];waves=[];fx=[];parts=[];decoy=null;allies=[];partner=null;hound=null;builtWalls=[];burningNatureSet.clear();clearFallenEnemies();p.grappleT=0;p.grappleTarget=null;p.blastAirT=0;p.fireExposure=0;p.playerBurnT=0;
 }
 function setupTrainingWorld(){
  trainingArtworkImage();
