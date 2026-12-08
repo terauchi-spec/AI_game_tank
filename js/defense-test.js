@@ -156,7 +156,7 @@ function defenseTurretMuzzle(v){
 function updateDefenseTurrets(dt){
  for(const v of cars)if(v.defenseFriendly&&!v.destroyed&&p.tank!==v&&partner?.vehicle!==v){
   v.defenseRestT=Math.max(0,(v.defenseRestT||0)-dt);v.defenseScanT-=dt;v.defenseShotT=Math.max(0,v.defenseShotT-dt);
-  if(v.defenseScanT<=0){v.defenseScanT=.25;v.defenseTarget=humans.filter(h=>h.alive&&!h.defenseEntering&&!(h.stun>0)&&D(h,v)<DEFENSE_TURRET_SCAN_RANGE&&defenseTurretInArc(v,h)&&los(v,h)).sort((a,b)=>D(a,v)-D(b,v))[0]||null;}
+  if(v.defenseScanT<=0){v.defenseScanT=.25;v.defenseTarget=humans.filter(h=>h.alive&&!(h.stun>0)&&D(h,v)<DEFENSE_TURRET_SCAN_RANGE&&defenseTurretInArc(v,h)&&los(v,h)).sort((a,b)=>D(a,v)-D(b,v))[0]||null;}
   const h=v.defenseTarget;if(!h?.alive||v.v<=0||D(h,v)>DEFENSE_TURRET_FIRE_RANGE||!defenseTurretInArc(v,h)||!los(v,h)){v.spinActive=false;v.spinTime=0;v.aim=v.defenseFacing??v.body??-Math.PI/2;smoothDefenseTurret(v,dt);continue;}
   v.aim=Math.atan2(h.y-v.y,h.x-v.x);smoothDefenseTurret(v,dt);if(!updateGunTowerSpin(v,dt,true))continue;
   if(v.defenseShotT<=0&&v.defenseRestT<=0){

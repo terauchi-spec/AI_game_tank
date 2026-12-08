@@ -355,3 +355,15 @@ test('defense detours route around the rotating turret upper layer',()=>{
  assert.equal(h.run('path.every(q=>!defenseTurretBlocks(q.x,q.y,10))'),true);
  assert.ok(h.run('path.some(q=>Math.abs(q.y-105)>25)'));
 });
+
+test('automatic defense turret engages an outside enemy still approaching an entrance',()=>{
+ const h=start();h.run("beginDefenseInvasion();defenseState.phase='defend';const turret={...makeGunTower({x:400,y:10000}),defenseFriendly:true,defenseFacing:0,defenseScanT:0,defenseShotT:0};cars=[turret];humans=[{x:600,y:10000,alive:true,defenseEntering:true}];los=()=>true;for(let i=0;i<12;i++){updateGunTowers(.1);updateDefenseTurrets(.1)}");
+ assert.ok(h.run('turret.v<500'));assert.ok(h.run("bullets.some(b=>b.from==='ally')"));
+});
+
+test('defense turret can fire through an actual entrance at outdoor raiders across layouts',()=>{
+ for(const seed of [7,17,42,87]){
+ const h=start(seed);h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0],angle=gate.side*Math.PI/2;const turret={...makeGunTower({x:gate.x,y:gate.y-gate.side*110}),defenseFriendly:true,defenseFacing:angle,aim:angle,defenseScanT:0,defenseShotT:0};cars=[turret];humans=[{x:gate.x,y:gate.y+gate.side*110,alive:true,defenseEntering:true}];for(let i=0;i<12;i++){updateGunTowers(.1);updateDefenseTurrets(.1)}");
+ assert.ok(h.run('turret.v<500'),'seed '+seed);
+ }
+});
