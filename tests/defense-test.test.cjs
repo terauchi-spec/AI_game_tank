@@ -84,7 +84,7 @@ test('frontal MG rounds hit shields while rear MG, sniper and cannon attacks byp
  h.run("bullets=[{x:285,y:10542,vx:200,vy:0,life:1,k:'v',from:'p'}];update(.05)");assert.equal(h.run('humans[0].alive'),false);
 });
 test('defense allies approach detected enemies and fire three-shot bursts with two-second rest',()=>{
- const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const a={x:300,y:10500,id:99,alive:true,defensePlaced:true,defenseFacing:0,shotCd:0,burstLeft:3};const enemy={x:520,y:10500,alive:true};let moves=0,clock=0;const times=[];los=()=>true;indoorMoveGuardTo=()=>{moves++;return true};fire=()=>times.push(clock);for(let i=0;i<600;i++){clock+=.01;a.shotCd-=.01;updateDefenseAlly(a,enemy,.01)}");
+ const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const a={x:300,y:10500,id:99,alive:true,defensePlaced:true,defenseFacing:0,shotCd:0,burstLeft:3};const enemy={x:440,y:10500,alive:true};let moves=0,clock=0;const times=[];los=()=>true;indoorMoveGuardTo=()=>{moves++;return true};fire=()=>times.push(clock);for(let i=0;i<600;i++){clock+=.01;a.shotCd-=.01;updateDefenseAlly(a,enemy,.01)}");
  assert.ok(h.run('moves')>0);assert.equal(h.run('a.defenseMode'),'発見');const times=JSON.parse(h.run('JSON.stringify(times)'));assert.ok(times.length>=6);for(let i=3;i<times.length;i+=3)assert.ok(times[i]-times[i-1]>=1.99&&times[i]-times[i-1]<2.03);
  h.run('enemy.alive=false;updateDefenseAlly(a,null,4)');assert.equal(h.run('a.defenseMode'),'探索');
 });
@@ -199,7 +199,7 @@ test('white defense raiders move 20 percent faster when entering, advancing and 
 });
 
 test('new defense sightings stop movement and shooting for one second without repeatedly delaying combat',()=>{
- const h=start();h.run("const guard={x:300,y:10500,id:71,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:500,y:10500,alive:true};los=()=>true;let moves=0,shots=0;indoorMoveGuardTo=()=>{moves++};fire=()=>{shots++};updateDefenseAlly(guard,enemy,.99)");
+ const h=start();h.run("const guard={x:300,y:10500,id:71,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:440,y:10500,alive:true};los=()=>true;let moves=0,shots=0;indoorMoveGuardTo=()=>{moves++};fire=()=>{shots++};updateDefenseAlly(guard,enemy,.99)");
  assert.equal(h.run('moves'),0);assert.equal(h.run('shots'),0);assert.equal(h.run('guard.defenseMode'),'発見');
  h.run('updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>0);assert.equal(h.run('shots'),1);
  h.run('const afterFirst=moves;updateDefenseAlly(guard,enemy,.01)');assert.ok(h.run('moves')>h.run('afterFirst'));assert.equal(h.run('guard.defenseFoundPause'),0);
@@ -366,4 +366,10 @@ test('defense turret can fire through an actual entrance at outdoor raiders acro
  const h=start(seed);h.run("beginDefenseInvasion();defenseState.phase='defend';const gate=defenseState.gates[0],angle=gate.side*Math.PI/2;const turret={...makeGunTower({x:gate.x,y:gate.y-gate.side*110}),defenseFriendly:true,defenseFacing:angle,aim:angle,defenseScanT:0,defenseShotT:0};cars=[turret];humans=[{x:gate.x,y:gate.y+gate.side*110,alive:true,defenseEntering:true}];for(let i=0;i<12;i++){updateGunTowers(.1);updateDefenseTurrets(.1)}");
  assert.ok(h.run('turret.v<500'),'seed '+seed);
  }
+});
+
+test('defense ordinary allies detect beyond firing range but shoot only within 150px with 150px travel',()=>{
+ const h=start();h.run("const guard={x:300,y:10500,id:801,alive:true,defensePlaced:true,face:0,shotCd:0,burstLeft:3};const enemy={x:451,y:10500,alive:true};los=()=>true;indoorMoveGuardTo=()=>{};let ranges=[];fire=(...args)=>ranges.push(args[6]);updateDefenseAlly(guard,enemy,1.1)");
+ assert.equal(h.run('guard.defenseMode'),'発見');assert.equal(h.run('ranges.length'),0);
+ h.run('enemy.x=450;updateDefenseAlly(guard,enemy,.01)');assert.equal(h.run('ranges.length'),1);assert.equal(h.run('ranges[0]'),150);
 });
