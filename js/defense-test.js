@@ -428,13 +428,27 @@ function defensePlanZoom(zoom){
 document.getElementById('defenseZoomToggle').addEventListener('click',()=>{if(defensePlanActive()){defenseState.planPanX=defenseState.planPanY=0;defensePlanZoom(defenseState.planZoom===1?2:1);}});
 document.getElementById('defensePan').addEventListener('click',()=>{if(defensePlanActive()){defenseCancelPlanGesture();defenseState.planNotice=null;defenseState.deleteMode=false;defenseState.selection=null;syncDefensePlacement();}});
 document.getElementById('defenseDelete').addEventListener('click',()=>{if(defensePlanActive()){defenseCancelPlanGesture();defenseState.planNotice=null;defenseState.deleteMode=!defenseState.deleteMode;defenseState.selection=null;syncDefensePlacement();}});
+function defenseHudLayout(){return{x:W-164,y:12,w:152,h:68,messageY:132};}
+function drawDefenseStatusHud(d){
+ const b=defenseHudLayout(),urgent=d.phase!=='grace'&&d.remaining<30;
+ const seconds=Math.max(0,Math.ceil(d.remaining)),time=d.phase==='grace'?Math.ceil(d.grace)+'秒':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+ g.save();
+ g.fillStyle=urgent?'rgba(65,16,14,.92)':'rgba(15,25,20,.88)';g.fillRect(b.x,b.y,b.w,b.h);
+ g.strokeStyle=urgent?'#ff8b76':'rgba(220,235,220,.35)';g.lineWidth=urgent?2:1;g.strokeRect(b.x+.5,b.y+.5,b.w-1,b.h-1);
+ g.textAlign='left';g.font='bold 11px system-ui';g.fillStyle=urgent?'#ffc2b4':'#dce5d8';g.fillText(d.phase==='grace'?'侵攻まで':'残り',b.x+10,b.y+24);
+ g.textAlign='right';g.font=urgent?'bold 23px system-ui':'bold 20px system-ui';
+ // Fixed layout and cached HUD primitives; only the warning color gently pulses.
+ g.fillStyle=urgent?(Math.sin(performance.now()*.008)>0?'#fff0dc':'#ff7969'):'#ffe2a4';g.fillText(time,b.x+b.w-10,b.y+27);
+ const ratio=Math.max(0,Math.min(1,d.hp/d.maxHp));
+ drawVehicleHudIcon('shield',b.x+18,b.y+51,'#c8d7df');
+ drawVehicleHudGauge(b.x+36,b.y+47,b.w-48,ratio,ratio<.3?'#ef645b':ratio<.5?'#ffd16b':'#9ed16c');
+ g.restore();
+}
 function drawDefenseMission(){
  syncDefensePlacement();const hud=document.getElementById('missionHud');if(hud)hud.style.display='none';
  if(!isDefenseTest()||defenseState.phase==='prepare'||!['play','paused','defenseEnding'].includes(state))return;
  const d=defenseState;g.save();g.setTransform(1,0,0,1,0,0);g.textAlign='center';
- g.font='bold 17px system-ui';g.fillStyle='rgba(15,25,20,.88)';g.fillRect(W/2-145,58,290,64);
- g.fillStyle='#ffe2a4';g.fillText(d.phase==='grace'?'侵攻まで '+Math.ceil(d.grace)+'秒':'防衛 残り '+Math.floor(Math.ceil(d.remaining)/60)+':'+String(Math.ceil(d.remaining)%60).padStart(2,'0'),W/2,81);
- g.font='13px system-ui';g.fillStyle='#fff';g.fillText('大型発電機 '+d.hp+' / '+d.maxHp,W/2,102);
+ drawDefenseStatusHud(d);
  const q=d.generator,x=q.x+q.w/2-camX,y=q.y-cam-18;
  g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);
  g.font='bold 13px system-ui';g.fillStyle='#ffe2a4';g.fillText('防衛対象',x,y-7);

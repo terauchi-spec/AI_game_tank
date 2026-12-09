@@ -407,3 +407,19 @@ test('generator-room added door artwork fills the full 160px vertical and 96px h
  assert.equal(h.run('draws['+(i*2+1)+'][5]'),0);assert.equal(h.run('draws['+(i*2+1)+'][7]'),half);
  }
 });
+
+test('defense HUD aligns timer and shield gauge at upper right, separating messages',()=>{
+ const h=start();h.run("beginDefenseInvasion();let texts=[],icons=[],gauges=[];g.fillText=(text,x,y)=>texts.push({text,x,y,font:g.font});drawVehicleHudIcon=(...a)=>icons.push(a);drawVehicleHudGauge=(...a)=>gauges.push(a);defenseState.hp=50;defenseState.remaining=120;defenseState.phase='defend';drawDefenseStatusHud(defenseState);const box=defenseHudLayout()");
+ assert.equal(h.run("texts.some(t=>t.text==='2:00'&&t.x>W/2&&t.y<80)"),true);
+ assert.equal(h.run("texts.some(t=>t.text.includes('50')||t.text.includes('100'))"),false);
+ assert.equal(h.run("icons[0][0]"),'shield');assert.equal(h.run('gauges[0][3]'),.5);
+ assert.equal(h.run('box.x+box.w'),h.run('W-12'));assert.ok(h.run('box.messageY-25>box.y+box.h'));
+ h.run("texts=[];defenseState.remaining=30;drawDefenseStatusHud(defenseState)");assert.equal(h.run("texts.find(t=>t.text==='0:30').font"),'bold 20px system-ui');
+ h.run("texts=[];defenseState.remaining=29.9;drawDefenseStatusHud(defenseState)");assert.equal(h.run("texts.find(t=>t.text==='0:30').font"),'bold 23px system-ui');
+ h.run("gauges=[];defenseState.hp=0;drawDefenseStatusHud(defenseState)");assert.equal(h.run('gauges[0][3]'),0);
+});
+
+test('defense message rendering remains below the upper-right status card',()=>{
+ const h=start();h.run("beginDefenseInvasion();msg='防衛テストメッセージ';msgT=2;let messagePosition=null;const originalText=gm.fillText;gm.fillText=(text,...a)=>{if(text===msg)messagePosition=a;originalText(text,...a);};draw()");
+ assert.ok(h.run('!!messagePosition'));assert.equal(h.run('messagePosition[0]'),h.run('W/2'));assert.equal(h.run('messagePosition[1]'),h.run('defenseHudLayout().messageY'));
+});
