@@ -298,7 +298,7 @@ function syncDefensePlacement(){
 
  for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
  const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定':'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
- syncDefenseAllyIcons();drawDefensePlan();
+ syncDefenseTurretIcon();syncDefenseAllyIcons();drawDefensePlan();
 }
 function drawDefensePlan(){
  if(!isDefenseTest()||defenseState.phase!=='prepare'||state!=='play')return;
@@ -334,7 +334,15 @@ function drawDefensePlan(){
  marker(p.x,p.y,'#fff5d2',10);c.restore();
  c.textAlign='center';c.textBaseline='middle';c.font='bold 12px system-ui';c.fillStyle='#18251b';
  c.font='bold 11px system-ui';
- for(const [i,gate] of d.gates.entries()){c.fillStyle='#ffaf87';const x=ox+gate.x*scale,y=oy+gate.y*scale;c.fillRect(x-7,y-3,14,6);}
+ for(const gate of d.gates)drawDefensePlanEntrance(c,ox+gate.x*scale,oy+gate.y*scale,gate.side);
+}
+// Screen-space markers keep a readable size at either planning zoom level.
+function drawDefensePlanEntrance(c,x,y,side){
+ c.save();c.fillStyle=c.strokeStyle='#ffaf87';c.lineWidth=2;c.lineCap='round';c.lineJoin='round';
+ c.fillRect(x-7,y-3,14,6);
+ const tip=y-side*14;
+ c.beginPath();c.moveTo(x,y+side*18);c.lineTo(x,tip);
+ c.moveTo(x-5,tip+side*6);c.lineTo(x,tip);c.lineTo(x+5,tip+side*6);c.stroke();c.restore();
 }
 function defensePlanPoint(clientX,clientY){
  const map=document.getElementById('defensePlanMap'),t=defenseState?.planTransform;if(!map||!t)return null;
@@ -505,7 +513,7 @@ function prepareDefenseTurretSensor(art){
  art.sensor={body,patches};
 }
 function defenseTurretLight(v){return defenseState?.phase==='prepare'?'cyan':v.v>0?'red':'off';}
-function drawDefensePixelTurret(v,x,y,angle){
+function drawDefensePixelTurret(v,x,y,angle,showAmmo=true){
  const art=loadDefenseTurretArt();
  if(!assetOK(art.base)||!assetOK(art.turret)){drawDefenseTurretFallback(v,x,y,angle);return;}
  prepareDefenseTurretSensor(art);
@@ -523,7 +531,7 @@ function drawDefensePixelTurret(v,x,y,angle){
   glow.addColorStop(1,cyan?'rgba(0,180,255,0)':'rgba(255,0,0,0)');
   g.fillStyle=glow;g.fillRect(-r,-r,r*2,r*2);
  }
- g.restore();drawDefenseTurretAmmo(v,x,y);
+ g.restore();if(showAmmo)drawDefenseTurretAmmo(v,x,y);
 }
 // Fallback while the defense-only WebP layers load.
 function drawDefenseTurretFallback(v,x,y,angle){
@@ -712,6 +720,19 @@ function updateDefenseObstacleTarget(h,dt){
  return true;
 }
 
+function syncDefenseTurretIcon(){
+ const art=loadDefenseTurretArt(),assets=[art.base,art.turret];
+ if(!assets.every(assetOK))return;
+ const icon=document.getElementById('defenseIcon_turret');if(!icon)return;
+ if(icon.defenseIconAssets?.every((image,i)=>image===assets[i]))return;
+ icon.width=icon.height=96;
+ const context=icon.getContext('2d'),saved=g;context.save();
+ try{
+  context.clearRect(0,0,96,96);context.translate(48,40);context.scale(.55,.55);g=context;
+  drawDefensePixelTurret({v:40,aim:Math.PI/2,defenseRenderAim:Math.PI/2},0,0,Math.PI/2,false);
+  icon.defenseIconAssets=assets.slice();
+ }finally{g=saved;context.restore();}
+}
 function syncDefenseAllyIcons(){
  const assets=[CHARACTER_ART.player_plain,CHARACTER_ART.rifle,CHARACTER_ART.launcher];
  if(!assets.every(assetOK))return;

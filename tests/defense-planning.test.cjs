@@ -107,3 +107,15 @@ test('planning icons use the actual allied soldier renderer facing down, disting
  assert.deepEqual(calls.map(c=>c.face),[Math.PI/2,Math.PI/2]);assert.deepEqual(calls.map(c=>c.commander),['','blue']);assert.deepEqual(calls.map(c=>c.radio),[false,true]);assert.ok(calls.every(c=>c.player&&c.weapon&&c.stripe===false));assert.equal(h.run('g===originalContext'),true);
  h.run('CHARACTER_ART.player_plain={complete:true,naturalWidth:256,naturalHeight:256};syncDefenseAllyIcons()');assert.equal(h.run('iconCalls.length'),4);
 });
+
+test('turret palette draws cached base and downward upper artwork without ammunition HUD',()=>{
+ const h=start();h.run("const art=loadDefenseTurretArt(),icon=document.getElementById('defenseIcon_turret'),context=icon.getContext('2d');icon.defenseIconAssets=null;let layers=[],angles=[],ammoCalls=0;context.drawImage=(image,...a)=>layers.push(image);context.rotate=a=>angles.push(a);icon.getContext=()=>context;drawDefenseTurretAmmo=()=>ammoCalls++;const previous=g;syncDefenseTurretIcon();syncDefenseTurretIcon()");
+ assert.equal(h.run('layers.length'),3);assert.equal(h.run('layers[0]===art.base'),true);assert.equal(h.run('layers[1]===art.sensor.body'),true);assert.equal(h.run('angles[0]'),Math.PI/2);assert.equal(h.run('ammoCalls'),0);assert.equal(h.run('g===previous'),true);
+});
+test('planning entrances have matching-color arrows pointing from outside into building on both sides',()=>{
+ const h=start();h.run("let strokes=[],points=[],rects=[];const c={save(){},restore(){},beginPath(){},moveTo(x,y){points.push([x,y])},lineTo(x,y){points.push([x,y])},stroke(){strokes.push(this.strokeStyle)},fillRect(...a){rects.push(a)}};drawDefensePlanEntrance(c,100,200,-1);drawDefensePlanEntrance(c,100,400,1)");
+ assert.deepEqual(JSON.parse(h.run('JSON.stringify(strokes)')),['#ffaf87','#ffaf87']);
+ assert.ok(h.run('points[0][1]<200&&points[1][1]>200'));
+ assert.ok(h.run('points[5][1]>400&&points[6][1]<400'));assert.equal(h.run('rects.length'),2);
+ h.run('let entrances=[];drawDefensePlanEntrance=(c,x,y,side)=>entrances.push(side);defenseState.planDirty=true;drawDefensePlan()');assert.equal(h.run('entrances.length'),3);
+});
