@@ -66,12 +66,32 @@ function setupDefenseWorld(){
  defenseState={outdoorBounds,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
   spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:5,ally:12,commander:4}};
  setupDefenseApproaches(f,room);
+ setupDefenseOutdoorTrees(f,outdoorBounds,gates);
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(fp.x+fp.w/2,fp.y+fp.h/2,Math.max(fp.w,fp.h));
  const start=indoorGridSafePoint(f.navigation.grid,{x:generator.x+generator.w+45,y:generator.y+generator.h/2});
  p.x=start.x;p.y=start.y;p.body=p.ang=-Math.PI/2;
  scoreStats.stage='defenseTest';scoreStats.debugUsed=true;scoreStats.objectiveTotal=1;scoreStats.documentTotal=0;scoreStats.startY=p.y;
  clearInfiltrationRenderCache();captureBuildingGroundMarks();
  say('全体平面図で配置し、「準備完了」で侵攻開始');
+}
+// Sparse scenery, generated once. Reserve the entire spawn-to-entrance walking lanes.
+function setupDefenseOutdoorTrees(f,bounds,gates){
+ const fp=f.footprint,trees=[];
+ let seed=2166136261;for(const g of gates)seed=Math.imul(seed^(g.x*1000|0)^(g.y*1000|0),16777619)>>>0;
+ const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+ for(const side of [-1,1]){
+  const top=side<0?bounds.top:fp.y+fp.h,bottom=side<0?fp.y:bounds.bottom;
+  let placed=0;
+  for(let attempt=0;attempt<160&&placed<4;attempt++){
+   const size=TREE_BOX*(.85+random()*.25),half=size/2;
+   const cy=top+100+half+random()*Math.max(0,bottom-top-200-size),cx=48+half+random()*(WW-96-size);
+   if(gates.some(g=>g.side===side&&Math.abs(cx-g.x)<120+size*.37+18))continue;
+   if(trees.some(t=>Math.hypot(cx-t.x-t.w/2,cy-t.y-t.h/2)<145))continue;
+   const tree={x:cx-half,y:cy-half,w:size,h:size,kd:6,indoorExterior:true,defenseOutdoorTree:true,hp:999999};
+   trees.push(tree);placed++;
+  }
+ }
+ covers.push(...trees);indoorWorld.exterior=trees;
 }
 function setupDefenseMission(){mission={index:0,points:[],progress:0,defense:true};}
 function defenseFinish(success){

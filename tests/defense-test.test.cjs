@@ -423,3 +423,17 @@ test('defense message rendering remains below the upper-right status card',()=>{
  const h=start();h.run("beginDefenseInvasion();msg='防衛テストメッセージ';msgT=2;let messagePosition=null;const originalText=gm.fillText;gm.fillText=(text,...a)=>{if(text===msg)messagePosition=a;originalText(text,...a);};draw()");
  assert.ok(h.run('!!messagePosition'));assert.equal(h.run('messagePosition[0]'),h.run('W/2'));assert.equal(h.run('messagePosition[1]'),h.run('defenseHudLayout().messageY'));
 });
+
+test('defense outdoor trees are sparse on both sides and leave all spawn lanes and entrance approaches clear',()=>{
+ const layouts=[];
+ for(const seed of [7,17,42,87,120,250,345,500]){
+ const h=start(seed);h.run("const trees=covers.filter(c=>c.defenseOutdoorTree),f=indoorWorld.floors[0].footprint,b=defenseState.outdoorBounds");
+ assert.ok(h.run('trees.length>0&&trees.length<=8'));
+ assert.ok(h.run('trees.some(t=>t.y+t.h<f.y)&&trees.some(t=>t.y>f.y+f.h)'),String(seed));
+ assert.equal(h.run('trees.every(t=>t.kd===6&&t.x>=0&&t.x+t.w<=WW&&t.y>=b.top&&t.y+t.h<=b.bottom)'),true);
+ assert.equal(h.run('trees.every(t=>defenseState.gates.every(g=>(t.y<f.y?-1:1)!==g.side||Math.abs(t.x+t.w/2-g.x)>=120+t.w*.37+18))'),true);
+ assert.equal(h.run('trees.every(t=>indoorWorld.exterior.includes(t))'),true);
+ layouts.push(h.run('JSON.stringify(trees.map(t=>[t.x,t.y,t.w]))'));
+ }
+ assert.ok(new Set(layouts).size>1);
+});
