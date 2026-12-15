@@ -437,3 +437,23 @@ test('defense outdoor trees are sparse on both sides and leave all spawn lanes a
  }
  assert.ok(new Set(layouts).size>1);
 });
+
+test('perimeter artwork repeats without stretching or changing wall colliders',()=>{
+ const h=start();h.run(`
+ const walls=covers.filter(c=>c.defensePerimeter),before=JSON.stringify(walls);
+ COVER_IMG.maze_wall={complete:true,naturalWidth:256,naturalHeight:82};
+ COVER_IMG.maze_wall_vertical={complete:true,naturalWidth:125,naturalHeight:768};
+ let wallDraws=[];g.drawImage=(...args)=>wallDraws.push(args);
+ const horizontal=walls.filter(c=>c.w>c.h).sort((a,b)=>b.w-a.w)[0];
+ drawCoverAsset(horizontal);const horizontalDraws=wallDraws;wallDraws=[];
+ const vertical=walls.find(c=>c.h>c.w);drawCoverAsset(vertical);const verticalDraws=wallDraws;
+ `);
+ assert.ok(h.run('horizontalDraws.length>2'));
+ assert.ok(h.run('horizontalDraws.every(a=>Math.abs(a[7]/a[3]-a[8]/a[4])<1e-9)'));
+ assert.ok(h.run('Math.abs(horizontalDraws.reduce((sum,a)=>sum+a[7],0)-horizontal.w)<1e-7'));
+ assert.ok(h.run('horizontalDraws.at(-1)[3]<256'));
+ assert.ok(h.run('verticalDraws.length>3'));
+ assert.ok(h.run('verticalDraws.slice(0,-1).every(a=>Math.abs(a[7]/a[3]-a[8]/a[4])<1e-9)'));
+ assert.ok(h.run('Math.abs(verticalDraws.reduce((sum,a)=>sum+a[8],0)-vertical.h)<1e-7'));
+ assert.equal(h.run('JSON.stringify(walls)'),h.run('before'));
+});
