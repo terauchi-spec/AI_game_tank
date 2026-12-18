@@ -487,7 +487,7 @@ test('generator smoke reuses six bounded puffs, follows the fitted chimney and d
  drawDefenseGeneratorSmoke(cx,cy);const sharedSmoke=defenseSmokeSprite;
  `);
  assert.equal(h.run('smokeDraws.length'),6);
- assert.equal(h.run('smokeDraws.every(({a,alpha})=>a[0]===sharedSmoke&&a[3]<=42&&a[4]<=42&&alpha>=0&&alpha<=.45)'),true);
+ assert.equal(h.run('smokeDraws.every(({a,alpha})=>a[0]===sharedSmoke&&a[3]<=42&&a[4]<=42&&alpha>=0&&alpha<=.85)'),true);
  assert.equal(h.run('smokeDraws.every(({a})=>Math.abs(a[1]+a[3]/2-chimneyX)<=8&&chimneyY-(a[2]+a[4]/2)>=0&&chimneyY-(a[2]+a[4]/2)<100)'),true);
  h.run('smokeDraws=[];defenseState.smokeTime=2.999;drawDefenseGeneratorSmoke(cx,cy)');
  assert.equal(h.run('defenseSmokeSprite===sharedSmoke'),true);
@@ -504,4 +504,13 @@ test('generator smoke advances during grace and defense, freezes when paused and
  h.run("state='play';defenseState.phase='defend';updateDefenseMission(3.25)");assert.equal(h.run('defenseState.smokeTime'),.75);
  h.run('reset(false)');assert.equal(h.run('defenseState.smokeTime'),0);
  h.run('updateDefenseMission(1)');assert.equal(h.run('defenseState.smokeTime'),0);
+});
+
+
+test('generator smoke draws after indoor lighting on both mobile and desktop rendering paths',()=>{
+ for(const touch of [false,true]){
+  const h=createGameEngine(root,{touch,width:390,height:844});
+  h.run("defenseTest=true;stageMode='indoor';indoorBeginner=false;reset(false);beginDefenseInvasion();const layers=[];drawInfiltrationLighting=()=>layers.push('lighting');drawDefenseGeneratorSmoke=()=>layers.push('smoke');draw()");
+  assert.equal(h.run("layers.join(',')"),'lighting,smoke');
+ }
 });

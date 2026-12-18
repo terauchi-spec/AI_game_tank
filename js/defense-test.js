@@ -481,14 +481,14 @@ function drawDefenseGeneratorSmoke(cx,cy){
  if(!defenseSmokeSprite){
   defenseSmokeSprite=document.createElement('canvas');defenseSmokeSprite.width=defenseSmokeSprite.height=64;
   const c=defenseSmokeSprite.getContext('2d'),shade=c.createRadialGradient(32,32,2,32,32,31);
-  shade.addColorStop(0,'rgba(172,178,174,.7)');shade.addColorStop(.5,'rgba(154,162,156,.4)');shade.addColorStop(1,'rgba(145,154,148,0)');
+  shade.addColorStop(0,'rgba(48,52,49,.95)');shade.addColorStop(.5,'rgba(78,84,79,.75)');shade.addColorStop(1,'rgba(96,104,98,0)');
   c.fillStyle=shade;c.fillRect(0,0,64,64);
  }
  g.save();g.imageSmoothingEnabled=true;
  for(let i=0;i<6;i++){
   const age=(d.smokeTime/3+i/6)%1,size=16+age*26;
   const drift=Math.sin(age*4+i)*age*8;
-  g.globalAlpha=.45*Math.min(1,age*8)*(1-age);
+  g.globalAlpha=.85*Math.min(1,age*8)*(1-age);
   g.drawImage(defenseSmokeSprite,x+drift-size/2,y-age*100-size/2,size,size);
  }
  g.restore();
