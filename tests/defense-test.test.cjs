@@ -457,3 +457,23 @@ test('perimeter artwork repeats without stretching or changing wall colliders',(
  assert.ok(h.run('Math.abs(verticalDraws.reduce((sum,a)=>sum+a[8],0)-vertical.h)<1e-7'));
  assert.equal(h.run('JSON.stringify(walls)'),h.run('before'));
 });
+
+test('defense windows leave a wall gap beside entrances and remove their obsolete glass colliders',()=>{
+ let removed=0,retained=0;
+ for(const seed of [7,17,42,87,120,250,345,500]){
+ const h=createGameEngine(root,{seed});h.run(`
+ defenseTest=true;stageMode='indoor';indoorBeginner=false;
+ let originalWindows;const originalSetup=setupDefenseWorld;
+ setupDefenseWorld=()=>{originalWindows=[...indoorWorld.floors[0].windows];originalSetup();};reset(false);
+ const f=indoorWorld.floors[0],gates=defenseState.gates;
+ const close=q=>gates.some(g=>Math.abs(q.x-g.x)<g.w/2+(q.vertical?13:33)+32&&Math.abs(q.y-g.y)<35+(q.vertical?30:20)+32);
+ `);
+ assert.equal(h.run('f.windows.every(q=>!close(q))'),true);
+ assert.equal(h.run('originalWindows.filter(q=>!close(q)).every(q=>f.windows.includes(q))'),true);
+ assert.equal(h.run('covers.filter(c=>c.indoorWindow).every(c=>f.windows.includes(c.window))'),true);
+ assert.equal(h.run('gates.length===3&&gates.every(g=>!hitsC(g.x,g.y,8))'),true);
+ assert.equal(h.run('originalWindows.filter(q=>close(q)).every(q=>!covers.includes(q.cover)&&!f.windows.includes(q))'),true);
+ removed+=h.run('originalWindows.length-f.windows.length');retained+=h.run('f.windows.length');
+ }
+ assert.ok(removed>0);assert.ok(retained>0);
+});

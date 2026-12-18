@@ -34,6 +34,15 @@ function setupDefenseWorld(){
  indoorShuffle(candidates,R);const gates=[];
  // Select any three candidates; a single side may contain all entrances.
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
+ // Reserve a visible wall section between each window and the new entrances.
+ // The replacement perimeter below seals removed windows without changing the gates.
+ f.windows=f.windows.filter(q=>{
+  const halfW=q.vertical?13:33,halfH=q.vertical?30:20;
+  const rect={x:q.x-halfW,y:q.y-halfH,w:halfW*2,h:halfH*2};
+  return !gates.some(g=>ov2(rect,{x:g.x-g.w/2,y:g.y-35,w:g.w,h:70},32));
+ });
+ const retainedWindows=new Set(f.windows);
+ covers=covers.filter(c=>!c.indoorWindow||retainedWindows.has(c.window));
  // Replace the generated outer walls, rather than layering a second perimeter.
  const onX=(c,x)=>Math.abs(c.x+c.w/2-x)<.01,onY=(c,y)=>Math.abs(c.y+c.h/2-y)<.01;
  const horizontal=covers.find(c=>c.indoorWall&&onY(c,fp.y));
