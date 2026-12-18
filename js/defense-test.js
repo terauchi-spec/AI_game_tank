@@ -481,14 +481,14 @@ function drawDefenseGeneratorSmoke(cx,cy){
  if(!defenseSmokeSprite){
   defenseSmokeSprite=document.createElement('canvas');defenseSmokeSprite.width=defenseSmokeSprite.height=64;
   const c=defenseSmokeSprite.getContext('2d'),shade=c.createRadialGradient(32,32,2,32,32,31);
-  shade.addColorStop(0,'rgba(48,52,49,.95)');shade.addColorStop(.5,'rgba(78,84,79,.75)');shade.addColorStop(1,'rgba(96,104,98,0)');
+  shade.addColorStop(0,'rgba(255,255,255,.98)');shade.addColorStop(.5,'rgba(245,248,246,.85)');shade.addColorStop(1,'rgba(235,242,238,0)');
   c.fillStyle=shade;c.fillRect(0,0,64,64);
  }
  g.save();g.imageSmoothingEnabled=true;
  for(let i=0;i<6;i++){
   const age=(d.smokeTime/3+i/6)%1,size=16+age*26;
   const drift=Math.sin(age*4+i)*age*8;
-  g.globalAlpha=.85*Math.min(1,age*8)*(1-age);
+  g.globalAlpha=.95*Math.min(1,age*8)*(1-age);
   g.drawImage(defenseSmokeSprite,x+drift-size/2,y-age*100-size/2,size,size);
  }
  g.restore();
@@ -513,9 +513,11 @@ function drawDefenseMission(){
  syncDefensePlacement();const hud=document.getElementById('missionHud');if(hud)hud.style.display='none';
  if(!isDefenseTest()||defenseState.phase==='prepare'||!['play','paused','defenseEnding'].includes(state))return;
  const d=defenseState;g.save();g.setTransform(1,0,0,1,0,0);g.textAlign='center';
- drawDefenseStatusHud(d);
  const q=d.generator,x=q.x+q.w/2-camX,y=q.y-cam-18;
  g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);
+ // Exhaust overlays the generator's world health bar; the corner HUD stays above it.
+ g.save();g.translate(-camX,-cam);drawDefenseGeneratorSmoke(camX,cam);g.restore();
+ drawDefenseStatusHud(d);
  g.restore();drawInfiltrationAlarmOverlay(false);if(state==='defenseEnding')drawDefenseEnding();
 }
 for(const kind of ['crate','barrel','turret','ally','commander'])document.getElementById('defensePlace_'+kind).addEventListener('click',()=>{
