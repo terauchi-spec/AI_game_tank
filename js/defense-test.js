@@ -2,7 +2,7 @@
 const DEFENSE_TEST_STAGE={id:'defenseTest',name:'防衛（中級）',target:'大型発電機を3分防衛'};
 const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=100;
 const DEFENSE_TURRET_SCAN_RANGE=384,DEFENSE_TURRET_FIRE_RANGE=408,DEFENSE_TURRET_HALF_ARC=31.5*Math.PI/180;
-let defenseState=null;
+let defenseState=null,defenseSmokeSprite=null;
 function isDefenseTest(){return defenseTest&&stageMode==='indoor'&&!!defenseState;}
 function defenseCutWall(c,gap){
  if(!ov2(c,gap,0))return[c];
@@ -72,7 +72,7 @@ function setupDefenseWorld(){
  f.props=f.props.filter(q=>covers.includes(q));covers.push(generator);f.props.push(generator);
 
  defenseCancelPlanGesture();
- defenseState={outdoorBounds,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
+ defenseState={outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
   spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:5,ally:12,commander:4}};
  setupDefenseApproaches(f,room);
  setupDefenseOutdoorTrees(f,outdoorBounds,gates);
@@ -207,6 +207,7 @@ function updateDefenseMission(dt){
  const d=defenseState,b=d.outdoorBounds;
  indoorClampToFloor(p,{x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top},p.tank?24:10);updateInfiltrationDoors(dt);
  if(d.phase==='prepare'){syncDefensePlacement();return;}
+ d.smokeTime=(d.smokeTime+dt)%3;
  if(d.phase==='grace'){const used=Math.min(dt,d.grace);d.grace=Math.max(0,d.grace-dt);if(d.grace>1e-9)return;d.grace=0;d.phase='defend';d.spawnT=6;defenseSpawnWave();say('敵の侵攻開始！3分間、発電機を守れ');dt=Math.max(0,dt-used);}
  if(d.phase!=='defend')return;
  d.generatorQuietT=Math.max(0,(d.generatorQuietT||0)-dt);if(d.generatorQuietT<=0){d.generatorHitCount=0;if(indoorWorld?.alarm)indoorWorld.alarm.active=false;}else if(indoorWorld?.alarm?.active)indoorWorld.alarm.elapsed+=dt;
@@ -465,6 +466,33 @@ function defensePlanZoom(zoom){
 document.getElementById('defenseZoomToggle').addEventListener('click',()=>{if(defensePlanActive()){defenseState.planPanX=defenseState.planPanY=0;defensePlanZoom(defenseState.planZoom===1?2:1);}});
 document.getElementById('defensePan').addEventListener('click',()=>{if(defensePlanActive()){defenseCancelPlanGesture();defenseState.planNotice=null;defenseState.deleteMode=false;defenseState.selection=null;syncDefensePlacement();}});
 document.getElementById('defenseDelete').addEventListener('click',()=>{if(defensePlanActive()){defenseCancelPlanGesture();defenseState.planNotice=null;defenseState.deleteMode=!defenseState.deleteMode;defenseState.selection=null;syncDefensePlacement();}});
+// Six analytic puffs share one tiny raster: no particles, filters or per-frame allocations.
+function drawDefenseGeneratorSmoke(cx,cy){
+ if(!isDefenseTest())return;
+ const d=defenseState,q=d.generator;
+ if(d.hp<=0||(d.phase!=='grace'&&d.phase!=='defend'))return;
+ if(q.x+q.w+40<cx||q.x-40>cx+W||q.y+q.h<cy||q.y-125>cy+H)return;
+ const image=indoorPropImage('generator');if(!image)return;
+ const scale=Math.min(q.w/image.naturalWidth,q.h/image.naturalHeight);
+ const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+ // Chimney mouth in the original 253 x 384 artwork, using the prop's fitted scale.
+ const x=q.x+(q.w-w)/2+w*(197/253),y=q.y+(q.h-h)/2+h*(14/384);
+ if(x+45<cx||x-45>cx+W||y+25<cy||y-125>cy+H)return;
+ if(!defenseSmokeSprite){
+  defenseSmokeSprite=document.createElement('canvas');defenseSmokeSprite.width=defenseSmokeSprite.height=64;
+  const c=defenseSmokeSprite.getContext('2d'),shade=c.createRadialGradient(32,32,2,32,32,31);
+  shade.addColorStop(0,'rgba(172,178,174,.7)');shade.addColorStop(.5,'rgba(154,162,156,.4)');shade.addColorStop(1,'rgba(145,154,148,0)');
+  c.fillStyle=shade;c.fillRect(0,0,64,64);
+ }
+ g.save();g.imageSmoothingEnabled=true;
+ for(let i=0;i<6;i++){
+  const age=(d.smokeTime/3+i/6)%1,size=16+age*26;
+  const drift=Math.sin(age*4+i)*age*8;
+  g.globalAlpha=.45*Math.min(1,age*8)*(1-age);
+  g.drawImage(defenseSmokeSprite,x+drift-size/2,y-age*100-size/2,size,size);
+ }
+ g.restore();
+}
 function defenseHudLayout(){return{x:W-164,y:12,w:152,h:68,messageY:132};}
 function drawDefenseStatusHud(d){
  const b=defenseHudLayout(),urgent=d.phase!=='grace'&&d.remaining<30;

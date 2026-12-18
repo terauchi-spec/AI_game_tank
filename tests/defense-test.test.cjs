@@ -477,3 +477,31 @@ test('defense windows leave a wall gap beside entrances and remove their obsolet
  }
  assert.ok(removed>0);assert.ok(retained>0);
 });
+
+test('generator smoke reuses six bounded puffs, follows the fitted chimney and disappears after a 100px rise',()=>{
+ const h=start();h.run(`
+ beginDefenseInvasion();indoorPropImage=()=>({naturalWidth:253,naturalHeight:384});
+ const q=defenseState.generator,cx=q.x-40,cy=q.y-120;
+ let smokeDraws=[];g.drawImage=(...a)=>smokeDraws.push({a,alpha:g.globalAlpha});
+ const chimneyX=q.x+q.w*197/253,chimneyY=q.y+q.h*14/384;
+ drawDefenseGeneratorSmoke(cx,cy);const sharedSmoke=defenseSmokeSprite;
+ `);
+ assert.equal(h.run('smokeDraws.length'),6);
+ assert.equal(h.run('smokeDraws.every(({a,alpha})=>a[0]===sharedSmoke&&a[3]<=42&&a[4]<=42&&alpha>=0&&alpha<=.45)'),true);
+ assert.equal(h.run('smokeDraws.every(({a})=>Math.abs(a[1]+a[3]/2-chimneyX)<=8&&chimneyY-(a[2]+a[4]/2)>=0&&chimneyY-(a[2]+a[4]/2)<100)'),true);
+ h.run('smokeDraws=[];defenseState.smokeTime=2.999;drawDefenseGeneratorSmoke(cx,cy)');
+ assert.equal(h.run('defenseSmokeSprite===sharedSmoke'),true);
+ assert.ok(h.run('smokeDraws[0].alpha<.001'));
+ assert.ok(h.run('chimneyY-(smokeDraws[0].a[2]+smokeDraws[0].a[4]/2)>99'));
+ h.run('smokeDraws=[];drawDefenseGeneratorSmoke(cx+W+1000,cy)');assert.equal(h.run('smokeDraws.length'),0);
+ h.run('defenseState.hp=0;drawDefenseGeneratorSmoke(cx,cy)');assert.equal(h.run('smokeDraws.length'),0);
+});
+
+test('generator smoke advances during grace and defense, freezes when paused and resets with the stage',()=>{
+ const h=start();assert.equal(h.run('defenseState.smokeTime'),0);
+ h.run('beginDefenseInvasion();updateDefenseMission(.5)');assert.equal(h.run('defenseState.smokeTime'),.5);
+ h.run("state='paused';updateDefenseMission(1)");assert.equal(h.run('defenseState.smokeTime'),.5);
+ h.run("state='play';defenseState.phase='defend';updateDefenseMission(3.25)");assert.equal(h.run('defenseState.smokeTime'),.75);
+ h.run('reset(false)');assert.equal(h.run('defenseState.smokeTime'),0);
+ h.run('updateDefenseMission(1)');assert.equal(h.run('defenseState.smokeTime'),0);
+});
