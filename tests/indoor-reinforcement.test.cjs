@@ -42,6 +42,27 @@ test('indoor reinforcement cap, cooldown on rejected requests and floor-specific
 test('defense planning soldiers do not consume the reinforcement skill roster',()=>{
  const h=setup('defense');h.run('for(let i=0;i<12;i++)allies.push({x:p.x,y:p.y,alive:true,chute:0,defensePlaced:true,slot:i});summonAlly()');
  assert.equal(h.run('allies.length'),13);assert.equal(h.run('allies.at(-1).chute'),3);assert.equal(h.run('allies.at(-1).slot'),0);
- assert.equal(h.run('allies.at(-1).defenseHp'),3);
+ assert.equal(h.run('allies.at(-1).defenseHp'),h.run('allies.at(-1).frontCommander?3:1'));
  h.run('for(let i=0;i<5;i++)summonAlly()');assert.equal(h.run('allies.filter(a=>!a.defensePlaced).length'),5);
+});
+
+
+test('only normal green skill reinforcements in defense have one HP; placed units and commanders keep three',()=>{
+ const h=setup('defense');h.run(`
+  assignFrontlineAllyRole=a=>{a.frontCommander=false;return a;};
+  summonAlly();const green=allies.at(-1);
+  assignFrontlineAllyRole=a=>{a.frontCommander=true;return a;};
+  summonAlly();const commander=allies.at(-1);
+  const otherDrop=spawnParachuteAlly(p.x,p.y-320,p.y,4,false);
+  let placed=null;
+ `);
+ h.run(`defenseState.phase='prepare';for(let y=fp.y+80;y<fp.y+fp.h-80&&!placed;y+=80)for(let x=fp.x+80;x<fp.x+fp.w-80&&!placed;x+=80)if(defensePlace('ally',x,y))placed=allies.at(-1);`);
+ assert.equal(h.run('green.defenseHp'),1);assert.equal(h.run('commander.defenseHp'),3);
+ assert.equal(h.run('otherDrop.defenseHp'),3);assert.equal(h.run('placed.defenseHp'),3);
+ assert.equal(h.run('defenseAllySurvives(green)'),false);assert.equal(h.run('green.defenseHp'),0);
+ assert.equal(h.run('defenseAllySurvives(placed)'),true);assert.equal(h.run('defenseAllySurvives(placed)'),true);assert.equal(h.run('defenseAllySurvives(placed)'),false);
+});
+test('normal reinforcements outside defense retain their existing health handling',()=>{
+ const h=setup('infiltration');h.run('assignFrontlineAllyRole=a=>{a.frontCommander=false;return a;};summonAlly()');
+ assert.equal(h.run('allies[0].defenseHp'),undefined);
 });
