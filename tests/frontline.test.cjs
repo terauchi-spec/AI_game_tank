@@ -665,7 +665,7 @@ test('north boundary allows sideways movement, clamps large forward steps and le
 });
 
 test('skill reinforcements roll commanders at the one-in-fifteen threshold in every stage',()=>{
- const c=harness();for(const mode of ['front','base','beginner','indoor'])for(const roll of [0,1/15-1e-8,1/15,.2,.9999]){
+ const c=harness();Object.assign(c,{indoorWorld:{currentFloor:0},parachuteLandingSpot:a=>({x:a.x,y:a.landY})});for(const mode of ['front','base','beginner','indoor'])for(const roll of [0,1/15-1e-8,1/15,.2,.9999]){
   c.stageMode=mode;c.allies=[];c.R=()=>roll;c.summonAlly();assert.equal(c.allies[0].frontCommander,roll<1/15);
  }
 });

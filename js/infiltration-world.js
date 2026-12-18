@@ -2873,6 +2873,21 @@ function infiltrationFloorBounds(){
   const fp=floor.footprint,pad=floor.number===1?INDOOR_FORECOURT_DEPTH:0;
   return{left:fp.x,right:fp.x+fp.w,top:fp.y-pad,bottom:fp.y+fp.h+pad};
 }
+// Reinforcement drops stay on their assigned floor, including defense's outdoor apron.
+function indoorParachuteLandingBounds(ally){
+ if(typeof isDefenseTest==='function'&&isDefenseTest())return defenseState.outdoorBounds;
+ const floor=indoorWorld?.floors[(ally.indoorFloor||indoorWorld.currentFloor+1)-1];if(!floor)return null;
+ const f=floor.footprint,pad=floor.number===1?INDOOR_FORECOURT_DEPTH:0;
+ return{left:f.x,right:f.x+f.w,top:f.y-pad,bottom:f.y+f.h+pad};
+}
+// Draw airborne reinforcements above lighting and outside the floor scene's clip.
+function drawIndoorAllyParachutes(cx,cy){
+ if(!indoorWorld)return;
+ g.save();g.translate(-cx,-cy);
+ for(const ally of allies)if(ally.alive&&ally.chute>0&&(!ally.indoorFloor||ally.indoorFloor===indoorWorld.currentFloor+1)&&
+  drawBoundsInView(ally.x-50,ally.y-100,100,140,cx,cy,0))drawAllyParachute(ally);
+ g.restore();
+}
 function clipRescueFloorScene(cx,cy){
   const bounds=infiltrationFloorBounds();if(!bounds)return;
   // Leave space for wall and sprite overhang, inside the gap between floors.
