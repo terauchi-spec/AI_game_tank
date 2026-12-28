@@ -72,9 +72,11 @@ test('player can leave and reenter beginner defense through the north entrances'
 
 
 test('switching from beginner back to intermediate restores the generator and turret palette',()=>{
- const h=start();assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（初級）：軍需物資');
- h.run('defenseBeginner=false;reset(false)');
+ const h=start();h.run('syncDefensePlacement()');assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（初級）：軍需物資');
+ assert.equal(h.nodes.get('defensePlanLegend').textContent,'黄色：軍需物資 ／ 緑：味方兵 ／ 橙：指揮官');
+ h.run('defenseBeginner=false;reset(false);syncDefensePlacement()');
  assert.equal(h.run('defenseState.generator.propArt'),'generator');assert.equal(h.run('defenseState.gates.length'),3);
  assert.equal(h.run('defenseState.stock.turret'),5);assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
  assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（中級）：大型発電機');
+ assert.equal(h.nodes.get('defensePlanLegend').textContent,'黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官');
 });

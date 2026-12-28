@@ -328,6 +328,7 @@ function syncDefensePlacement(){
  document.body.classList.toggle('defense-planning',visible);
  if(!visible){defenseCancelPlanGesture();return;}
  const d=defenseState;
+ document.getElementById('defensePlanLegend').textContent=d.beginner?'黄色：軍需物資 ／ 緑：味方兵 ／ 橙：指揮官':'黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官';
  document.getElementById('defenseDelete').setAttribute('aria-pressed',String(d.deleteMode));
  document.getElementById('defenseDelete').setAttribute('aria-label','削除 '+(d.deleteMode?'ON':'OFF'));
  document.getElementById('defenseDelete').title='削除 '+(d.deleteMode?'ON':'OFF');
