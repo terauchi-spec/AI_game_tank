@@ -914,7 +914,7 @@ let indoorShadeCanvas=null,indoorShadeCtx=null,indoorLightStamp=null,indoorShade
 // 天井灯は床に落ちる固定光。暗所は視認性を落とすが、完全な真っ暗にはしない。
 const INDOOR_LIGHT_RADIUS=185;
 function indoorLightLevel(x,y){
-  if(!indoorWorld)return 1;
+  if(!indoorWorld||typeof isDefenseBeginner==='function'&&isDefenseBeginner())return 1;
   let near=Infinity,withinFloor=false;
   for(const f of indoorWorld.floors){
     if(y<f.footprint.y-260||y>f.footprint.y+f.footprint.h+INDOOR_FORECOURT_DEPTH)continue;
@@ -947,6 +947,7 @@ function indoorLightingStamp(){
 }
 // Shared static mask painter, also used once to compensate a destroyed wall scar.
 function indoorPaintLightingMask(q,left,top,mw,mh){
+    if(typeof isDefenseBeginner==='function'&&isDefenseBeginner()){q.clearRect(0,0,mw,mh);return;}
     const r=INDOOR_LIGHT_RADIUS,stamp=indoorLightingStamp();
     q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,mw,mh);
     const daylightExterior=indoorWorld.commandFacility&&indoorWorld.currentFloor===0;
@@ -976,6 +977,7 @@ function indoorPaintLightingMask(q,left,top,mw,mh){
     if(daylightExterior)q.restore();
 }
 function indoorWallGroundSprite(mark){
+ if(typeof isDefenseBeginner==='function'&&isDefenseBeginner())return buildingShadowSprite('indoorWall');
  if(mark.indoorShadowRaster)return mark.indoorShadowRaster;
  const c=document.createElement('canvas'),mask=document.createElement('canvas');
  c.width=mask.width=Math.max(1,Math.ceil(mark.w));c.height=mask.height=Math.max(1,Math.ceil(mark.h));
@@ -995,7 +997,7 @@ function indoorWallGroundSprite(mark){
  mark.indoorShadowRaster=c;return c;
 }
 function drawInfiltrationLighting(cx,cy){
-  if(!indoorWorld||!gm)return;
+  if(!indoorWorld||!gm||typeof isDefenseBeginner==='function'&&isDefenseBeginner())return;
   // One bounded, overscanned mask. Static lighting is rebuilt only when the
   // viewport approaches its edge, rather than composited and transferred each frame.
   // Match the main Canvas backing settings, especially on readback-first iPhones.

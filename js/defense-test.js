@@ -15,6 +15,31 @@ function defenseCutWall(c,gap){
  if(c.y+c.h>gap.y+gap.h)out.push({...c,x:Math.max(c.x,gap.x),y:gap.y+gap.h,w:Math.min(c.x+c.w,gap.x+gap.w)-Math.max(c.x,gap.x),h:c.y+c.h-gap.y-gap.h});
  return out.filter(q=>q.w>0&&q.h>0);
 }
+function defenseBeginnerSupplyRoom(f,gate){
+ const nav=f.navigation,start=indoorGuardCell(nav,{x:gate.x,y:gate.y+24});
+ const distances=Array(35).fill(Infinity),queue=[start];distances[start]=0;
+ for(let at=0;at<queue.length;at++)for(const next of nav.neighbors[queue[at]])if(!Number.isFinite(distances[next])){
+  distances[next]=distances[queue[at]]+1;queue.push(next);
+ }
+ const ranked=f.rooms.map(room=>({room,distance:Math.min(...room.tiles.map(t=>distances[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]))}))
+  .filter(q=>Number.isFinite(q.distance)).sort((a,b)=>b.distance-a.distance||b.room.y-a.room.y||b.room.w*b.room.h-a.room.w*a.room.h);
+ for(const {room} of ranked){
+  let best=null;
+  // Fit in the actual tile union, keeping a walking margin and the original 2:1 artwork ratio.
+  const centers=[{x:room.x+room.w/2,y:room.y+room.h/2},...room.tiles.map(t=>({x:t.x+t.w/2,y:t.y+t.h/2}))];
+  for(const center of centers){
+   let lo=0,hi=1;
+   for(let i=0;i<16;i++){
+    const scale=(lo+hi)/2,w=280*scale+80,h=140*scale+80,x=center.x-w/2,y=center.y-h/2;
+    const area=room.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(x+w,t.x+t.w)-Math.max(x,t.x))*Math.max(0,Math.min(y+h,t.y+t.h)-Math.max(y,t.y)),0);
+    if(area>=w*h-1e-6)lo=scale;else hi=scale;
+   }
+   if(!best||lo>best.scale)best={room,center,scale:lo,rect:{x:center.x-140*lo,y:center.y-70*lo,w:280*lo,h:140*lo}};
+  }
+  if(best?.scale>.1)return best;
+ }
+ throw Error('防衛初級：入口から離れた物資室を配置できません');
+}
 function setupDefenseWorld(){
  const beginner=isDefenseBeginner();
  if(!beginner)loadDefenseTurretArt();
@@ -37,8 +62,8 @@ function setupDefenseWorld(){
  indoorShuffle(candidates,R);const gates=[];
  // Select any three candidates; a single side may contain all entrances.
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
- // Beginner entrances are always the same two north-facing lanes.
- if(beginner)gates.splice(0,gates.length,...[.3,.7].map(t=>({x:fp.x+fp.w*t,y:fp.y,side:-1,w:82})));
+ // Morning beginner defense uses one broad north entrance.
+ if(beginner)gates.splice(0,gates.length,{x:fp.x+fp.w/2,y:fp.y,side:-1,w:82*3});
  // Reserve a visible wall section between each window and the new entrances.
  // The replacement perimeter below seals removed windows without changing the gates.
  f.windows=f.windows.filter(q=>{
@@ -57,13 +82,14 @@ function setupDefenseWorld(){
  const perimeter=[{x:fp.x-vt/2,y:fp.y-ht/2,w:fp.w+vt,h:ht},{x:fp.x-vt/2,y:fp.y+fp.h-ht/2,w:fp.w+vt,h:ht},
   {x:fp.x-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht},{x:fp.x+fp.w-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht}];
  covers.push(...perimeter.map(q=>({...q,kd:1,indoorWall:true,defensePerimeter:true,hp:999999})));
- for(const gate of gates){const gap={x:gate.x-41,y:gate.y-35,w:82,h:70};covers=covers.flatMap(c=>c.indoorWall||c.indoorWindow?defenseCutWall(c,gap):[c]);}
- for(const gate of gates){const passage={x:gate.x-50,y:gate.side<0?gate.y:gate.y-120,w:100,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
+ for(const gate of gates){const gap={x:gate.x-gate.w/2,y:gate.y-35,w:gate.w,h:70};covers=covers.flatMap(c=>c.indoorWall||c.indoorWindow?defenseCutWall(c,gap):[c]);}
+ for(const gate of gates){const passage={x:gate.x-(gate.w+18)/2,y:gate.side<0?gate.y:gate.y-120,w:gate.w+18,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
  f.props=f.props.filter(c=>covers.includes(c));
  f.openings=gates;f.entrances=gates.map(q=>({x:q.x,y:q.y}));f.entrance=f.entrances[0];f.emergency=null;
  // The defense layout reserves the central 3x3-cell room before walls/navigation are built.
- const center={x:fp.x+fp.w/2,y:fp.y+fp.h/2};
- const room=f.rooms.find(r=>r.tiles.some(t=>center.x>=t.x&&center.x<t.x+t.w&&center.y>=t.y&&center.y<t.y+t.h));
+ const supply=beginner?defenseBeginnerSupplyRoom(f,gates[0]):null;
+ const center=supply?.center||{x:fp.x+fp.w/2,y:fp.y+fp.h/2};
+ const room=supply?.room||f.rooms.find(r=>r.tiles.some(t=>center.x>=t.x&&center.x<t.x+t.w&&center.y>=t.y&&center.y<t.y+t.h));
  if(!room)throw Error('防衛ステージ：中央の発電室がありません');
  room.name=beginner?'物資室':'発電室';room.purpose=beginner?'storage':'utilities';
  const original=f.props.find(q=>q.propKind==='generator'||q.propArt==='generator');
@@ -71,16 +97,16 @@ function setupDefenseWorld(){
  const originalHeight=INDOOR_PROP_LENGTH.generator;
  const generator={...(original||{}),x:center.x-originalWidth,y:center.y-originalHeight,w:originalWidth*2,h:originalHeight*2,
   kd:1,indoorProp:true,propKind:'generator',propArt:'generator',propZone:'room',roomId:room.id,purpose:'utilities',hp:999999,defenseGenerator:true};
- if(beginner)Object.assign(generator,{x:center.x-140,y:center.y-70,w:280,h:140,propKind:'defense_supplies',propArt:'defense_supplies',purpose:'storage',defenseSupply:true});
+ if(beginner)Object.assign(generator,{...supply.rect,propKind:'defense_supplies',propArt:'defense_supplies',purpose:'storage',defenseSupply:true});
  if(beginner)indoorPropImage('defense_supplies');
  const margin={x:generator.x-24,y:generator.y-24,w:generator.w+48,h:generator.h+48};
- if(![margin,{x:margin.x+margin.w,y:margin.y+margin.h,w:0,h:0}].every(q=>room.tiles.some(t=>q.x>=t.x&&q.x<=t.x+t.w&&q.y>=t.y&&q.y<=t.y+t.h)))throw Error('防衛ステージ：発電機が中央の部屋に収まりません');
+ if(!beginner&&![margin,{x:margin.x+margin.w,y:margin.y+margin.h,w:0,h:0}].every(q=>room.tiles.some(t=>q.x>=t.x&&q.x<=t.x+t.w&&q.y>=t.y&&q.y<=t.y+t.h)))throw Error('防衛ステージ：発電機が中央の部屋に収まりません');
  covers=covers.filter(q=>!q.indoorProp||!ov2(q,room,0)&&q.propKind!=='generator'&&q.propArt!=='generator');
  f.props=f.props.filter(q=>covers.includes(q));covers.push(generator);f.props.push(generator);
 
  defenseCancelPlanGesture();
  defenseState={beginner,targetName:beginner?'軍需物資':'大型発電機',outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
-  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:beginner?0:5,ally:12,commander:4}};
+  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:beginner?0:5,ally:beginner?6:12,commander:4}};
  setupDefenseApproaches(f,room);
  setupDefenseOutdoorTrees(f,outdoorBounds,gates);
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(fp.x+fp.w/2,fp.y+fp.h/2,Math.max(fp.w,fp.h));
@@ -102,7 +128,7 @@ function setupDefenseOutdoorTrees(f,bounds,gates){
   for(let attempt=0;attempt<160&&placed<4;attempt++){
    const size=TREE_BOX*(.85+random()*.25),half=size/2;
    const cy=top+100+half+random()*Math.max(0,bottom-top-200-size),cx=48+half+random()*(WW-96-size);
-   if(gates.some(g=>g.side===side&&Math.abs(cx-g.x)<120+size*.37+18))continue;
+   if(gates.some(g=>g.side===side&&Math.abs(cx-g.x)<Math.max(120,g.w/2)+size*.37+18))continue;
    if(trees.some(t=>Math.hypot(cx-t.x-t.w/2,cy-t.y-t.h/2)<145))continue;
    const tree={x:cx-half,y:cy-half,w:size,h:size,kd:6,indoorExterior:true,defenseOutdoorTree:true,hp:999999};
    trees.push(tree);placed++;
@@ -134,13 +160,13 @@ function defensePlacementValid(kind,x,y,ignore=null){
  const d=defenseState,f=indoorWorld.floors[0].footprint,{rect,radius}=defensePlacementGeometry(kind,x,y);
  return !(rect.x<f.x+12||rect.x+rect.w>f.x+f.w-12||rect.y<f.y+12||rect.y+rect.h>f.y+f.h-12||
  nearbyCovers(x,y,radius+6).some(c=>circleHitsCover(x,y,radius,c))||nearbyObjects(x,y,radius+6).some(o=>o!==ignore&&circleHitsObject(x,y,radius,o))||circleHitsBase(x,y,radius,true)||inWaterAt(x,y,radius)||
- D({x,y},p)<radius+18||d.gates.some(q=>D(q,{x,y})<100)||cars.some(v=>v!==ignore&&D(v,{x,y})<radius+45)||allies.some(a=>a!==ignore&&a.alive&&D(a,{x,y})<radius+16));
+ D({x,y},p)<radius+18||d.gates.some(q=>d.beginner?Math.abs(x-q.x)<q.w/2+radius&&Math.abs(y-q.y)<100:D(q,{x,y})<100)||cars.some(v=>v!==ignore&&D(v,{x,y})<radius+45)||allies.some(a=>a!==ignore&&a.alive&&D(a,{x,y})<radius+16));
 }
 function defensePlace(kind,x,y,facing=defenseState?.facing){
  const d=defenseState;if(!isDefenseTest()||state!=='play'||d.phase!=='prepare'||!Object.hasOwn(d.stock,kind)||d.stock[kind]<=0)return false;
  const {rect,radius}=defensePlacementGeometry(kind,x,y);
  if(!defensePlacementValid(kind,x,y)){d.planNotice='ここには配置できません。壁・'+(d.beginner?'軍需物資':'発電機')+'・入口・他の配置物から離してください';say('ここには配置できない');return false;}
- if(['ally','commander'].includes(kind))allies.push({x,y,id:++allySeq,alive:true,chute:0,shotCd:.2,burstLeft:3,face:facing,defenseFacing:facing,slot:12-d.stock.ally,speedScale:1,frontCommander:kind==='commander',defenseKind:kind,defenseHome:{x,y},defenseHp:3,defensePlaced:true});
+ if(['ally','commander'].includes(kind))allies.push({x,y,id:++allySeq,alive:true,chute:0,shotCd:.2,burstLeft:3,face:facing,defenseFacing:facing,slot:(d.beginner?6:12)-d.stock.ally,speedScale:1,frontCommander:kind==='commander',defenseKind:kind,defenseHome:{x,y},defenseHp:3,defensePlaced:true});
  else if(kind==='turret')cars.push({...makeGunTower({x,y}),t:{...GUN_TOWER_TYPE,vmax:40,range:DEFENSE_TURRET_FIRE_RANGE},v:40,defenseFriendly:true,body:facing,aim:facing,defenseFacing:facing,defenseBurstLeft:5,defenseRestT:0,defenseScanT:0,defenseShotT:0});
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
@@ -150,14 +176,17 @@ function defenseSpawnWave(){
  const d=defenseState;if(d.phase!=='defend')return;
  // Hard cap limits path searches and rendering on phones; blocked gates defer arrivals.
  const cap=24*defenseWaveScale(),live=humans.filter(h=>h.alive);if(live.length>=cap)return;
- for(const gate of d.gates){
+ // Preserve beginner's two arrivals per wave while using the single entrance.
+ const arrivals=d.beginner?2:d.gates.length;
+ for(let lane=0;lane<arrivals;lane++){
+  const gate=d.gates[lane%d.gates.length];
   if(humans.filter(h=>h.alive).length>=cap)break;
-  const bounds=d.outdoorBounds;
-  const spot={x:Math.max(24,Math.min(WW-24,gate.x+(R()-.5)*240)),y:gate.side<0?bounds.top+12:bounds.bottom-12};
+  const bounds=d.outdoorBounds,entryOffset=d.beginner?(lane?1:-1)*gate.w/3:0;
+  const spot={x:Math.max(24,Math.min(WW-24,gate.x+entryOffset+(R()-.5)*(d.beginner?100:240))),y:gate.side<0?bounds.top+12:bounds.bottom-12};
   if(hitsC(spot.x,spot.y,9)||humans.some(h=>h.alive&&D(h,spot)<28))continue;
   const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=!d.beginner&&sequence%(elapsed>=60?3:5)===0,commander=defenseCommanderSpawn(elapsed,shield),elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
   humans.push({...spot,defenseShield:shield,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite,commander:commander?'blue':null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
-   path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,defenseEntering:true,
+   path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,...(d.beginner?{defenseGateOffset:entryOffset}:{}),defenseEntering:true,
    defenseApproach:{x:gate.x,y:gate.y+gate.side*55},defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
  }
  indoorWorld.floors[0].guards=humans;d.waves++;
@@ -250,10 +279,10 @@ function defenseMoveRaiderTo(h,goal,dt,speed,visible=null){
   const gates=defenseState.gates.filter(g=>g.side===side);
   const gate=gates.includes(h.defenseGate)?h.defenseGate:(gates.length?gates:defenseState.gates).reduce((a,b)=>D(h,a)<D(h,b)?a:b);
   h.defenseGate=gate;
-  const outerY=gate.y+gate.side*55;
+  const outerY=gate.y+gate.side*55,gateX=gate.x+(h.defenseGateOffset||0);
   // First get clear of the wall, then align with the opening, then cross it.
-  dest=Math.abs(h.x-gate.x)>8?{x:h.x,y:outerY}:{x:gate.x,y:gate.y-gate.side*64};
-  if(Math.abs(h.x-gate.x)>8&&Math.abs(h.y-outerY)<3)dest={x:gate.x,y:outerY};
+  dest=Math.abs(h.x-gateX)>8?{x:h.x,y:outerY}:{x:gateX,y:gate.y-gate.side*64};
+  if(Math.abs(h.x-gateX)>8&&Math.abs(h.y-outerY)<3)dest={x:gateX,y:outerY};
  }
  const distance=D(h,dest);if(distance<.01)return false;
  const angle=Math.atan2(dest.y-h.y,dest.x-h.x),step=Math.min(distance,speed*dt);
@@ -284,7 +313,7 @@ function updateDefenseRaider(h,dt){
  }
  if(h.defenseEntering){
   const gate=h.defenseGate;h.defenseMode='制圧';
-  defenseMoveRaiderTo(h,{x:gate.x,y:gate.y-gate.side*64},dt,72*speed);
+  defenseMoveRaiderTo(h,{x:gate.x+(h.defenseGateOffset||0),y:gate.y-gate.side*64},dt,72*speed);
   if(gate.side*(h.y-gate.y)<-30){h.defenseEntering=false;h.defenseApproach=null;}
   return true;
  }
@@ -614,6 +643,19 @@ function drawDefenseTurretFallback(v,x,y,angle){
 
 
 function setupDefenseApproaches(f,room){
+ if(defenseState.beginner){
+  // Use the random room's existing doors; never cut the intermediate's central-room doors here.
+  const inside=q=>room.tiles.some(t=>q.x>t.x&&q.x<t.x+t.w&&q.y>t.y&&q.y<t.y+t.h);
+  const approaches=[];
+  for(const door of f.doors){
+   if(door.outer)continue;
+   const dx=door.vertical?45:0,dy=door.vertical?0:45;
+   const a={x:door.x-dx,y:door.y-dy},b={x:door.x+dx,y:door.y+dy};
+   if(inside(a)!==inside(b))approaches.push(inside(a)?b:a);
+  }
+  if(!approaches.length)throw Error('防衛初級：物資室への入口がありません');
+  defenseState.approaches=indoorShuffle(approaches,R);return;
+ }
  const cx=room.x+room.w/2,cy=room.y+room.h/2;
  const added=[{x:cx,y:room.y,vertical:false,a:7,b:12,dx:0,dy:-65},
   {x:room.x,y:cy,vertical:true,a:15,b:16,dx:-65,dy:0},

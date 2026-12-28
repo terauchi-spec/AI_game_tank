@@ -23,27 +23,30 @@ test('beginner defends the same supplies image as capture beginner, without gene
  const h=start();h.run("const q=defenseState.generator;const image=indoorPropImage(q.propArt);let smokeDraws=0;g.drawImage=()=>smokeDraws++;beginDefenseInvasion();drawDefenseGeneratorSmoke(q.x,q.y)");
  assert.equal(h.run('image===COVER_IMG.frontline_cargo_small'),true);assert.equal(h.run('q.w/q.h'),2);
  h.run('image.naturalWidth=640;image.naturalHeight=320;const cargoDraws=[];g.drawImage=(...a)=>cargoDraws.push(a);drawInfiltrationPropSprite(q)');
- assert.equal(h.run('cargoDraws.length'),1);assert.equal(h.run('cargoDraws[0][1]'),h.run('q.x'));assert.equal(h.run('cargoDraws[0][3]'),280);assert.equal(h.run('cargoDraws[0][4]'),140);
+ assert.equal(h.run('cargoDraws.length'),1);assert.equal(h.run('cargoDraws[0][1]'),h.run('q.x'));assert.equal(h.run('cargoDraws[0][3]'),h.run('q.w'));assert.equal(h.run('cargoDraws[0][4]'),h.run('q.h'));
  assert.equal(h.run('q.defenseSupply'),true);assert.equal(h.run('smokeDraws'),0);assert.equal(h.run('defenseSmokeSprite'),null);
  h.run("defenseState.phase='prepare';syncDefensePlacement()");assert.equal(h.nodes.get('defensePlace_turret').hidden,true);
  assert.equal(h.run("defensePlace('turret',p.x,p.y)"),false);assert.equal(h.run('defenseState.stock.turret'),0);
- assert.equal(h.run('defenseState.stock.ally'),12);assert.equal(h.run('defenseState.stock.commander'),4);
+ assert.equal(h.run('defenseState.stock.ally'),6);assert.equal(h.run('defenseState.stock.commander'),4);
 });
-test('fixed north entrances stay open, connected to all rooms and separate from windows across layouts',()=>{
- for(const seed of [1,2,3,7,17,42,87,120,250,345,500,1000]){
+test('one triple-width north entrance stays open, connected to all rooms and separate from windows across layouts',()=>{
+ for(const seed of Array.from({length:80},(_,i)=>i+1)){
  const h=start(seed);h.run(`const f=indoorWorld.floors[0],grid=f.navigation.grid,fp=f.footprint;
  const entry=indoorGridPoint(grid,indoorGridSafePoint(grid,p)),seen=new Set([entry]),queue=[entry];
  for(let at=0;at<queue.length;at++){const id=queue[at],x=id%grid.cols,y=Math.floor(id/grid.cols);for(const next of [x>0?id-1:-1,x+1<grid.cols?id+1:-1,y>0?id-grid.cols:-1,y+1<grid.rows?id+grid.cols:-1])if(next>=0&&!grid.solid[next]&&!seen.has(next)){seen.add(next);queue.push(next);}}
  const reachable=q=>seen.has(indoorGridPoint(grid,indoorGridSafePoint(grid,q)));
  `);
- assert.equal(h.run('defenseState.gates.length'),2);
- assert.equal(h.run('defenseState.gates.every((q,i)=>q.side===-1&&q.y===fp.y&&Math.abs(q.x-fp.x-fp.w*[.3,.7][i])<1e-6&&!hitsC(q.x,q.y,8)&&!hitsC(q.x,q.y+35,8)&&reachable({x:q.x,y:q.y+64}))'),true,'gate seed '+seed);
+ assert.equal(h.run('defenseState.gates.length'),1);
+ assert.equal(h.run('defenseState.gates.every((q,i)=>q.w===246&&q.side===-1&&q.y===fp.y&&Math.abs(q.x-fp.x-fp.w*.5)<1e-6&&!hitsC(q.x,q.y,8)&&!hitsC(q.x,q.y+35,8)&&reachable({x:q.x,y:q.y+64}))'),true,'gate seed '+seed);
  assert.equal(h.run('f.rooms.every(r=>r.tiles.some(t=>reachable({x:t.x+t.w/2,y:t.y+t.h/2})))'),true,'room seed '+seed);
- assert.equal(h.run('f.windows.every(q=>defenseState.gates.every(grid=>Math.abs(q.x-grid.x)>=41+33+32||Math.abs(q.y-grid.y)>=85))'),true,'windows seed '+seed);
+ assert.equal(h.run('f.windows.every(q=>defenseState.gates.every(grid=>Math.abs(q.x-grid.x)>=123+33+32||Math.abs(q.y-grid.y)>=85))'),true,'windows seed '+seed);
  assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'player seed '+seed);
+ assert.equal(h.run('[-110,-82,0,82,110].every(dx=>!hitsC(defenseState.gates[0].x+dx,fp.y,8))'),true,'full opening seed '+seed);
+ assert.equal(h.run('defenseState.approaches.every(reachable)'),true,'approaches seed '+seed);
+ assert.equal(h.run('(()=>{const q=defenseState.generator,r=defenseState.generatorRoom,x=q.x-40,y=q.y-40,w=q.w+80,h=q.h+80;return r.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(x+w,t.x+t.w)-Math.max(x,t.x))*Math.max(0,Math.min(y+h,t.y+t.h)-Math.max(y,t.y)),0)>=w*h-1e-5;})()'),true,'supplies clearance seed '+seed);
  }
 });
-test('beginner enemy waves never contain shields in any phase and use only the two north entrances',()=>{
+test('beginner enemy waves never contain shields in any phase and use only the north entrance',()=>{
  const h=start();h.run("beginDefenseInvasion();updateDefenseMission(10);const waveRecords=[];for(const remaining of [180,100,50,1]){humans=[];defenseState.remaining=remaining;for(let i=0;i<20;i++){defenseSpawnWave();waveRecords.push(...humans);humans=[];}}");
  assert.ok(h.run('waveRecords.length>100'));assert.equal(h.run('waveRecords.some(h=>h.defenseShield)'),false);
  assert.equal(h.run('waveRecords.every(h=>h.defenseGate.side===-1&&h.indoorFloor===1)'),true);
@@ -58,13 +61,13 @@ test('supplies can be damaged and use the existing failure and success sequences
 });
 
 
-test('beginner raiders reach both fixed entrances from outside without wall penetration',()=>{
+test('beginner raiders reach the single broad entrance from outside without wall penetration',()=>{
  for(const seed of [7,17,42,87,120]){
   const h=start(seed);h.run("beginDefenseInvasion();defenseState.phase='defend';defenseSpawnWave();const arrivals=[...humans];for(let i=0;i<600;i++)for(const h of arrivals)if(h.defenseEntering)updateDefenseRaider(h,.05)");
   assert.equal(h.run('arrivals.length'),2);assert.equal(h.run('arrivals.every(h=>!h.defenseEntering)'),true,'seed '+seed);
  }
 });
-test('player can leave and reenter beginner defense through the north entrances',()=>{
+test('player can leave and reenter beginner defense through the north entrance',()=>{
  const h=start();h.run("beginDefenseInvasion();const gate=defenseState.gates[0];p.x=gate.x;p.y=gate.y+24;mv(p,0,-48,8)");
  assert.ok(h.run('p.y<gate.y'));
  h.run('mv(p,0,48,8)');assert.ok(h.run('p.y>gate.y'));
@@ -79,4 +82,48 @@ test('switching from beginner back to intermediate restores the generator and tu
  assert.equal(h.run('defenseState.stock.turret'),5);assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
  assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（中級）：大型発電機');
  assert.equal(h.nodes.get('defensePlanLegend').textContent,'黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官');
+});
+
+
+test('supplies occupy a room at the greatest walking distance from the entrance across random plans',()=>{
+ const signatures=new Set();
+ for(let seed=1;seed<=80;seed++){
+  const h=start(seed);
+  h.run(`const f=indoorWorld.floors[0],nav=f.navigation,gate=defenseState.gates[0];
+   const startCell=indoorGuardCell(nav,{x:gate.x,y:gate.y+24}),dist=Array(35).fill(Infinity),todo=[startCell];dist[startCell]=0;
+   for(let i=0;i<todo.length;i++)for(const n of nav.neighbors[todo[i]])if(!Number.isFinite(dist[n])){dist[n]=dist[todo[i]]+1;todo.push(n);}
+   const roomDistance=r=>Math.min(...r.tiles.map(t=>dist[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]));`);
+  assert.equal(h.run('roomDistance(defenseState.generatorRoom)'),h.run('Math.max(...f.rooms.map(roomDistance))'),'farthest room seed '+seed);
+  assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'start seed '+seed);
+  signatures.add(h.run('JSON.stringify(f.rooms.map(r=>r.tiles))'));
+ }
+ assert.ok(signatures.size>10);
+});
+test('morning uses full daylight without lighting overlays and intermediate retains its lighting',()=>{
+ const h=start();
+ h.run('let overlayDraws=0;gm.drawImage=()=>overlayDraws++;drawInfiltrationLighting(0,0)');
+ assert.equal(h.run('overlayDraws'),0);assert.equal(h.run('indoorShadeCanvas'),null);
+ assert.equal(h.run('indoorLightLevel(p.x,p.y)'),1);
+ h.run('defenseBeginner=false;reset(false);drawInfiltrationLighting(0,0)');
+ assert.ok(h.run('overlayDraws')>0);assert.ok(h.run('indoorLightLevel(p.x,p.y)')<1);
+ assert.equal(h.run('defenseState.stock.ally'),12);assert.equal(h.run('defenseState.stock.commander'),4);
+});
+test('all six regular defense soldiers can be placed and restored independently of commanders',()=>{
+ const h=start();
+ for(let i=0;i<6;i++)assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+60;y<fp.y+fp.h-60;y+=45)for(let x=fp.x+45;x<fp.x+fp.w-45;x+=45)if(defensePlace('ally',x,y))return true;return false;})()`),true);
+ assert.equal(h.run('defenseState.stock.ally'),0);assert.equal(h.run('allies.length'),6);
+ assert.equal(h.run('defenseState.stock.commander'),4);
+ assert.equal(h.run("defensePlacementValid('ally',defenseState.gates[0].x+110,defenseState.gates[0].y+40)"),false);
+ h.run('defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(allies[0]))');
+ assert.equal(h.run('defenseState.stock.ally'),1);
+});
+
+
+test('raiders can invade and damage the distant supplies in the shared combat simulation',()=>{
+ for(const seed of [7,13,42]){
+  const h=start(seed);
+  h.run("beginDefenseInvasion();updateDefenseMission(10);debugInvincible=true;p.dig=10000;let defenseClock=1000;performance.now=()=>defenseClock");
+  h.run("for(let i=0;i<1700&&state==='play'&&defenseState.hp===100;i++){defenseClock+=100;update(.1)}");
+  assert.ok(h.run('defenseState.hp')<100,'damage seed '+seed);
+ }
 });
