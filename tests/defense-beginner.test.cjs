@@ -85,19 +85,22 @@ test('switching from beginner back to intermediate restores the generator and tu
 });
 
 
-test('supplies occupy a room at the greatest walking distance from the entrance across random plans',()=>{
- const signatures=new Set();
+test('two to four random rooms include the supplies room at the greatest walking distance',()=>{
+ const signatures=new Set(),counts=new Set();
  for(let seed=1;seed<=80;seed++){
   const h=start(seed);
   h.run(`const f=indoorWorld.floors[0],nav=f.navigation,gate=defenseState.gates[0];
    const startCell=indoorGuardCell(nav,{x:gate.x,y:gate.y+24}),dist=Array(35).fill(Infinity),todo=[startCell];dist[startCell]=0;
    for(let i=0;i<todo.length;i++)for(const n of nav.neighbors[todo[i]])if(!Number.isFinite(dist[n])){dist[n]=dist[todo[i]]+1;todo.push(n);}
    const roomDistance=r=>Math.min(...r.tiles.map(t=>dist[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]));`);
+  const count=h.run('f.rooms.length');assert.ok(count>=2&&count<=4,'room count seed '+seed);counts.add(count);
+  assert.equal(h.run('f.rooms.includes(defenseState.generatorRoom)'),true);
   assert.equal(h.run('roomDistance(defenseState.generatorRoom)'),h.run('Math.max(...f.rooms.map(roomDistance))'),'farthest room seed '+seed);
   assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'start seed '+seed);
   signatures.add(h.run('JSON.stringify(f.rooms.map(r=>r.tiles))'));
  }
  assert.ok(signatures.size>10);
+ assert.deepEqual([...counts].sort(),[2,3,4]);
 });
 test('morning uses full daylight without lighting overlays and intermediate retains its lighting',()=>{
  const h=start();

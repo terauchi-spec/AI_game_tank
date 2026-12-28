@@ -51,6 +51,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   // 5×7の180px区画を接続。廊下の形だけ先に確定し、残りを10室に分割する。
   // 同じ部屋に割り当てた区画間は壁を作らず、大小さまざまな連結部屋にする。
   const defense=typeof defenseTest!=='undefined'&&defenseTest;
+  const beginnerDefense=defense&&typeof isDefenseBeginner==='function'&&isDefenseBeginner();
   const laboratory=typeof isLaboratoryStage==='function'&&isLaboratoryStage();
   const COLS=5,ROWS=7,SIZE=180,X0=70,Y0=80,ROOM_COUNT=laboratory?6:10;
   const index=(c,r)=>r*COLS+c;
@@ -68,7 +69,8 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   const pattern=commandBasement?'指揮室':laboratory?'外周':patterns[Math.floor(rng()*patterns.length)];
   const hall=new Set(),add=(c,r)=>hall.add(index(c,r));
   if(commandBasement){
-    const north=defense&&rng()<.5?0:1,south=defense&&rng()<.5?6:5;
+    // A connected inner area lets beginner defense divide into exactly 2–4 rooms.
+    const north=beginnerDefense?0:defense&&rng()<.5?0:1,south=beginnerDefense?6:defense&&rng()<.5?6:5;
     for(let c=0;c<COLS;c++){add(c,north);add(c,south);}
     for(let r=north+1;r<south;r++){add(0,r);add(COLS-1,r);}
   }else if(laboratory){
@@ -121,7 +123,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   }
   if(distToStair.size!==hall.size)throw Error('屋内廊下が分断されています');
   const exit=entrance; // 外周玄関がスタート地点と通常の脱出地点
-  const commandCells=new Set(commandBasement?all.filter(i=>{const {c,r}=coord(i);return c>=1&&c<=3&&r>=2&&r<=4;}):[]);
+  const commandCells=new Set(commandBasement&&!beginnerDefense?all.filter(i=>{const {c,r}=coord(i);return c>=1&&c<=3&&r>=2&&r<=4;}):[]);
   const free=all.filter(i=>!hall.has(i)&&!commandCells.has(i)),freeSet=new Set(free);
   const adjacency=new Map(free.map(i=>[i,neighbors(i).filter(n=>freeSet.has(n))]));
   const boundary=free.filter(i=>neighbors(i).some(n=>hall.has(n)));
@@ -142,7 +144,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     if(!edges.length)throw Error('廊下への出入口がない部屋群');
     seeds.push(edges[Math.floor(rng()*edges.length)]);
   }
-  const regularRoomCount=commandBasement?(defense?5+Math.floor(rng()*2):6):ROOM_COUNT;
+  const regularRoomCount=beginnerDefense?2+Math.floor(rng()*3):commandBasement?(defense?5+Math.floor(rng()*2):6):ROOM_COUNT;
   while(seeds.length<regularRoomCount){
     const options=boundary.filter(i=>!seeds.includes(i));
     if(!options.length)throw Error('部屋の出入口が不足');
@@ -212,8 +214,8 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     owner[choice.n]=choice.k;grouped[choice.k].push(choice.n);remaining--;
     if(++rounds>1000)throw Error('部屋分割が終了しない');
   }
-  const commandRoomId=commandBasement?grouped.length:-1;
-  if(commandBasement){
+  const commandRoomId=commandCells.size?grouped.length:-1;
+  if(commandCells.size){
     grouped.push([...commandCells]);
     for(const cell of commandCells)owner[cell]=commandRoomId;
   }
@@ -267,7 +269,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   for(const cell of all)for(const other of neighbors(cell)){
     if(other<=cell||owner[cell]===owner[other])continue;
     const a=owner[cell],b=owner[other];
-    if(a===-1&&b===-1||commandBasement&&(a===commandRoomId||b===commandRoomId))continue;
+    if(a===-1&&b===-1||commandRoomId>=0&&(a===commandRoomId||b===commandRoomId))continue;
     if(doors.has(doorKey(cell,other)))continue;
     extraEdges.push({a:cell,b:other,kind:a>=0&&b>=0?'room-room':'room-hall',
       size:Math.max(a>=0?rooms[a].size:0,b>=0?rooms[b].size:0),
@@ -358,7 +360,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   const roleRooms=ordinaryRooms.filter(r=>r!==postRoom).sort((a,b)=>b.size-a.size||a.id-b.id);
   for(const [purpose,name] of [['utilities','設備室'],['communications','通信室'],['operations','作戦室'],['armory','武器庫']]){
     const preferred=purpose==='utilities'?roleRooms.findIndex(r=>r.tiles.some(t=>r.tiles.some(u=>u.y===t.y&&u.x===t.x+SIZE))):0;
-    const room=roleRooms.splice(Math.max(0,preferred),1)[0];room.purpose=purpose;room.name=name;
+    const room=roleRooms.splice(Math.max(0,preferred),1)[0];if(!room)break;room.purpose=purpose;room.name=name;
   }
   for(const [i,room] of roleRooms.entries()){
     room.purpose=room.size===1?'quarters':i%2?'records':'storage';
