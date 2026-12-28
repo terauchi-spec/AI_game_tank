@@ -85,22 +85,25 @@ test('switching from beginner back to intermediate restores the generator and tu
 });
 
 
-test('two to four random rooms include the supplies room at the greatest walking distance',()=>{
+test('two to four rooms cover the entire building without corridors and reserve a spacious rear supplies room',()=>{
  const signatures=new Set(),counts=new Set();
  for(let seed=1;seed<=80;seed++){
-  const h=start(seed);
-  h.run(`const f=indoorWorld.floors[0],nav=f.navigation,gate=defenseState.gates[0];
-   const startCell=indoorGuardCell(nav,{x:gate.x,y:gate.y+24}),dist=Array(35).fill(Infinity),todo=[startCell];dist[startCell]=0;
-   for(let i=0;i<todo.length;i++)for(const n of nav.neighbors[todo[i]])if(!Number.isFinite(dist[n])){dist[n]=dist[todo[i]]+1;todo.push(n);}
-   const roomDistance=r=>Math.min(...r.tiles.map(t=>dist[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]));`);
+  const h=start(seed);h.run('const f=indoorWorld.floors[0],fp=f.footprint,room=defenseState.generatorRoom');
   const count=h.run('f.rooms.length');assert.ok(count>=2&&count<=4,'room count seed '+seed);counts.add(count);
-  assert.equal(h.run('f.rooms.includes(defenseState.generatorRoom)'),true);
-  assert.equal(h.run('roomDistance(defenseState.generatorRoom)'),h.run('Math.max(...f.rooms.map(roomDistance))'),'farthest room seed '+seed);
+  assert.equal(h.run('f.corridors.length'),0,'corridors seed '+seed);
+  assert.equal(h.run('f.lobbyArea'),null,'no lobby seed '+seed);
+  assert.equal(h.run('f.navigation.centers.every(p=>f.rooms.filter(r=>r.tiles.some(t=>p.x>t.x&&p.x<t.x+t.w&&p.y>t.y&&p.y<t.y+t.h)).length===1)'),true,'complete partition seed '+seed);
+  assert.equal(h.run('f.doors.every(d=>d.kind===\'room-room\')'),true,'room doors seed '+seed);
+  assert.equal(h.run('f.rooms.includes(room)&&room.defenseSupplyRoom'),true);
+  assert.ok(h.run('Math.abs(room.w-fp.w)')<1e-6,'rear width seed '+seed);
+  assert.ok(h.run('Math.abs(room.y+room.h-fp.y-fp.h)')<1e-6,'rear edge seed '+seed);
+  assert.ok(h.run('room.w*room.h/(fp.w*fp.h)')>=.4,'rear area seed '+seed);
+  assert.ok(h.run('room.size')>=15,'rear room cells seed '+seed);
+  assert.ok(h.run('defenseState.generator.w')>279,'full size supplies seed '+seed);
   assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'start seed '+seed);
   signatures.add(h.run('JSON.stringify(f.rooms.map(r=>r.tiles))'));
  }
- assert.ok(signatures.size>10);
- assert.deepEqual([...counts].sort(),[2,3,4]);
+ assert.ok(signatures.size>10);assert.deepEqual([...counts].sort(),[2,3,4]);
 });
 test('morning uses full daylight without lighting overlays and intermediate retains its lighting',()=>{
  const h=start();

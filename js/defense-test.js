@@ -21,7 +21,8 @@ function defenseBeginnerSupplyRoom(f,gate){
  for(let at=0;at<queue.length;at++)for(const next of nav.neighbors[queue[at]])if(!Number.isFinite(distances[next])){
   distances[next]=distances[queue[at]]+1;queue.push(next);
  }
- const ranked=f.rooms.map(room=>({room,distance:Math.min(...room.tiles.map(t=>distances[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]))}))
+ const candidates=f.rooms.some(r=>r.defenseSupplyRoom)?f.rooms.filter(r=>r.defenseSupplyRoom):f.rooms;
+ const ranked=candidates.map(room=>({room,distance:Math.min(...room.tiles.map(t=>distances[indoorGuardCell(nav,{x:t.x+t.w/2,y:t.y+t.h/2})]))}))
   .filter(q=>Number.isFinite(q.distance)).sort((a,b)=>b.distance-a.distance||b.room.y-a.room.y||b.room.w*b.room.h-a.room.w*a.room.h);
  for(const {room} of ranked){
   let best=null;

@@ -47,6 +47,22 @@ function indoorRoomEquipmentWalkable(room,rects){
   if(room.doors.some(d=>!near(d,38,26)))return false;
   return room.tiles.every(t=>[.23,.5,.77].some(u=>[.23,.5,.77].some(v=>near({x:t.x+t.w*u,y:t.y+t.h*v},20,7))));
 }
+// Beginner defense has no corridors: split the front, reserving a full-width rear room.
+function indoorBeginnerDefenseRooms(rng){
+ const count=2+Math.floor(rng()*3),rearRow=3+Math.floor(rng()*2);
+ const front=[{x:0,y:0,w:5,h:rearRow}];
+ while(front.length<count-1){
+  const options=front.filter(r=>r.w>=4||r.h>=2),r=options[Math.floor(rng()*options.length)];
+  const vertical=r.w>=4&&(r.h<2||rng()<.5);
+  const cut=vertical?2+Math.floor(rng()*(r.w-3)):1+Math.floor(rng()*(r.h-1));
+  front.splice(front.indexOf(r),1,...(vertical?
+   [{...r,w:cut},{...r,x:r.x+cut,w:r.w-cut}]:
+   [{...r,h:cut},{...r,y:r.y+cut,h:r.h-cut}]));
+ }
+ return [...front,{x:0,y:rearRow,w:5,h:7-rearRow}].map(r=>{
+  const cells=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)cells.push(y*5+x);return cells;
+ });
+}
 function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,secondaryStairIndex=null,rescueCellRoom=false,commandFacility=false){
   // 5×7の180px区画を接続。廊下の形だけ先に確定し、残りを10室に分割する。
   // 同じ部屋に割り当てた区画間は壁を作らず、大小さまざまな連結部屋にする。
@@ -124,6 +140,12 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
   if(distToStair.size!==hall.size)throw Error('屋内廊下が分断されています');
   const exit=entrance; // 外周玄関がスタート地点と通常の脱出地点
   const commandCells=new Set(commandBasement&&!beginnerDefense?all.filter(i=>{const {c,r}=coord(i);return c>=1&&c<=3&&r>=2&&r<=4;}):[]);
+  const owner=Array(COLS*ROWS).fill(-2);let grouped;
+  if(beginnerDefense){
+    grouped=indoorBeginnerDefenseRooms(rng);
+    grouped.forEach((cells,id)=>{for(const cell of cells)owner[cell]=id;});
+    hall.clear();halls.length=0;
+  }else{
   const free=all.filter(i=>!hall.has(i)&&!commandCells.has(i)),freeSet=new Set(free);
   const adjacency=new Map(free.map(i=>[i,neighbors(i).filter(n=>freeSet.has(n))]));
   const boundary=free.filter(i=>neighbors(i).some(n=>hall.has(n)));
@@ -156,10 +178,9 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     }
     seeds.push(selected);
   }
-  const owner=Array(COLS*ROWS).fill(-2);
   for(const i of hall)owner[i]=-1;
   seeds.forEach((i,k)=>{owner[i]=k;});
-  const grouped=seeds.map(i=>[i]);
+  grouped=seeds.map(i=>[i]);
   const targets=indoorShuffle([1,1,1,2,2,3,3,4,4,5],rng);
   // 小部屋を必ず1室確保。ほかの部屋から到達できる区画を塞がない
   // （連結成分から1区画だけ除いた状態で、残り全区画に別の部屋から届く）候補のみ固定。
@@ -214,6 +235,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     owner[choice.n]=choice.k;grouped[choice.k].push(choice.n);remaining--;
     if(++rounds>1000)throw Error('部屋分割が終了しない');
   }
+  }
   const commandRoomId=commandCells.size?grouped.length:-1;
   if(commandCells.size){
     grouped.push([...commandCells]);
@@ -224,7 +246,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     const xs=cells.map(i=>coord(i).c),ys=cells.map(i=>coord(i).r);
     const minC=Math.min(...xs),minR=Math.min(...ys),maxC=Math.max(...xs),maxR=Math.max(...ys);
     const tiles=cells.map(i=>{const {c,r}=coord(i);return{x:X0+c*SIZE,y:Y0+r*SIZE,w:SIZE,h:SIZE};});
-    return{id,name:names[id],size:cells.length,cellIds:cells.slice(),tiles,
+    return{id,name:names[id],size:cells.length,cellIds:cells.slice(),tiles,...(beginnerDefense&&id===grouped.length-1?{defenseSupplyRoom:true}:{}),
       x:X0+minC*SIZE,y:Y0+minR*SIZE,w:(maxC-minC+1)*SIZE,h:(maxR-minR+1)*SIZE};
   });
   // 区画境界の壁を既存カバー物として作り、部屋間・廊下側の扉には84pxの開口を設ける。
@@ -240,18 +262,29 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     doorMarks.push({...pt,vertical,outer:false,kind,cells:[a,b]});
     return true;
   };
+  if(beginnerDefense){
+    // Connect every room from the entrance before optional extra doorways are added.
+    const reached=new Set([owner[index(2,0)]]);
+    while(reached.size<rooms.length){
+      const edges=[];
+      for(const cell of all)if(reached.has(owner[cell]))for(const other of neighbors(cell))if(!reached.has(owner[other]))edges.push([cell,other]);
+      if(!edges.length)throw Error('防衛初級：部屋同士を接続できません');
+      const [a,b]=edges[Math.floor(rng()*edges.length)];addDoor(a,b,'room-room');reached.add(owner[b]);
+    }
+  }
   for(const room of rooms){
     if(room.id===commandRoomId){
       for(const c of [1,3])addDoor(index(c,4),index(c,5),'room-hall');
       continue;
     }
     const edges=[];
-    for(const cell of room.cellIds)for(const other of neighbors(cell))if(hall.has(other))edges.push([cell,other]);
+    for(const cell of room.cellIds)for(const other of neighbors(cell))if(beginnerDefense?owner[other]!==room.id:hall.has(other))edges.push([cell,other]);
     if(!edges.length)throw Error('廊下に面していない部屋');
     // まず各部屋に最低1つの廊下側ドアを設置。後で部屋同士・廊下側の追加ドアを置く。
-    const chosen=edges[Math.floor(rng()*edges.length)];
-    addDoor(chosen[0],chosen[1],'room-hall');
-    room.door={inside:chosen[0],outside:chosen[1],point:{...doorMarks[doorMarks.length-1]}};
+    const chosen=(beginnerDefense&&edges.find(([a,b])=>doors.has(doorKey(a,b))))||edges[Math.floor(rng()*edges.length)];
+    addDoor(chosen[0],chosen[1],beginnerDefense?'room-room':'room-hall');
+    const primaryDoor=beginnerDefense?doorMarks.find(d=>d.cells?.includes(chosen[0])&&d.cells.includes(chosen[1])):doorMarks[doorMarks.length-1];
+    room.door={inside:chosen[0],outside:chosen[1],point:{...primaryDoor}};
     // 窓は外壁のみ。廊下側や部屋間の間仕切りには作らない。
     const outside=[];
     for(const i of room.cellIds){
@@ -900,7 +933,7 @@ function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,second
     roomRoomDoors:connectingRooms,extraHallDoors:moreHallDoors,
     doors:doorMarks,windows,
     footprint:{x:X0,y:Y0,w:COLS*SIZE,h:ROWS*SIZE},
-    stairIndex,entranceCol:hasExterior?entranceCol:null,lobbyArea:hasExterior?{x:X0+lobbyLeft*SIZE,y:Y0+5*SIZE,w:2*SIZE,h:2*SIZE}:null,
+    stairIndex,entranceCol:hasExterior?entranceCol:null,lobbyArea:hasExterior&&!beginnerDefense?{x:X0+lobbyLeft*SIZE,y:Y0+5*SIZE,w:2*SIZE,h:2*SIZE}:null,
     lobby:lobbyIds.map(i=>{const {c,r}=coord(i);return{x:X0+c*SIZE,y:Y0+r*SIZE,w:SIZE,h:SIZE};}),
     corridors:halls.map(i=>{const {c,r}=coord(i);return{x:X0+c*SIZE,y:Y0+r*SIZE,w:SIZE,h:SIZE};}),
     center:stair.x};
@@ -1113,7 +1146,7 @@ function setupInfiltrationWorld(commandFacility=false){
   const trial=floorNumbers.map((n,i)=>indoorGenerateFloor(n,indoorSeedRng(seeds[i]),null,null,false,commandFacility));
   const cellId=tile=>Math.round((tile.y-80)/180)*5+Math.round((tile.x-70)/180);
   const onUpper=trial.slice(1).map(f=>new Set(f.corridors.map(cellId)));
-  const sharedOptions=trial[0].corridors.map(cellId).filter(id=>{
+  const sharedOptions=(typeof isDefenseBeginner==='function'&&isDefenseBeginner())?[trial[0].stairIndex]:trial[0].corridors.map(cellId).filter(id=>{
     const row=Math.floor(id/5);
     return (commandFacility?id===7:row>=1&&row<=4)&&onUpper.every(cells=>cells.has(id));
   });
@@ -1131,7 +1164,7 @@ function setupInfiltrationWorld(commandFacility=false){
     const raw=rawFloors[n-1],off=basementLayout&&!rescueAdvancedTest?[8800,6100,3400][n-1]:INDOOR_FLOOR_OFFSETS[n-1];
     const to=pt=>indoorAt(pt.x,pt.y,off);
     const rooms=raw.rooms.map(r=>{const rect=indoorRect(r,off);
-      return{...rect,id:r.id,name:r.name,purpose:r.purpose,size:r.size,isGuardPost:!!r.isGuardPost,...(r.laboratoryRole?{laboratoryRole:r.laboratoryRole}:{}),tiles:r.tiles.map(tile=>indoorRect(tile,off))};
+      return{...rect,id:r.id,name:r.name,purpose:r.purpose,size:r.size,isGuardPost:!!r.isGuardPost,...(r.defenseSupplyRoom?{defenseSupplyRoom:true}:{}),...(r.laboratoryRole?{laboratoryRole:r.laboratoryRole}:{}),tiles:r.tiles.map(tile=>indoorRect(tile,off))};
     });
     // Walls use the existing concrete wall cover kind. Doors remain actual gaps in the core collision grid.
     const windows=(basementLayout&&n>1?[]:raw.windows).map(q=>({...to(q),vertical:q.vertical,broken:false}));
