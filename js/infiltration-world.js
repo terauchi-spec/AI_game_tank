@@ -7,7 +7,7 @@ const INDOOR_BEGINNER_SCALE=Math.sqrt(.8);
 // 透過余白を除いたWebPの実寸比。生成時の当たり判定も元画像の比率に揃える。
 const INDOOR_PROP_ASPECT={container:119/256,equipment:207/256,shelf:108/256,
   cabinet:137/256,desk:147/256,bed:106/256,weapon_rack:179/384,server_rack:127/384,
-  operations_table:241/384,personal_lockers:194/384,generator:253/384};
+  operations_table:241/384,personal_lockers:194/384,generator:253/384,defense_supplies:2};
 const INDOOR_ROOM_ART={
   operations:['operations_table','cabinet','desk'],armory:['weapon_rack','personal_lockers','shelf'],
   communications:['server_rack','equipment','desk'],utilities:['generator','equipment','cabinet'],
@@ -1088,7 +1088,7 @@ function setupInfiltrationWorld(commandFacility=false){
   // Scale physical floor area, retaining the same rendering resolution and two-floor layout.
   const beginner=commandFacility||isInfiltrationBeginner(),size=beginner?INDOOR_BEGINNER_SCALE:1;
   INDOOR_FILES_TOTAL=rescueAdvancedTest?0:beginner?2:3;
-  INDOOR_SCALE_X=size*(typeof isLaboratoryStage==='function'&&isLaboratoryStage() ? .95 : 1);INDOOR_SCALE_Y=1.75*size*(commandFacility?.7:1);if(typeof defenseTest!=='undefined'&&defenseTest){INDOOR_SCALE_X=1.1;INDOOR_SCALE_Y=1.75*.9;}INDOOR_OFFSET_X=480-520*INDOOR_SCALE_X;
+  INDOOR_SCALE_X=size*(typeof isLaboratoryStage==='function'&&isLaboratoryStage() ? .95 : 1);INDOOR_SCALE_Y=1.75*size*(commandFacility?.7:1);if(typeof defenseTest!=='undefined'&&defenseTest){INDOOR_SCALE_X=1.1*(isDefenseBeginner()?.7:1);INDOOR_SCALE_Y=1.75*.9*(isDefenseBeginner()?.6:1);}INDOOR_OFFSET_X=480-520*INDOOR_SCALE_X;
   const ground=ZONE_STYLE[commandFacility?'砂漠':'敵迷路基地'];
   ZONES=[{n:'敵迷路基地',y0:WH,y1:-400,g:commandFacility?ground.g:'#202820',p:ground.p.slice(),pat:null,indoor:true}];
   roadBands=[];areaDebugLabels=[];covers=[];objects=[];bushes=[];mud=[];water=[];bridges=[];cars=[];
@@ -3193,6 +3193,7 @@ function drawInfiltrationExitsForFloor(f,cx,cy){
 
 const indoorPropImages=Object.create(null);
 function indoorPropImage(kind){
+  if(kind==='defense_supplies'){if(!COVER_IMG.frontline_cargo_small)COVER_IMG.frontline_cargo_small=makeAssetImage(ASSET_DIR+'objectives/frontline_cargo_small.webp');const image=indoorPropImages[kind]=COVER_IMG.frontline_cargo_small;return assetOK(image)?image:null;}
   if(!kind)return null;
   if(typeof isLaboratoryStage==='function'&&isLaboratoryStage()&&LABORATORY_ART[kind])return laboratoryImage(kind);
   if(!Object.prototype.hasOwnProperty.call(indoorPropImages,kind)){
@@ -3213,7 +3214,7 @@ function drawInfiltrationPropSprite(o){
   const image=indoorPropImage(o.propArt);if(!image)return false;
   if(typeof isLaboratoryStage==='function'&&isLaboratoryStage())return drawLaboratoryPropSprite(image,o);
   // 拡縮は常に等倍率。万一旧サイズの家具があっても画像を引き伸ばさない。
-  const horizontal=o.propArt!=='generator'&&o.w>o.h,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+  const horizontal=o.propArt!=='generator'&&o.propArt!=='defense_supplies'&&o.w>o.h,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
   const scale=Math.min((horizontal?o.h:o.w)/iw,(horizontal?o.w:o.h)/ih),w=iw*scale,h=ih*scale;
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   if(horizontal){
