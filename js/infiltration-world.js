@@ -50,14 +50,18 @@ function indoorRoomEquipmentWalkable(room,rects){
 // Beginner defense has no corridors: split the front, reserving a full-width rear room.
 function indoorBeginnerDefenseRooms(rng){
  const count=2+Math.floor(rng()*3),rearRow=3+Math.floor(rng()*2);
- const front=[{x:0,y:0,w:5,h:rearRow}];
- while(front.length<count-1){
-  const options=front.filter(r=>r.w>=4||r.h>=2),r=options[Math.floor(rng()*options.length)];
-  const vertical=r.w>=4&&(r.h<2||rng()<.5);
-  const cut=vertical?2+Math.floor(rng()*(r.w-3)):1+Math.floor(rng()*(r.h-1));
-  front.splice(front.indexOf(r),1,...(vertical?
-   [{...r,w:cut},{...r,x:r.x+cut,w:r.w-cut}]:
-   [{...r,h:cut},{...r,y:r.y+cut,h:r.h-cut}]));
+ // Keep the first two rows joined across the entire entrance width.
+ const entryRows=count===2?rearRow:2+Math.floor(rng()*(rearRow-2));
+ const front=[{x:0,y:0,w:5,h:entryRows}];
+ if(count>=3){
+  const middle={x:0,y:entryRows,w:5,h:rearRow-entryRows};
+  if(count===3)front.push(middle);
+  else{
+   const vertical=middle.h<2||rng()<.5,cut=vertical?2+Math.floor(rng()*2):1;
+   front.push(...(vertical?
+    [{...middle,w:cut},{...middle,x:cut,w:5-cut}]:
+    [{...middle,h:cut},{...middle,y:middle.y+cut,h:middle.h-cut}]));
+  }
  }
  return [...front,{x:0,y:rearRow,w:5,h:7-rearRow}].map(r=>{
   const cells=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)cells.push(y*5+x);return cells;

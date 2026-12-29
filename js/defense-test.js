@@ -84,10 +84,12 @@ function setupDefenseWorld(){
   {x:fp.x-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht},{x:fp.x+fp.w-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht}];
  covers.push(...perimeter.map(q=>({...q,kd:1,indoorWall:true,defensePerimeter:true,hp:999999})));
  for(const gate of gates){const gap={x:gate.x-gate.w/2,y:gate.y-35,w:gate.w,h:70};covers=covers.flatMap(c=>c.indoorWall||c.indoorWindow?defenseCutWall(c,gap):[c]);}
- for(const gate of gates){const passage={x:gate.x-(gate.w+18)/2,y:gate.side<0?gate.y:gate.y-120,w:gate.w+18,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
+ const entranceSpace=beginner?{x:f.navigation.columnEdges[1],y:fp.y+12,w:f.navigation.columnEdges[4]-f.navigation.columnEdges[1],h:f.navigation.rowEdges[2]-fp.y-40}:null;
+ for(const gate of gates){const passage=entranceSpace||{x:gate.x-(gate.w+18)/2,y:gate.side<0?gate.y:gate.y-120,w:gate.w+18,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
  f.props=f.props.filter(c=>covers.includes(c));
  f.openings=gates;f.entrances=gates.map(q=>({x:q.x,y:q.y}));f.entrance=f.entrances[0];f.emergency=null;
- // The defense layout reserves the central 3x3-cell room before walls/navigation are built.
+ const entranceRoom=beginner?f.rooms[0]:null;if(entranceRoom)entranceRoom.name='エントランス';
+ // Intermediate defense reserves the central generator room; beginner uses the rear room.
  const supply=beginner?defenseBeginnerSupplyRoom(f,gates[0]):null;
  const center=supply?.center||{x:fp.x+fp.w/2,y:fp.y+fp.h/2};
  const room=supply?.room||f.rooms.find(r=>r.tiles.some(t=>center.x>=t.x&&center.x<t.x+t.w&&center.y>=t.y&&center.y<t.y+t.h));
@@ -106,7 +108,7 @@ function setupDefenseWorld(){
  f.props=f.props.filter(q=>covers.includes(q));covers.push(generator);f.props.push(generator);
 
  defenseCancelPlanGesture();
- defenseState={beginner,targetName:beginner?'軍需物資':'大型発電機',outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
+ defenseState={beginner,...(beginner?{entranceSpace,entranceRoom}:{}),targetName:beginner?'軍需物資':'大型発電機',outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
   spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:beginner?0:5,ally:beginner?6:12,commander:4}};
  setupDefenseApproaches(f,room);
  setupDefenseOutdoorTrees(f,outdoorBounds,gates);

@@ -103,7 +103,7 @@ test('two to four rooms cover the entire building without corridors and reserve 
   assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'start seed '+seed);
   signatures.add(h.run('JSON.stringify(f.rooms.map(r=>r.tiles))'));
  }
- assert.ok(signatures.size>10);assert.deepEqual([...counts].sort(),[2,3,4]);
+ assert.ok(signatures.size>=6);assert.deepEqual([...counts].sort(),[2,3,4]);
 });
 test('morning uses full daylight without lighting overlays and intermediate retains its lighting',()=>{
  const h=start();
@@ -131,5 +131,20 @@ test('raiders can invade and damage the distant supplies in the shared combat si
   h.run("beginDefenseInvasion();updateDefenseMission(10);debugInvincible=true;p.dig=10000;let defenseClock=1000;performance.now=()=>defenseClock");
   h.run("for(let i=0;i<1700&&state==='play'&&defenseState.hp===100;i++){defenseClock+=100;update(.1)}");
   assert.ok(h.run('defenseState.hp')<100,'damage seed '+seed);
+ }
+});
+
+
+test('every beginner plan keeps a joined entrance room and a furniture-free entrance space',()=>{
+ for(let seed=1;seed<=80;seed++){
+  const h=start(seed);h.run('const f=indoorWorld.floors[0],nav=f.navigation,entry=defenseState.entranceRoom,space=defenseState.entranceSpace');
+  assert.equal(h.run('entry.name'),'エントランス');
+  assert.equal(h.run('entry===defenseState.generatorRoom'),false);
+  assert.equal(h.run('nav.centers.slice(0,10).every(p=>entry.tiles.some(t=>p.x>t.x&&p.x<t.x+t.w&&p.y>t.y&&p.y<t.y+t.h))'),true,'joined front seed '+seed);
+  assert.ok(h.run('space.w')>h.run('defenseState.gates[0].w'),'entrance width seed '+seed);
+  assert.ok(h.run('space.h')>250,'entrance depth seed '+seed);
+  assert.equal(h.run('f.props.some(q=>ov2(q,space,8))'),false,'clear furniture seed '+seed);
+  assert.equal(h.run('covers.some(q=>(q.indoorWall||q.indoorDoor)&&ov2(q,space,0))'),false,'clear walls seed '+seed);
+  assert.equal(h.run('(()=>{for(let y=space.y+12;y<space.y+space.h-12;y+=24)for(let x=space.x+12;x<space.x+space.w-12;x+=24)if(hitsC(x,y,8))return false;return true})()'),true,'walkable entrance seed '+seed);
  }
 });
