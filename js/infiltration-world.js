@@ -64,7 +64,8 @@ function indoorBeginnerDefenseRooms(rng){
   }
  }
  return [...front,{x:0,y:rearRow,w:5,h:7-rearRow}].map(r=>{
-  const cells=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)cells.push(y*5+x);return cells;
+  const south=indoorWorld?.defenseEntranceSide===1;
+  const cells=[];for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)cells.push((south?6-y:y)*5+x);return cells;
  });
 }
 function indoorGenerateFloor(number,rng=Math.random,sharedStairIndex=null,secondaryStairIndex=null,rescueCellRoom=false,commandFacility=false){
@@ -1141,6 +1142,7 @@ function setupInfiltrationWorld(commandFacility=false){
   document.body.classList.remove('front-battle');
   indoorWorld={commandFacility,floors:[],intel:[],currentFloor:0,stairEntryFloor:null,stairMoveLock:0,stairsCooldown:0,exit:null,emergency:null,entrance:null,
     alarm:{active:false,witnesses:new Set(),elapsed:0}};
+  if(typeof isDefenseBeginner==='function'&&isDefenseBeginner())indoorWorld.defenseEntranceSide=R()<.5?-1:1;
   // 全階で同じ階段位置を共有。間取りは各階別々のランダムシード。
   const indoorSeedRng=seed=>{let x=seed>>>0;return()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};};
   const laboratory=typeof isLaboratoryStage==='function'&&isLaboratoryStage();

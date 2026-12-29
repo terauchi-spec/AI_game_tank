@@ -16,7 +16,7 @@ function defenseCutWall(c,gap){
  return out.filter(q=>q.w>0&&q.h>0);
 }
 function defenseBeginnerSupplyRoom(f,gate){
- const nav=f.navigation,start=indoorGuardCell(nav,{x:gate.x,y:gate.y+24});
+ const nav=f.navigation,start=indoorGuardCell(nav,{x:gate.x,y:gate.y-gate.side*24});
  const distances=Array(35).fill(Infinity),queue=[start];distances[start]=0;
  for(let at=0;at<queue.length;at++)for(const next of nav.neighbors[queue[at]])if(!Number.isFinite(distances[next])){
   distances[next]=distances[queue[at]]+1;queue.push(next);
@@ -41,9 +41,30 @@ function defenseBeginnerSupplyRoom(f,gate){
  }
  throw Error('防衛初級：入口から離れた物資室を配置できません');
 }
+// Place original-size artwork once. Never shrink furniture to fit the smaller floor.
+function setupDefenseNativeFurniture(f,entranceSpace){
+ const props=f.props.filter(q=>!q.defenseGenerator);
+ const sizes=q=>{const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
+  return q.w>q.h?{w:length,h:length*aspect}:{w:length*aspect,h:length};};
+ const pending=new Set(props);covers=covers.filter(q=>!pending.has(q));f.props=f.props.filter(q=>!pending.has(q));
+ props.sort((a,b)=>{const x=sizes(a),y=sizes(b);return y.w*y.h-x.w*x.h;});
+ for(const q of props){
+  const room=f.rooms.find(r=>r.id===q.roomId);if(!room)continue;
+  const {w,h}=sizes(q);if(!Number.isFinite(w*h))continue;
+  const points=[{x:q.x+q.w/2-w/2,y:q.y+q.h/2-h/2}];
+  for(const t of room.tiles)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5]])points.push({x:t.x+14+u*(t.w-w-28),y:t.y+14+v*(t.h-h-28)});
+  const spot=points.find(p=>{
+   const rect={...p,w,h},pad={x:p.x-8,y:p.y-8,w:w+16,h:h+16};
+   const area=room.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(pad.x+pad.w,t.x+t.w)-Math.max(pad.x,t.x))*Math.max(0,Math.min(pad.y+pad.h,t.y+t.h)-Math.max(pad.y,t.y)),0);
+   return area>=pad.w*pad.h-1e-5&&!ov2(rect,entranceSpace,8)&&!covers.some(c=>ov2(rect,c,8));
+  });
+  if(!spot)continue;
+  Object.assign(q,spot,{w,h});covers.push(q);f.props.push(q);
+ }
+}
 function setupDefenseWorld(){
  const beginner=isDefenseBeginner();
- if(!beginner)loadDefenseTurretArt();
+ loadDefenseTurretArt();
  const w=indoorWorld,f=w.floors[0],fp=f.footprint;
  // Expand the playable stage, without scaling or moving the building.
  WW=Math.round(960*1.05);
@@ -63,8 +84,8 @@ function setupDefenseWorld(){
  indoorShuffle(candidates,R);const gates=[];
  // Select any three candidates; a single side may contain all entrances.
  for(const q of candidates)if(gates.every(g=>D(g,q)>fp.w/5*.9)&&(!fixedGenerator||!ov2({x:q.x-50,y:q.side<0?q.y:q.y-155,w:100,h:155},fixedGenerator,12))){gates.push(q);if(gates.length===3)break;}
- // Morning beginner defense uses one broad north entrance.
- if(beginner)gates.splice(0,gates.length,{x:fp.x+fp.w/2,y:fp.y,side:-1,w:82*3});
+ // Select one broad entrance; the generated rooms share the same orientation.
+ if(beginner){const side=w.defenseEntranceSide;gates.splice(0,gates.length,{x:fp.x+fp.w/2,y:side<0?fp.y:fp.y+fp.h,side,w:82*3});}
  // Reserve a visible wall section between each window and the new entrances.
  // The replacement perimeter below seals removed windows without changing the gates.
  f.windows=f.windows.filter(q=>{
@@ -84,7 +105,7 @@ function setupDefenseWorld(){
   {x:fp.x-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht},{x:fp.x+fp.w-vt/2,y:fp.y+ht/2,w:vt,h:fp.h-ht}];
  covers.push(...perimeter.map(q=>({...q,kd:1,indoorWall:true,defensePerimeter:true,hp:999999})));
  for(const gate of gates){const gap={x:gate.x-gate.w/2,y:gate.y-35,w:gate.w,h:70};covers=covers.flatMap(c=>c.indoorWall||c.indoorWindow?defenseCutWall(c,gap):[c]);}
- const entranceSpace=beginner?{x:f.navigation.columnEdges[1],y:fp.y+12,w:f.navigation.columnEdges[4]-f.navigation.columnEdges[1],h:f.navigation.rowEdges[2]-fp.y-40}:null;
+ const entranceSpace=beginner?{x:f.navigation.columnEdges[1],y:gates[0].side<0?fp.y+12:f.navigation.rowEdges[5]+28,w:f.navigation.columnEdges[4]-f.navigation.columnEdges[1],h:f.navigation.rowEdges[2]-fp.y-40}:null;
  for(const gate of gates){const passage=entranceSpace||{x:gate.x-(gate.w+18)/2,y:gate.side<0?gate.y:gate.y-120,w:gate.w+18,h:120};covers=covers.filter(c=>!c.indoorProp||c===fixedGenerator||!ov2(c,passage,8));}
  f.props=f.props.filter(c=>covers.includes(c));
  f.openings=gates;f.entrances=gates.map(q=>({x:q.x,y:q.y}));f.entrance=f.entrances[0];f.emergency=null;
@@ -106,16 +127,17 @@ function setupDefenseWorld(){
  if(!beginner&&![margin,{x:margin.x+margin.w,y:margin.y+margin.h,w:0,h:0}].every(q=>room.tiles.some(t=>q.x>=t.x&&q.x<=t.x+t.w&&q.y>=t.y&&q.y<=t.y+t.h)))throw Error('防衛ステージ：発電機が中央の部屋に収まりません');
  covers=covers.filter(q=>!q.indoorProp||!ov2(q,room,0)&&q.propKind!=='generator'&&q.propArt!=='generator');
  f.props=f.props.filter(q=>covers.includes(q));covers.push(generator);f.props.push(generator);
+ if(beginner)setupDefenseNativeFurniture(f,entranceSpace);
 
  defenseCancelPlanGesture();
  defenseState={beginner,...(beginner?{entranceSpace,entranceRoom}:{}),targetName:beginner?'軍需物資':'大型発電機',outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
-  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:beginner?0:5,ally:beginner?6:12,commander:4}};
+  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:beginner?4:8,barrel:beginner?4:8,turret:beginner?1:5,ally:beginner?6:12,commander:4}};
  setupDefenseApproaches(f,room);
  setupDefenseOutdoorTrees(f,outdoorBounds,gates);
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(fp.x+fp.w/2,fp.y+fp.h/2,Math.max(fp.w,fp.h));
  let start=indoorGridSafePoint(f.navigation.grid,{x:generator.x+generator.w+45,y:generator.y+generator.h/2});
  if(beginner){const clear=parachuteLandingSpot({x:start.x,landY:start.y,indoorFloor:1});if(!clear)throw Error('防衛初級：開始位置がありません');start=clear;}
- p.x=start.x;p.y=start.y;p.body=p.ang=-Math.PI/2;
+ p.x=start.x;p.y=start.y;p.body=p.ang=beginner?gates[0].side*Math.PI/2:-Math.PI/2;
  scoreStats.stage=currentStageId();scoreStats.debugUsed=true;scoreStats.objectiveTotal=1;scoreStats.documentTotal=0;scoreStats.startY=p.y;
  clearInfiltrationRenderCache();captureBuildingGroundMarks();
  say('全体平面図で配置し、「準備完了」で侵攻開始');
@@ -174,6 +196,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
 }
+function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.25:1);}
 function defenseWaveScale(){const elapsed=DEFENSE_SECONDS-defenseState.remaining;return elapsed>=120?2:elapsed>=60?1.5:1;}
 function defenseSpawnWave(){
  const d=defenseState;if(d.phase!=='defend')return;
@@ -248,13 +271,13 @@ function updateDefenseMission(dt){
  indoorClampToFloor(p,{x:b.left,y:b.top,w:b.right-b.left,h:b.bottom-b.top},p.tank?24:10);updateInfiltrationDoors(dt);
  if(d.phase==='prepare'){syncDefensePlacement();return;}
  d.smokeTime=(d.smokeTime+dt)%3;
- if(d.phase==='grace'){const used=Math.min(dt,d.grace);d.grace=Math.max(0,d.grace-dt);if(d.grace>1e-9)return;d.grace=0;d.phase='defend';d.spawnT=6;defenseSpawnWave();say('敵の侵攻開始！3分間、'+(d.beginner?'軍需物資':'発電機')+'を守れ');dt=Math.max(0,dt-used);}
+ if(d.phase==='grace'){const used=Math.min(dt,d.grace);d.grace=Math.max(0,d.grace-dt);if(d.grace>1e-9)return;d.grace=0;d.phase='defend';d.spawnT=defenseWaveInterval();defenseSpawnWave();say('敵の侵攻開始！3分間、'+(d.beginner?'軍需物資':'発電機')+'を守れ');dt=Math.max(0,dt-used);}
  if(d.phase!=='defend')return;
  d.generatorQuietT=Math.max(0,(d.generatorQuietT||0)-dt);if(d.generatorQuietT<=0){d.generatorHitCount=0;if(indoorWorld?.alarm)indoorWorld.alarm.active=false;}else if(indoorWorld?.alarm?.active)indoorWorld.alarm.elapsed+=dt;
  d.remaining=Math.max(0,d.remaining-dt);
  if(d.hp<=0){beginDefenseEnding(false);return;}
  if(d.remaining<=1e-9){d.remaining=0;beginDefenseEnding(true);return;}
- const interval=6/defenseWaveScale();d.spawnT=Math.min(d.spawnT,interval)-dt;if(d.spawnT<=0){d.spawnT=interval;defenseSpawnWave();}
+ const interval=defenseWaveInterval();d.spawnT=Math.min(d.spawnT,interval)-dt;if(d.spawnT<=0){d.spawnT=interval;defenseSpawnWave();}
  updateDefenseTurrets(dt);syncDefensePlacement();
 }
 function defenseGeneratorPoint(h){
@@ -350,7 +373,7 @@ function defenseEnemyShot(h,angle,range){
 function beginDefenseInvasion(){
  if(!isDefenseTest()||state!=='play'||defenseState.phase!=='prepare')return false;
  defenseCancelPlanGesture();
- const d=defenseState;d.phase='grace';d.grace=10;d.selection=null;d.remaining=DEFENSE_SECONDS;d.spawnT=6;
+ const d=defenseState;d.phase='grace';d.grace=10;d.selection=null;d.remaining=DEFENSE_SECONDS;d.spawnT=defenseWaveInterval();
  for(const key in keys)keys[key]=false;bombReq=false;skillReq=false;interact=false;
  syncDefensePlacement();say('作戦開始：敵の侵攻まで10秒');return true;
 }
@@ -360,16 +383,16 @@ function syncDefensePlacement(){
  document.body.classList.toggle('defense-planning',visible);
  if(!visible){defenseCancelPlanGesture();return;}
  const d=defenseState;
- document.getElementById('defensePlanLegend').textContent=d.beginner?'黄色：軍需物資 ／ 緑：味方兵 ／ 橙：指揮官':'黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官';
+ document.getElementById('defensePlanLegend').textContent=d.beginner?'黄色：軍需物資 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官':'黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官';
  document.getElementById('defenseDelete').setAttribute('aria-pressed',String(d.deleteMode));
  document.getElementById('defenseDelete').setAttribute('aria-label','削除 '+(d.deleteMode?'ON':'OFF'));
  document.getElementById('defenseDelete').title='削除 '+(d.deleteMode?'ON':'OFF');
  document.getElementById('defensePan').setAttribute('aria-pressed',String(!d.selection&&!d.deleteMode));
  const zoomButton=document.getElementById('defenseZoomToggle');zoomButton.setAttribute('aria-expanded',String(d.planZoom===2));zoomButton.setAttribute('aria-label',d.planZoom===1?'平面図を拡大':'平面図を縮小');zoomButton.title=d.planZoom===1?'拡大':'縮小';
 
- for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.hidden=d.beginner&&kind==='turret';b.style.display=b.hidden?'none':'';b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
- const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?(d.beginner?'タップで配置。味方兵は長押し＋指を動かして方向指定':'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定'):'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
- if(!d.beginner)syncDefenseTurretIcon();syncDefenseAllyIcons();drawDefensePlan();
+ for(const kind of ['crate','barrel','turret','ally','commander']){const b=document.getElementById('defensePlace_'+kind);b.hidden=false;b.style.display=b.hidden?'none':'';b.setAttribute('aria-pressed',String(defenseState.selection===kind));b.disabled=defenseState.stock[kind]<=0;document.getElementById('defenseStock_'+kind).textContent=defenseState.stock[kind];}
+ const status=document.getElementById('defensePlanStatus');if(status)status.textContent=d.planNotice||(d.deleteMode?'削除ON：配置したものをタップすると在庫に戻ります':d.planGesture?.held?'指を動かして方向を指定し、離して確定':d.selection?'タップで配置。味方兵・タレットは長押し＋指を動かして方向指定':'配置物をドラッグで移動、建物の外で離すと削除。長押しで方向変更');
+ syncDefenseTurretIcon();syncDefenseAllyIcons();drawDefensePlan();
 }
 function drawDefensePlan(){
  if(!isDefenseTest()||defenseState.phase!=='prepare'||state!=='play')return;
