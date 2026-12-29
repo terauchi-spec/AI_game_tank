@@ -4,7 +4,8 @@ const DEFENSE_BEGINNER_STAGE={id:'defenseBeginner',name:'防衛（初級）',tar
 const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=100;
 const DEFENSE_TURRET_SCAN_RANGE=384,DEFENSE_TURRET_FIRE_RANGE=408,DEFENSE_TURRET_HALF_ARC=31.5*Math.PI/180;
 let defenseState=null,defenseSmokeSprite=null;
-const DEFENSE_LAB_FURNITURE=['ultra_freezer','centrifuge','incubator','wash_station','transport_container','cooling_unit'];
+// Dimensions from the previous layout are used only to calculate its 50% furniture budget.
+const DEFENSE_REFERENCE_FURNITURE=['ultra_freezer','centrifuge','incubator','wash_station','transport_container','cooling_unit'];
 function isDefenseBeginner(){return defenseTest&&defenseBeginner&&stageMode==='indoor';}
 function isDefenseTest(){return defenseTest&&stageMode==='indoor'&&!!defenseState;}
 function defenseCutWall(c,gap){
@@ -47,17 +48,34 @@ function setupDefenseNativeFurniture(f,entranceSpace){
  const props=f.props.filter(q=>!q.defenseGenerator);
  const sizes=q=>{if(q.defenseLabFurniture)return laboratoryPropSize(q.propArt);const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
   return q.w>q.h?{w:length,h:length*aspect}:{w:length*aspect,h:length};};
+ let wallPlacement=false;
+ const goal=f.props.find(q=>q.defenseGenerator);
+ const goalSpace={x:goal.x-120,y:goal.y-120,w:goal.w+240,h:goal.h+240};
  const pending=new Set(props);covers=covers.filter(q=>!pending.has(q));f.props=f.props.filter(q=>!pending.has(q));
  props.sort((a,b)=>{const x=sizes(a),y=sizes(b);return y.w*y.h-x.w*x.h;});
  const place=(q,checkRoute=false)=>{
   const room=f.rooms.find(r=>r.id===q.roomId);if(!room)return false;
   const {w,h}=sizes(q);if(!Number.isFinite(w*h))return false;
-  const points=[{x:q.x+q.w/2-w/2,y:q.y+q.h/2-h/2}];
-  for(const t of room.tiles)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5]])points.push({x:t.x+14+u*(t.w-w-28),y:t.y+14+v*(t.h-h-28)});
+  const points=[];
+  if(wallPlacement){
+   // Follow actual wall segments, including partitions, rather than invisible tile edges.
+   for(const wall of covers)if(wall.indoorWall){
+    if(wall.w>=wall.h){
+     const left=Math.max(room.x+12,wall.x),right=Math.min(room.x+room.w-12,wall.x+wall.w);
+     for(let x=left;x+w<=right;x+=w+14)for(const y of [wall.y-h-10,wall.y+wall.h+10])points.push({x,y});
+    }else{
+     const top=Math.max(room.y+12,wall.y),bottom=Math.min(room.y+room.h-12,wall.y+wall.h);
+     for(let y=top;y+h<=bottom;y+=h+14)for(const x of [wall.x-w-10,wall.x+wall.w+10])points.push({x,y});
+    }
+   }
+  }else{
+   points.push({x:q.x+q.w/2-w/2,y:q.y+q.h/2-h/2});
+   for(const t of room.tiles)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5]])points.push({x:t.x+14+u*(t.w-w-28),y:t.y+14+v*(t.h-h-28)});
+  }
   const spot=points.find(p=>{
    const rect={...p,w,h},pad={x:p.x-8,y:p.y-8,w:w+16,h:h+16};
    const area=room.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(pad.x+pad.w,t.x+t.w)-Math.max(pad.x,t.x))*Math.max(0,Math.min(pad.y+pad.h,t.y+t.h)-Math.max(pad.y,t.y)),0);
-   return area>=pad.w*pad.h-1e-5&&!ov2(rect,entranceSpace,8)&&!covers.some(c=>ov2(rect,c,8))&&(!checkRoute||connected(rect));
+   return area>=pad.w*pad.h-1e-5&&(!wallPlacement||!ov2(rect,goalSpace,0))&&!ov2(rect,entranceSpace,8)&&!covers.some(c=>ov2(rect,c,8))&&(!checkRoute||connected(rect));
   });
   if(!spot)return false;
   Object.assign(q,spot,{w,h});covers.push(q);f.props.push(q);return true; };
@@ -82,11 +100,25 @@ function setupDefenseNativeFurniture(f,entranceSpace){
  for(const room of f.rooms){
   const target=Math.min(16,Math.max(6,Math.ceil(room.size*.7)));let count=f.props.filter(q=>q.roomId===room.id&&!q.defenseGenerator).length;
   for(let attempt=0;attempt<target*3&&count<target&&f.props.length<41;attempt++){
-   const lab=attempt%3===0,kind=lab?DEFENSE_LAB_FURNITURE[(room.id+Math.floor(attempt/3))%DEFENSE_LAB_FURNITURE.length]:common[(room.id+attempt)%common.length];
+   const lab=attempt%3===0,kind=lab?DEFENSE_REFERENCE_FURNITURE[(room.id+Math.floor(attempt/3))%DEFENSE_REFERENCE_FURNITURE.length]:common[(room.id+attempt)%common.length];
    const tile=room.tiles[attempt%room.tiles.length];
    const q={x:tile.x+14,y:tile.y+14,w:1,h:2,kd:1,indoorProp:true,propKind:'roomSupport',propArt:kind,propZone:'room',roomId:room.id,purpose:room.purpose,hp:999999,...(lab?{defenseLabFurniture:true}:{})};
    if(place(q,true))count++;
   }
+ }
+
+ // Count the previous plan once, then replace it with half as many standard infiltration props.
+ const reference=f.props.filter(q=>!q.defenseGenerator),budget=Math.round(reference.length*.5),remove=new Set(reference);
+ f.defenseFurnitureReferenceCount=reference.length;f.defenseFurnitureTargetCount=budget;
+ covers=covers.filter(q=>!remove.has(q));f.props=f.props.filter(q=>!remove.has(q));
+ rebuildSpatialGrid();indoorRefreshDamagedNavigation(f.footprint.x+f.footprint.w/2,f.footprint.y+f.footprint.h/2,Math.max(f.footprint.w,f.footprint.h));
+ wallPlacement=true;
+ let placed=0;
+ for(let pass=0;pass<12&&placed<budget;pass++)for(const room of f.rooms){
+  if(placed>=budget)break;
+  const kind=common[(room.id+pass)%common.length];
+  const q={x:room.x,y:room.y,w:1,h:2,kd:1,indoorProp:true,propKind:'roomSupport',propArt:kind,propZone:'room',roomId:room.id,purpose:room.purpose,hp:999999};
+  if(place(q,true)||place({...q,w:2,h:1},true))placed++;
  }
 
 }

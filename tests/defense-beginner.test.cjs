@@ -92,6 +92,8 @@ test('two to four rooms cover the entire building without corridors and reserve 
   const count=h.run('f.rooms.length');assert.ok(count>=2&&count<=4,'room count seed '+seed);counts.add(count);
   assert.equal(h.run('f.corridors.length'),0,'corridors seed '+seed);
   assert.equal(h.run('f.lobbyArea'),null,'no lobby seed '+seed);
+  assert.equal(h.run('f.props.length-1'),h.run('Math.round(f.defenseFurnitureReferenceCount*.5)'),'half inventory seed '+seed);
+  assert.equal(h.run('f.props.filter(q=>!q.defenseGenerator).every(q=>!ov2(q,defenseState.generator,120))'),true,'goal space seed '+seed);
   assert.equal(h.run('f.navigation.centers.every(p=>f.rooms.filter(r=>r.tiles.some(t=>p.x>t.x&&p.x<t.x+t.w&&p.y>t.y&&p.y<t.y+t.h)).length===1)'),true,'complete partition seed '+seed);
   assert.equal(h.run('f.doors.every(d=>d.kind===\'room-room\')'),true,'room doors seed '+seed);
   assert.equal(h.run('f.rooms.includes(room)&&room.defenseSupplyRoom'),true);
@@ -173,7 +175,6 @@ test('both entrance directions occur and indoor furniture retains standard world
  for(let seed=1;seed<=24;seed++){
   const h=start(seed);sides.add(h.run('defenseState.gates[0].side'));
   assert.equal(h.run(`indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>{
-   if(q.defenseLabFurniture){const size=laboratoryPropSize(q.propArt);return q.w===size.w&&q.h===size.h;}
    const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
    return Math.abs(Math.max(q.w,q.h)-length)<1e-6&&Math.abs(Math.min(q.w,q.h)-length*aspect)<1e-6;
   })`),true,'native furniture seed '+seed);
@@ -196,19 +197,25 @@ test('beginner raiders open doors from their navigation stopping distance withou
  h.run('defenseBeginner=false;reset(false)');
  assert.equal(h.run("indoorDoorTouches({x:0,y:0,vertical:false},{x:0,y:22,defenseRaider:true},32)"),false);
 });
-test('furniture density and variety include regular infiltration and laboratory assets at original sizes',()=>{
- const kinds=new Set();let labs=0;
+test('half as many standard infiltration props sit by walls and leave the defense target clear',()=>{
+ const kinds=new Set();
  for(const seed of [1,2,3,7,13,42]){
   const h=start(seed);const props=JSON.parse(h.run('JSON.stringify(indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator))'));
-  assert.ok(props.length>=18,'density seed '+seed);assert.ok(props.length<=40);
-  for(const q of props){kinds.add(q.propArt);if(q.defenseLabFurniture)labs++;}
+  assert.equal(props.length,h.run('indoorWorld.floors[0].defenseFurnitureTargetCount'),'half count seed '+seed);
+  assert.equal(props.length,Math.round(h.run('indoorWorld.floors[0].defenseFurnitureReferenceCount')*.5));assert.ok(props.length<=20);
+  for(const q of props){kinds.add(q.propArt);assert.equal(q.defenseLabFurniture,undefined);}
+  assert.equal(h.run('indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>Object.hasOwn(INDOOR_PROP_ASPECT,q.propArt))'),true);
+  assert.equal(h.run('indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>!ov2(q,defenseState.generator,120))'),true,'target clearance seed '+seed);
+  assert.equal(h.run(`indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>covers.some(w=>w.indoorWall&&(
+   w.w>=w.h?Math.min(Math.abs(q.y+q.h-w.y),Math.abs(q.y-w.y-w.h))<=10.01&&q.x<w.x+w.w&&q.x+q.w>w.x:
+   Math.min(Math.abs(q.x+q.w-w.x),Math.abs(q.x-w.x-w.w))<=10.01&&q.y<w.y+w.h&&q.y+q.h>w.y)))`),true,'wall placement seed '+seed);
   assert.equal(h.run('(()=>{const a=indoorWorld.floors[0].props;return a.every(q=>a.every(other=>q===other||!ov2(q,other,0)))})()'),true,'nonoverlapping props seed '+seed);
   assert.equal(h.run('indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>!covers.some(c=>(c.indoorWall||c.indoorDoor)&&ov2(q,c,4)))'),true,'wall/door clearance seed '+seed);
   h.run('draw();drawMission()');
  }
- assert.ok(kinds.size>=10);assert.ok(labs>=12);
+ assert.ok(kinds.size>=6);
 });
-test('laboratory furniture reuses image objects and refreshes the indoor prop cache when images finish loading',()=>{
- const h=start();h.run("const im=indoorPropImage('ultra_freezer');im.complete=false;const oldStamp=indoorRasterAssetStamp('props');im.complete=true;const newStamp=indoorRasterAssetStamp('props')");
- assert.equal(h.run("im===indoorPropImage('ultra_freezer')"),true);assert.notEqual(h.run('oldStamp'),h.run('newStamp'));
+test('standard furniture reuses cached images and no laboratory images load for beginner defense',()=>{
+ const h=start();h.run("const im=indoorPropImage('cabinet');im.complete=false;const oldStamp=indoorRasterAssetStamp('props');im.complete=true;const newStamp=indoorRasterAssetStamp('props')");
+ assert.equal(h.run("im===indoorPropImage('cabinet')"),true);assert.notEqual(h.run('oldStamp'),h.run('newStamp'));h.run('draw();drawMission()');assert.equal(h.run('Object.keys(laboratoryImages).length'),0);
 });

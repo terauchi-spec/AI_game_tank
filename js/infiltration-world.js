@@ -3240,7 +3240,6 @@ const indoorPropImages=Object.create(null);
 function indoorPropImage(kind){
   if(kind==='defense_supplies'){if(!COVER_IMG.frontline_cargo_small)COVER_IMG.frontline_cargo_small=makeAssetImage(ASSET_DIR+'objectives/frontline_cargo_small.webp');const image=indoorPropImages[kind]=COVER_IMG.frontline_cargo_small;return assetOK(image)?image:null;}
   if(!kind)return null;
-  if(typeof isDefenseBeginner==='function'&&isDefenseBeginner()&&DEFENSE_LAB_FURNITURE.includes(kind))return laboratoryImage(kind);
   if(typeof isLaboratoryStage==='function'&&isLaboratoryStage()&&LABORATORY_ART[kind])return laboratoryImage(kind);
   if(!Object.prototype.hasOwnProperty.call(indoorPropImages,kind)){
     const image=new Image();image.decoding='async';
@@ -3258,7 +3257,7 @@ function drawInfiltrationShellPallet(o){
 }
 function drawInfiltrationPropSprite(o){
   const image=indoorPropImage(o.propArt);if(!image)return false;
-  if(o.defenseLabFurniture||typeof isLaboratoryStage==='function'&&isLaboratoryStage())return drawLaboratoryPropSprite(image,o);
+  if(typeof isLaboratoryStage==='function'&&isLaboratoryStage())return drawLaboratoryPropSprite(image,o);
   // 拡縮は常に等倍率。万一旧サイズの家具があっても画像を引き伸ばさない。
   const horizontal=o.propArt!=='generator'&&o.propArt!=='defense_supplies'&&o.w>o.h,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
   const scale=Math.min((horizontal?o.h:o.w)/iw,(horizontal?o.w:o.h)/ih),w=iw*scale,h=ih*scale;
