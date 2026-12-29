@@ -4,6 +4,7 @@ const DEFENSE_BEGINNER_STAGE={id:'defenseBeginner',name:'防衛（初級）',tar
 const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=100;
 const DEFENSE_TURRET_SCAN_RANGE=384,DEFENSE_TURRET_FIRE_RANGE=408,DEFENSE_TURRET_HALF_ARC=31.5*Math.PI/180;
 let defenseState=null,defenseSmokeSprite=null;
+const DEFENSE_LAB_FURNITURE=['ultra_freezer','centrifuge','incubator','wash_station','transport_container','cooling_unit'];
 function isDefenseBeginner(){return defenseTest&&defenseBeginner&&stageMode==='indoor';}
 function isDefenseTest(){return defenseTest&&stageMode==='indoor'&&!!defenseState;}
 function defenseCutWall(c,gap){
@@ -44,23 +45,50 @@ function defenseBeginnerSupplyRoom(f,gate){
 // Place original-size artwork once. Never shrink furniture to fit the smaller floor.
 function setupDefenseNativeFurniture(f,entranceSpace){
  const props=f.props.filter(q=>!q.defenseGenerator);
- const sizes=q=>{const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
+ const sizes=q=>{if(q.defenseLabFurniture)return laboratoryPropSize(q.propArt);const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
   return q.w>q.h?{w:length,h:length*aspect}:{w:length*aspect,h:length};};
  const pending=new Set(props);covers=covers.filter(q=>!pending.has(q));f.props=f.props.filter(q=>!pending.has(q));
  props.sort((a,b)=>{const x=sizes(a),y=sizes(b);return y.w*y.h-x.w*x.h;});
- for(const q of props){
-  const room=f.rooms.find(r=>r.id===q.roomId);if(!room)continue;
-  const {w,h}=sizes(q);if(!Number.isFinite(w*h))continue;
+ const place=(q,checkRoute=false)=>{
+  const room=f.rooms.find(r=>r.id===q.roomId);if(!room)return false;
+  const {w,h}=sizes(q);if(!Number.isFinite(w*h))return false;
   const points=[{x:q.x+q.w/2-w/2,y:q.y+q.h/2-h/2}];
   for(const t of room.tiles)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1],[.5,.5]])points.push({x:t.x+14+u*(t.w-w-28),y:t.y+14+v*(t.h-h-28)});
   const spot=points.find(p=>{
    const rect={...p,w,h},pad={x:p.x-8,y:p.y-8,w:w+16,h:h+16};
    const area=room.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(pad.x+pad.w,t.x+t.w)-Math.max(pad.x,t.x))*Math.max(0,Math.min(pad.y+pad.h,t.y+t.h)-Math.max(pad.y,t.y)),0);
-   return area>=pad.w*pad.h-1e-5&&!ov2(rect,entranceSpace,8)&&!covers.some(c=>ov2(rect,c,8));
+   return area>=pad.w*pad.h-1e-5&&!ov2(rect,entranceSpace,8)&&!covers.some(c=>ov2(rect,c,8))&&(!checkRoute||connected(rect));
   });
-  if(!spot)continue;
-  Object.assign(q,spot,{w,h});covers.push(q);f.props.push(q);
+  if(!spot)return false;
+  Object.assign(q,spot,{w,h});covers.push(q);f.props.push(q);return true; };
+ for(const q of props)place(q);
+ // A bounded occupancy test runs only during setup, keeping every room and doorway reachable.
+ rebuildSpatialGrid();indoorRefreshDamagedNavigation(f.footprint.x+f.footprint.w/2,f.footprint.y+f.footprint.h/2,Math.max(f.footprint.w,f.footprint.h));
+ const grid=f.navigation.grid,seen=new Uint8Array(grid.solid.length),queue=new Int32Array(grid.solid.length);
+ const connected=rect=>{
+  const changed=[],x0=Math.max(0,Math.ceil((rect.x-10-grid.x)/grid.step-.5)),x1=Math.min(grid.cols-1,Math.floor((rect.x+rect.w+10-grid.x)/grid.step-.5)),
+   y0=Math.max(0,Math.ceil((rect.y-10-grid.y)/grid.step-.5)),y1=Math.min(grid.rows-1,Math.floor((rect.y+rect.h+10-grid.y)/grid.step-.5));
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const id=y*grid.cols+x;if(!grid.solid[id]){grid.solid[id]=1;changed.push(id);}}
+  seen.fill(0);let head=0,tail=1;
+  const gate=f.openings[0],start=indoorGridPoint(grid,indoorGridSafePoint(grid,{x:gate.x,y:gate.y-gate.side*48}));queue[0]=start;seen[start]=1;
+  while(head<tail){const id=queue[head++],x=id%grid.cols,y=Math.floor(id/grid.cols);for(const next of [x?id-1:-1,x+1<grid.cols?id+1:-1,y?id-grid.cols:-1,y+1<grid.rows?id+grid.cols:-1])if(next>=0&&!seen[next]&&!grid.solid[next]){seen[next]=1;queue[tail++]=next;}}
+  const reachable=q=>seen[indoorGridPoint(grid,indoorGridSafePoint(grid,q))];
+  const ok=f.rooms.every(r=>r.tiles.some(t=>reachable({x:t.x+t.w/2,y:t.y+t.h/2})))&&f.doors.every(d=>
+   reachable({x:d.x+(d.vertical?32:0),y:d.y+(d.vertical?0:32)})&&reachable({x:d.x-(d.vertical?32:0),y:d.y-(d.vertical?0:32)}));
+  if(!ok)for(const id of changed)grid.solid[id]=0;
+  return ok;
+ };
+ const common=['cabinet','personal_lockers','desk','shelf','weapon_rack','equipment','container','operations_table','server_rack'];
+ for(const room of f.rooms){
+  const target=Math.min(16,Math.max(6,Math.ceil(room.size*.7)));let count=f.props.filter(q=>q.roomId===room.id&&!q.defenseGenerator).length;
+  for(let attempt=0;attempt<target*3&&count<target&&f.props.length<41;attempt++){
+   const lab=attempt%3===0,kind=lab?DEFENSE_LAB_FURNITURE[(room.id+Math.floor(attempt/3))%DEFENSE_LAB_FURNITURE.length]:common[(room.id+attempt)%common.length];
+   const tile=room.tiles[attempt%room.tiles.length];
+   const q={x:tile.x+14,y:tile.y+14,w:1,h:2,kd:1,indoorProp:true,propKind:'roomSupport',propArt:kind,propZone:'room',roomId:room.id,purpose:room.purpose,hp:999999,...(lab?{defenseLabFurniture:true}:{})};
+   if(place(q,true))count++;
+  }
  }
+
 }
 function setupDefenseWorld(){
  const beginner=isDefenseBeginner();
@@ -196,7 +224,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
 }
-function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.25:1);}
+function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.5:1);}
 function defenseWaveScale(){const elapsed=DEFENSE_SECONDS-defenseState.remaining;return elapsed>=120?2:elapsed>=60?1.5:1;}
 function defenseSpawnWave(){
  const d=defenseState;if(d.phase!=='defend')return;

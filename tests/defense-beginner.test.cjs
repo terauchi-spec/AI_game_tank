@@ -150,8 +150,8 @@ test('every beginner plan keeps a joined entrance room and a furniture-free entr
 });
 
 
-test('beginner intervals are 25 percent longer than intermediate and the next wave respects them',()=>{
- for(const [remaining,easyInterval,normalInterval] of [[180,7.5,6],[119,5,4],[59,3.75,3]]){
+test('beginner intervals are 50 percent longer than intermediate and the next wave respects them',()=>{
+ for(const [remaining,easyInterval,normalInterval] of [[180,9,6],[119,6,4],[59,4.5,3]]){
   for(const easy of [true,false]){
    const h=start(7,easy);h.run('beginDefenseInvasion();updateDefenseMission(10)');h.c.remaining=remaining;
    h.run('defenseState.remaining=remaining;humans=[];defenseState.spawnT=defenseWaveInterval();');
@@ -173,6 +173,7 @@ test('both entrance directions occur and indoor furniture retains standard world
  for(let seed=1;seed<=24;seed++){
   const h=start(seed);sides.add(h.run('defenseState.gates[0].side'));
   assert.equal(h.run(`indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>{
+   if(q.defenseLabFurniture){const size=laboratoryPropSize(q.propArt);return q.w===size.w&&q.h===size.h;}
    const length=INDOOR_PROP_LENGTH[q.propArt]||(q.propArt==='bed'?104:q.propArt==='container'?140:70),aspect=INDOOR_PROP_ASPECT[q.propArt];
    return Math.abs(Math.max(q.w,q.h)-length)<1e-6&&Math.abs(Math.min(q.w,q.h)-length*aspect)<1e-6;
   })`),true,'native furniture seed '+seed);
@@ -185,4 +186,29 @@ test('beginner briefing shows the current stocks and the north-or-south entrance
  const h=start();h.run("state='briefing';syncMissionBriefing()");
  assert.equal(h.nodes.get('missionIndoorDocuments').textContent,'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵6人・指揮官4人を配置');
  assert.match(h.nodes.get('missionIndoorExitRule').textContent,/北か南の1入口/);
+});
+
+
+test('beginner raiders open doors from their navigation stopping distance without changing other actors',()=>{
+ const h=start(42);
+ assert.equal(h.run("indoorDoorTouches({x:0,y:0,vertical:false},{x:0,y:22,defenseRaider:true},32)"),true);
+ assert.equal(h.run("indoorDoorTouches({x:0,y:0,vertical:false},{x:0,y:22},32)"),false);
+ h.run('defenseBeginner=false;reset(false)');
+ assert.equal(h.run("indoorDoorTouches({x:0,y:0,vertical:false},{x:0,y:22,defenseRaider:true},32)"),false);
+});
+test('furniture density and variety include regular infiltration and laboratory assets at original sizes',()=>{
+ const kinds=new Set();let labs=0;
+ for(const seed of [1,2,3,7,13,42]){
+  const h=start(seed);const props=JSON.parse(h.run('JSON.stringify(indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator))'));
+  assert.ok(props.length>=18,'density seed '+seed);assert.ok(props.length<=40);
+  for(const q of props){kinds.add(q.propArt);if(q.defenseLabFurniture)labs++;}
+  assert.equal(h.run('(()=>{const a=indoorWorld.floors[0].props;return a.every(q=>a.every(other=>q===other||!ov2(q,other,0)))})()'),true,'nonoverlapping props seed '+seed);
+  assert.equal(h.run('indoorWorld.floors[0].props.filter(q=>!q.defenseGenerator).every(q=>!covers.some(c=>(c.indoorWall||c.indoorDoor)&&ov2(q,c,4)))'),true,'wall/door clearance seed '+seed);
+  h.run('draw();drawMission()');
+ }
+ assert.ok(kinds.size>=10);assert.ok(labs>=12);
+});
+test('laboratory furniture reuses image objects and refreshes the indoor prop cache when images finish loading',()=>{
+ const h=start();h.run("const im=indoorPropImage('ultra_freezer');im.complete=false;const oldStamp=indoorRasterAssetStamp('props');im.complete=true;const newStamp=indoorRasterAssetStamp('props')");
+ assert.equal(h.run("im===indoorPropImage('ultra_freezer')"),true);assert.notEqual(h.run('oldStamp'),h.run('newStamp'));
 });
