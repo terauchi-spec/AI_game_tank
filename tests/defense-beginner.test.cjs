@@ -101,7 +101,8 @@ test('two to four rooms cover the entire building without corridors and reserve 
   assert.ok(h.run('Math.abs(defenseState.gates[0].side<0?room.y+room.h-fp.y-fp.h:room.y-fp.y)')<1e-6,'rear edge seed '+seed);
   assert.ok(h.run('room.w*room.h/(fp.w*fp.h)')>=.4,'rear area seed '+seed);
   assert.ok(h.run('room.size')>=15,'rear room cells seed '+seed);
-  assert.ok(h.run('defenseState.generator.w')>279,'full size supplies seed '+seed);
+  assert.ok(Math.abs(h.run('defenseState.generator.w')-420)<.01,'enlarged width seed '+seed);
+  assert.ok(Math.abs(h.run('defenseState.generator.h')-210)<.01,'enlarged height seed '+seed);
   assert.equal(h.run('hitsM(p.x,p.y,8)'),false,'start seed '+seed);
   signatures.add(h.run('JSON.stringify(f.rooms.map(r=>r.tiles))'));
  }

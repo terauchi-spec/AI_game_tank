@@ -2,6 +2,7 @@
 const DEFENSE_TEST_STAGE={id:'defenseTest',name:'防衛（中級）',target:'大型発電機を3分防衛'};
 const DEFENSE_BEGINNER_STAGE={id:'defenseBeginner',name:'防衛（初級）',target:'兵器生産ラインを3分防衛'};
 const DEFENSE_SECONDS=180,DEFENSE_GENERATOR_HP=100;
+const DEFENSE_LINE_WIDTH=420,DEFENSE_LINE_HEIGHT=210;
 const DEFENSE_TURRET_SCAN_RANGE=384,DEFENSE_TURRET_FIRE_RANGE=408,DEFENSE_TURRET_HALF_ARC=31.5*Math.PI/180;
 let defenseState=null,defenseSmokeSprite=null;
 // Dimensions from the previous layout are used only to calculate its 50% furniture budget.
@@ -33,11 +34,11 @@ function defenseBeginnerSupplyRoom(f,gate){
   for(const center of centers){
    let lo=0,hi=1;
    for(let i=0;i<16;i++){
-    const scale=(lo+hi)/2,w=280*scale+80,h=140*scale+80,x=center.x-w/2,y=center.y-h/2;
+    const scale=(lo+hi)/2,w=DEFENSE_LINE_WIDTH*scale+80,h=DEFENSE_LINE_HEIGHT*scale+80,x=center.x-w/2,y=center.y-h/2;
     const area=room.tiles.reduce((sum,t)=>sum+Math.max(0,Math.min(x+w,t.x+t.w)-Math.max(x,t.x))*Math.max(0,Math.min(y+h,t.y+t.h)-Math.max(y,t.y)),0);
     if(area>=w*h-1e-6)lo=scale;else hi=scale;
    }
-   if(!best||lo>best.scale)best={room,center,scale:lo,rect:{x:center.x-140*lo,y:center.y-70*lo,w:280*lo,h:140*lo}};
+   if(!best||lo>best.scale)best={room,center,scale:lo,rect:{x:center.x-DEFENSE_LINE_WIDTH*lo/2,y:center.y-DEFENSE_LINE_HEIGHT*lo/2,w:DEFENSE_LINE_WIDTH*lo,h:DEFENSE_LINE_HEIGHT*lo}};
   }
   if(best?.scale>.1)return best;
  }
@@ -114,7 +115,7 @@ function setupDefenseNativeFurniture(f,entranceSpace){
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(f.footprint.x+f.footprint.w/2,f.footprint.y+f.footprint.h/2,Math.max(f.footprint.w,f.footprint.h));
  wallPlacement=true;
  let placed=0;
- for(let pass=0;pass<12&&placed<budget;pass++)for(const room of f.rooms){
+ for(let pass=0;pass<Math.max(12,budget*2)&&placed<budget;pass++)for(const room of f.rooms){
   if(placed>=budget)break;
   const kind=common[(room.id+pass)%common.length];
   const q={x:room.x,y:room.y,w:1,h:2,kd:1,indoorProp:true,propKind:'roomSupport',propArt:kind,propZone:'room',roomId:room.id,purpose:room.purpose,hp:999999};

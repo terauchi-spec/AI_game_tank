@@ -20,4 +20,4 @@
 
 防衛初級の侵攻兵だけは、自動ドアから35px以内で開扉を検知する。移動の停止余白（約22px）より手前で扉が開くようにし、扉前で停止したままになる不具合を防ぐ。他の役者・中級・潜入の開扉判定は従来の19pxを維持する。
 
-防衛対象のPNG原本は `docs/production-line/production-line-master.png`、実行用は `assets/objectives/weapon_production_line.webp`（1024×512、透過）を参照。制圧初級の軍需物資画像は変更しない。防衛初級の選択カード・作戦説明・HUD・成功通知の名称を「兵器生産ライン」に統一。280×140の当たり判定と描画範囲は維持し、画像を回転させない。
+防衛対象のPNG原本は `docs/production-line/production-line-master.png`、実行用は `assets/objectives/weapon_production_line.webp`（1024×512、透過）を参照。制圧初級の軍需物資画像は変更しない。防衛初級の選択カード・作戦説明・HUD・成功通知の名称を「兵器生産ライン」に統一。当たり判定と描画範囲は420×210へ拡大（縦横とも1.5倍）し、画像を回転させない。
