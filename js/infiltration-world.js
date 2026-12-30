@@ -7,7 +7,7 @@ const INDOOR_BEGINNER_SCALE=Math.sqrt(.8);
 // 透過余白を除いたWebPの実寸比。生成時の当たり判定も元画像の比率に揃える。
 const INDOOR_PROP_ASPECT={container:119/256,equipment:207/256,shelf:108/256,
   cabinet:137/256,desk:147/256,bed:106/256,weapon_rack:179/384,server_rack:127/384,
-  operations_table:241/384,personal_lockers:194/384,generator:253/384,defense_supplies:2};
+  operations_table:241/384,personal_lockers:194/384,generator:253/384,defense_supplies:2,defense_production_line:2};
 const INDOOR_ROOM_ART={
   operations:['operations_table','cabinet','desk'],armory:['weapon_rack','personal_lockers','shelf'],
   communications:['server_rack','equipment','desk'],utilities:['generator','equipment','cabinet'],
@@ -3238,6 +3238,7 @@ function drawInfiltrationExitsForFloor(f,cx,cy){
 
 const indoorPropImages=Object.create(null);
 function indoorPropImage(kind){
+  if(kind==='defense_production_line'){if(!indoorPropImages[kind])indoorPropImages[kind]=makeAssetImage('assets/objectives/weapon_production_line.webp');const image=indoorPropImages[kind];return assetOK(image)?image:null;}
   if(kind==='defense_supplies'){if(!COVER_IMG.frontline_cargo_small)COVER_IMG.frontline_cargo_small=makeAssetImage(ASSET_DIR+'objectives/frontline_cargo_small.webp');const image=indoorPropImages[kind]=COVER_IMG.frontline_cargo_small;return assetOK(image)?image:null;}
   if(!kind)return null;
   if(typeof isLaboratoryStage==='function'&&isLaboratoryStage()&&LABORATORY_ART[kind])return laboratoryImage(kind);
@@ -3259,7 +3260,7 @@ function drawInfiltrationPropSprite(o){
   const image=indoorPropImage(o.propArt);if(!image)return false;
   if(typeof isLaboratoryStage==='function'&&isLaboratoryStage())return drawLaboratoryPropSprite(image,o);
   // 拡縮は常に等倍率。万一旧サイズの家具があっても画像を引き伸ばさない。
-  const horizontal=o.propArt!=='generator'&&o.propArt!=='defense_supplies'&&o.w>o.h,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
+  const horizontal=o.propArt!=='generator'&&o.propArt!=='defense_supplies'&&o.propArt!=='defense_production_line'&&o.w>o.h,iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
   const scale=Math.min((horizontal?o.h:o.w)/iw,(horizontal?o.w:o.h)/ih),w=iw*scale,h=ih*scale;
   g.save();g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
   if(horizontal){

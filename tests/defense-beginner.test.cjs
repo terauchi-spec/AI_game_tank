@@ -19,12 +19,12 @@ test('beginner stage height is 60 percent, building width is 70 percent and inte
  assert.equal(small.run('defenseState.hp'),100);assert.equal(small.run('defenseState.remaining'),180);
  assert.equal(normal.run('defenseState.gates.length'),3);assert.equal(normal.run('defenseState.stock.turret'),5);
 });
-test('beginner defends the same supplies image as capture beginner, without generator smoke and with one available turret',()=>{
+test('beginner defends the production-line sprite independently of capture beginner, without generator smoke and with one available turret',()=>{
  const h=start();h.run("const q=defenseState.generator;const image=indoorPropImage(q.propArt);let smokeDraws=0;g.drawImage=()=>smokeDraws++;beginDefenseInvasion();drawDefenseGeneratorSmoke(q.x,q.y)");
- assert.equal(h.run('image===COVER_IMG.frontline_cargo_small'),true);assert.equal(h.run('q.w/q.h'),2);
+ assert.equal(h.run("image===indoorPropImage('defense_production_line')"),true);assert.match(h.run('image.src'),/weapon_production_line\.webp/);assert.equal(h.run("image===indoorPropImage('defense_supplies')"),false);assert.equal(h.run('q.w/q.h'),2);
  h.run('image.naturalWidth=640;image.naturalHeight=320;const cargoDraws=[];g.drawImage=(...a)=>cargoDraws.push(a);drawInfiltrationPropSprite(q)');
  assert.equal(h.run('cargoDraws.length'),1);assert.equal(h.run('cargoDraws[0][1]'),h.run('q.x'));assert.equal(h.run('cargoDraws[0][3]'),h.run('q.w'));assert.equal(h.run('cargoDraws[0][4]'),h.run('q.h'));
- assert.equal(h.run('q.defenseSupply'),true);assert.equal(h.run('smokeDraws'),0);assert.equal(h.run('defenseSmokeSprite'),null);
+ assert.equal(h.run('q.defenseProductionLine'),true);assert.equal(h.run('smokeDraws'),0);assert.equal(h.run('defenseSmokeSprite'),null);
  h.run("defenseState.phase='prepare';syncDefensePlacement()");assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
  assert.equal(h.run('defenseState.stock.turret'),1);
  assert.equal(h.run('defenseState.stock.ally'),6);assert.equal(h.run('defenseState.stock.commander'),4);
@@ -75,8 +75,8 @@ test('player can leave and reenter beginner defense through the selected entranc
 
 
 test('switching from beginner back to intermediate restores the generator and turret palette',()=>{
- const h=start();h.run('syncDefensePlacement()');assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（初級）：軍需物資');
- assert.equal(h.nodes.get('defensePlanLegend').textContent,'黄色：軍需物資 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官');
+ const h=start();h.run('syncDefensePlacement()');assert.equal(h.run('STAGE_NAMES.indoor'),'防衛（初級）：兵器生産ライン');
+ assert.equal(h.nodes.get('defensePlanLegend').textContent,'黄色：兵器生産ライン ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官');
  h.run('defenseBeginner=false;reset(false);syncDefensePlacement()');
  assert.equal(h.run('defenseState.generator.propArt'),'generator');assert.equal(h.run('defenseState.gates.length'),3);
  assert.equal(h.run('defenseState.stock.turret'),5);assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
