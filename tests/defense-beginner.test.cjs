@@ -153,12 +153,12 @@ test('every beginner plan keeps a joined entrance room and a furniture-free entr
 });
 
 
-test('beginner intervals are 75 percent longer than intermediate and the next wave respects them',()=>{
- for(const [remaining,easyInterval,normalInterval] of [[180,10.5,6],[119,7,4],[59,5.25,3]]){
+test('beginner intervals are 60 percent longer than intermediate and the next wave respects them',()=>{
+ for(const [remaining,easyInterval,normalInterval] of [[180,9.6,6],[119,6.4,4],[59,4.8,3]]){
   for(const easy of [true,false]){
    const h=start(7,easy);h.run('beginDefenseInvasion();updateDefenseMission(10)');h.c.remaining=remaining;
    h.run('defenseState.remaining=remaining;humans=[];defenseState.spawnT=defenseWaveInterval();');
-   const interval=easy?easyInterval:normalInterval;assert.equal(h.run('defenseWaveInterval()'),interval);
+   const interval=easy?easyInterval:normalInterval;assert.ok(Math.abs(h.run('defenseWaveInterval()')-interval)<1e-9);
    h.c.delay=interval-.05;h.run('updateDefenseMission(delay)');assert.equal(h.run('humans.length'),0);
    h.run('updateDefenseMission(.06)');assert.ok(h.run('humans.length')>0);
   }
