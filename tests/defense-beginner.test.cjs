@@ -227,7 +227,7 @@ test('production line blocks movement and still takes enemy bullets',()=>{
  assert.equal(h.run('hitsC(cx,cy,8)'),true);assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),1);
  assert.equal(h.run('circleHitsCover(cx,cy,8,q)'),true);
  h.run('p.x=q.x-16;p.y=cy;for(let i=0;i<50;i++)mv(p,10,0,8)');assert.ok(h.run('p.x<q.x'));
- h.run("beginDefenseInvasion();updateDefenseMission(10);fire(cx,q.y-24,Math.PI/2,'e','r',330,150);update(.1)");assert.ok(h.run('defenseState.hp')<100);
+ h.run("beginDefenseInvasion();updateDefenseMission(10);fire(cx,coverHitRect(q).y-24,Math.PI/2,'e','r',330,150);update(.1)");assert.ok(h.run('defenseState.hp')<100);
 });
 test('production line draws no ground shadow while other furniture keeps its shadows',()=>{
  const h=start();h.run("const q=defenseState.generator;let shadows=[],rounded=0;g.fillRect=(...a)=>{if(g.fillStyle==='rgba(0,0,0,.26)')shadows.push(a)};g.roundRect=()=>rounded++;indoorUncachedProps(0,q.y-50)");
@@ -235,4 +235,23 @@ test('production line draws no ground shadow while other furniture keeps its sha
  assert.equal(h.run('shadows.some(a=>a[0]===q.x+4&&a[1]===q.y+5&&a[2]===q.w&&a[3]===q.h)'),false);
  h.run('const other=indoorWorld.floors[0].props.find(o=>!o.defenseGenerator);shadows=[];indoorUncachedProps(0,other.y-40)');
  assert.equal(h.run('shadows.some(a=>a[0]===other.x+4&&a[1]===other.y+5&&a[2]===other.w&&a[3]===other.h)'),true);
+});
+
+test('production-line collision follows visible artwork rather than transparent sprite padding',()=>{
+ const h=start();h.run('const q=defenseState.generator,rc=coverHitRect(q),cx=q.x+q.w/2,cy=q.y+q.h/2');
+ for(const [field,value] of [['x','q.x+q.w*7/1024'],['y','q.y+q.h*40/512'],['w','q.w*1012/1024'],['h','q.h*431/512']])assert.equal(h.run('rc.'+field),h.run(value));
+ assert.equal(h.run('coverSpriteRect(q).h'),h.run('q.h'));assert.equal(h.run('coverSpriteRect(q).y'),h.run('q.y'));
+ for(const point of ['{x:cx,y:q.y+2}','{x:cx,y:q.y+q.h-2}']){
+  h.run('var edge='+point);
+  assert.equal(h.run('circleHitsCover(edge.x,edge.y,1,q)'),false);
+  assert.equal(h.run('pointHitsCover(edge.x,edge.y,q)'),false);
+  assert.equal(h.run('segmentHitsCover({x:q.x-5,y:edge.y},{x:q.x+q.w+5,y:edge.y},q)'),false);
+  h.run('p.x=cx-10;p.y=edge.y;mv(p,20,0,1)');assert.equal(h.run('p.x'),h.run('cx+10'));
+ }
+ for(const point of ['{x:cx,y:rc.y+.1}','{x:cx,y:rc.y+rc.h-.1}','{x:rc.x+.1,y:cy}','{x:rc.x+rc.w-.1,y:cy}']){
+  h.run('var edge='+point);assert.equal(h.run('circleHitsCover(edge.x,edge.y,1,q)'),true);assert.equal(h.run('pointHitsCover(edge.x,edge.y,q)'),true);
+ }
+ h.run('p.x=cx;p.y=rc.y-10;for(let i=0;i<15;i++)mv(p,0,2,1)');assert.ok(h.run('p.y<=rc.y-1'));
+ h.run('const grid=indoorWorld.floors[0].navigation.grid');assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),1);
+ h.run('defenseBeginner=false;reset(false);const normal=defenseState.generator');assert.equal(h.run('JSON.stringify(coverHitRect(normal))'),h.run('JSON.stringify({x:normal.x,y:normal.y,w:normal.w,h:normal.h})'));
 });
