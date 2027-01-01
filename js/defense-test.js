@@ -182,7 +182,7 @@ function setupDefenseWorld(){
  const originalHeight=INDOOR_PROP_LENGTH.generator;
  const generator={...(original||{}),x:center.x-originalWidth,y:center.y-originalHeight,w:originalWidth*2,h:originalHeight*2,
   kd:1,indoorProp:true,propKind:'generator',propArt:'generator',propZone:'room',roomId:room.id,purpose:'utilities',hp:999999,defenseGenerator:true};
- if(beginner)Object.assign(generator,{...supply.rect,propKind:'defense_production_line',propArt:'defense_production_line',purpose:'operations',defenseProductionLine:true});
+ if(beginner)Object.assign(generator,{...supply.rect,propKind:'defense_production_line',propArt:'defense_production_line',purpose:'operations',defenseProductionLine:true,noMovementCollision:true});
  if(beginner)indoorPropImage('defense_production_line');
  const margin={x:generator.x-24,y:generator.y-24,w:generator.w+48,h:generator.h+48};
  if(!beginner&&![margin,{x:margin.x+margin.w,y:margin.y+margin.h,w:0,h:0}].every(q=>room.tiles.some(t=>q.x>=t.x&&q.x<=t.x+t.w&&q.y>=t.y&&q.y<=t.y+t.h)))throw Error('防衛ステージ：発電機が中央の部屋に収まりません');
@@ -257,7 +257,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
 }
-function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.5:1);}
+function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.75:1);}
 function defenseWaveScale(){const elapsed=DEFENSE_SECONDS-defenseState.remaining;return elapsed>=120?2:elapsed>=60?1.5:1;}
 function defenseSpawnWave(){
  const d=defenseState;if(d.phase!=='defend')return;
@@ -670,6 +670,17 @@ function loadDefenseTurretArt(){
  if(!defenseTurretArt)defenseTurretArt={base:makeAssetImage('assets/defense/compact-x-base.webp'),turret:makeAssetImage('assets/defense/turret-upper-feed-v2.webp')};
  return defenseTurretArt;
 }
+// Preserve the neutral metal frame: recolor only the saturated red core of the lens.
+function defenseTurretLensPixels(data,width,height,color){
+ if(color==='red')return;
+ for(let i=0;i<data.length;i+=4){
+  const x=(i/4)%width+.5,y=Math.floor(i/4/width)+.5;
+  const core=Math.abs(x-width*.5)<width*.3&&Math.abs(y-height*.5)<height*.3;
+  if(core&&data[i]>data[i+1]*1.35&&data[i]>data[i+2]*1.3&&data[i]-data[i+1]>32){
+   const light=data[i];data[i]=light*(color==='cyan'?.28:.20);data[i+1]=light*(color==='cyan'?.85:.24);data[i+2]=light*(color==='cyan'?1:.25);
+  }
+ }
+}
 // Build the unlit body and three small lens patches once, after the WebP loads.
 // Recolor only the red lens pixels; retain the source's metal frame and shading.
 function prepareDefenseTurretSensor(art){
@@ -682,10 +693,7 @@ function prepareDefenseTurretSensor(art){
   const ctx=c.getContext('2d');ctx.drawImage(source,sx,sy,sw,sh,0,0,sw,sh);
   if(color!=='red'){
    const pixels=ctx.getImageData(0,0,sw,sh),d=pixels.data;
-   for(let i=0;i<d.length;i+=4)if(d[i]>d[i+1]*1.15&&d[i]>d[i+2]*1.1){
-    const light=d[i];
-    d[i]=light*(color==='cyan'?.28:.20);d[i+1]=light*(color==='cyan'?.85:.24);d[i+2]=light*(color==='cyan'?1:.25);
-   }
+   defenseTurretLensPixels(d,sw,sh,color);
    ctx.putImageData(pixels,0,0);
   }
   patches[color]=c;
@@ -724,7 +732,7 @@ function drawDefenseTurretFallback(v,x,y,angle){
  box('#5e755e',-18,-16,36,32);box('#263d34',-12,-10,24,20);
  g.rotate(angle);g.scale(1,.8);box('#1b2c29',-17,-15,34,30);box('#71826b',-13,-11,26,22);box('#a7b494',-10,-10,18,4);
  box('#263a36',8,-10,32,7);box('#263a36',8,3,32,7);box('#82948a',10,-9,26,2);box('#82948a',10,4,26,2);
- box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box(defenseTurretLight(v)==='cyan'?'#64e1ff':defenseTurretLight(v)==='red'?'#ff5749':'#263a36',-6.8,-4.8,9.6,9.6);
+ box('#152523',36,-12,8,11);box('#152523',36,1,8,11);box('#a7aba2',-8.4,-6.4,12.8,12.8);box(defenseTurretLight(v)==='cyan'?'#64e1ff':defenseTurretLight(v)==='red'?'#ff5749':'#263a36',-6.8,-4.8,9.6,9.6);
  g.restore();drawDefenseTurretAmmo(v,x,y);
 }
 

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2026.12.30.2108</title>
+<title>こっそり戦車大作戦 2027.01.01.1100</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1051,7 +1051,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2026.12.30.2108',FILE_CREATED_AT='2026/12/30 21:08',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2027.01.01.1100',FILE_CREATED_AT='2027/01/01 11:00',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -3621,7 +3621,7 @@ function segmentBaseImpact(a,b,r=2){
  return null;
 }
 const inBase=(x,y)=>base?.decisiveFortress?decisiveFortressHits(base,x,y):baseFragmentAliveAt(x,y);
-const hitsC=(x,y,r,actor=null)=>actor&&armoredCarActor(actor)?armoredCarTerrainBlocked(actor,x,y):nearbyCovers(x,y,r+6).some(c=>circleHitsCover(x,y,r,c))||nearbyObjects(x,y,r+6).some(o=>circleHitsObject(x,y,r,o))||circleHitsBase(x,y,r,true);
+const hitsC=(x,y,r,actor=null)=>actor&&armoredCarActor(actor)?armoredCarTerrainBlocked(actor,x,y):nearbyCovers(x,y,r+6).some(c=>!c.noMovementCollision&&circleHitsCover(x,y,r,c))||nearbyObjects(x,y,r+6).some(o=>circleHitsObject(x,y,r,o))||circleHitsBase(x,y,r,true);
 const waterAt=(x,y,r=0)=>water.find(c=>c.oasis?oasisContains(c,x,y,r):x+r>c.x&&x-r<c.x+c.w&&y+r>c.y&&y-r<c.y+c.h)||null;
 const inWaterAt=(x,y,r=0)=>!!waterAt(x,y,r);
 const RIVER_CURRENT_SPEED=12;
@@ -5264,7 +5264,7 @@ function houndTryStep(a,sp,dt,allowAvoid=true,dog=hound){
  return false;
 }
 function houndDirectStepBlocked(a,sp,dt){if(!hound)return true;const slow=inSlowTerrainAt(hound.x,hound.y,7)?.3:1,step=sp*slow*dt,nx=hound.x+Math.cos(a)*step,ny=hound.y+Math.sin(a)*step;return nx<=7||nx>=WW-7||ny<=7||ny>=WH-7||hitsC(nx,ny,7);}
-function houndDirectStepTouchesCover(a,sp,dt){if(!hound)return false;const slow=inSlowTerrainAt(hound.x,hound.y,7)?.3:1,step=sp*slow*dt,nx=hound.x+Math.cos(a)*step,ny=hound.y+Math.sin(a)*step;if(nx<=7||nx>=WW-7||ny<=7||ny>=WH-7)return false;return nearbyCovers(nx,ny,14).some(c=>circleHitsCover(nx,ny,7,c));}
+function houndDirectStepTouchesCover(a,sp,dt){if(!hound)return false;const slow=inSlowTerrainAt(hound.x,hound.y,7)?.3:1,step=sp*slow*dt,nx=hound.x+Math.cos(a)*step,ny=hound.y+Math.sin(a)*step;if(nx<=7||nx>=WW-7||ny<=7||ny>=WH-7)return false;return nearbyCovers(nx,ny,14).some(c=>!c.noMovementCollision&&circleHitsCover(nx,ny,7,c));}
 function chooseHoundLostMove(){
  if(!hound)return;hound.lostTurn=R()<.5?-1:1;hound.lostMode='s';hound.lostFace=hound.face||0;hound.lostBase=hound.lostFace+(R()-.5)*.38;hound.lostPhase=R()*Math.PI*2;
 }
@@ -5626,7 +5626,7 @@ function playerMove(dx,dy,r,dt,slowOverride=null){
   const len=Math.hypot(dx,dy)||1,nx=p.x+dx,ny=p.y+dy,hitObject=nearbyObjects(nx,ny,moveR+10).find(o=>armoredCarActor(p)?armoredCarCircles(p,nx,ny,(cx,cy,cr)=>circleHitsObject(cx,cy,cr,o)):circleHitsObject(nx,ny,moveR,o));
   if(hitObject){const damaged=damageObject(hitObject,'vehicle');if(damaged&&trackedTank)playerTankContactEffect(p.tank,objectHitRect(hitObject),dx,dy);sfx('drillBreak');shake=Math.max(shake,4);alertEnemiesNear(hitObject.x+hitObject.w/2,hitObject.y+hitObject.h/2,100);}
   if(p.tank.kind==='tank'&&!truckLikeVehicle(p.tank)){
-   const hitCover=nearbyCovers(nx,ny,moveR+8).find(c=>circleHitsCover(nx,ny,moveR,c));
+   const hitCover=nearbyCovers(nx,ny,moveR+8).find(c=>!c.noMovementCollision&&circleHitsCover(nx,ny,moveR,c));
    if(hitCover&&!(hitCover.mazeWall&&truckLikeVehicle(p.tank))){const ramSpeed=p.tank.t.ramSpeed||1;p.tank.ramT=(p.tank.ramT||0)+dt*ramSpeed;const ux=dx/len,uy=dy/len,fxp=p.x+ux*(moveR+9),fyp=p.y+uy*(moveR+9),rr=(hitCover.mazeWall?Math.min(40,22+p.tank.ramT*30):Math.min(30,7+p.tank.ramT*15))*Math.sqrt(ramSpeed);carve(fxp,fyp,rr,true);playerTankContactEffect(p.tank,coverHitRect(hitCover),dx,dy);if((p.tank.ramSfx||0)<=0){sfx('drillBreak');p.tank.ramSfx=.28;}if((p.tank.ramAlert||0)<=0){alertEnemiesNear(hitCover.x+hitCover.w/2,hitCover.y+hitCover.h/2,100);p.tank.ramAlert=.45;}shake=Math.max(shake,2.5);}
    else p.tank.ramT=Math.max(0,(p.tank.ramT||0)-dt*2);
    p.tank.ramSfx=Math.max(0,(p.tank.ramSfx||0)-dt);p.tank.ramAlert=Math.max(0,(p.tank.ramAlert||0)-dt);
@@ -9480,9 +9480,9 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2026.12.30.1608"></script>
+<script src="js/infiltration-world.js?v=2027.01.01.1100"></script>
 <script src="js/infiltration-render.js?v=2026.12.29.1805"></script>
-<script src="js/defense-test.js?v=2026.12.30.2108"></script>
+<script src="js/defense-test.js?v=2027.01.01.1100"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

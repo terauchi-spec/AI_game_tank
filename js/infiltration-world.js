@@ -1774,7 +1774,7 @@ function indoorRefreshDamagedNavigation(x,y,r){
   const grid=floor.navigation.grid;grid.solid.fill(0);grid.seen.fill(0);grid.epoch=0;
   const rects=[];floor.walls=[];
   for(const c of covers){
-   if(c.indoorDoor||c.noHit||c.x+c.w<f.x||c.x>f.x+f.w||c.y+c.h<f.y||c.y>f.y+f.h)continue;
+   if(c.indoorDoor||c.noHit||c.noMovementCollision||c.x+c.w<f.x||c.x>f.x+f.w||c.y+c.h<f.y||c.y>f.y+f.h)continue;
    const rect=coverHitRect(c);if(rect)rects.push(rect);
    if(c.indoorWall)floor.walls.push(c);
   }
@@ -3285,7 +3285,9 @@ function drawInfiltrationProps(cx,cy){
         continue;
       }
       if(!indoorPropImage(o.propArt))continue;
-      g.save();g.fillStyle='rgba(0,0,0,.26)';g.fillRect(x+4,y+5,w,h);
+      g.save();g.fillStyle='rgba(0,0,0,.26)';
+      if(o.defenseProductionLine){g.beginPath();g.roundRect(x+4,y+5,w,h,Math.min(w,h)*.12);g.fill();}
+      else g.fillRect(x+4,y+5,w,h);
       drawInfiltrationPropSprite(o);
       g.restore();
     }

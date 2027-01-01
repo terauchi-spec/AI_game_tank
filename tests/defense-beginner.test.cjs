@@ -153,8 +153,8 @@ test('every beginner plan keeps a joined entrance room and a furniture-free entr
 });
 
 
-test('beginner intervals are 50 percent longer than intermediate and the next wave respects them',()=>{
- for(const [remaining,easyInterval,normalInterval] of [[180,9,6],[119,6,4],[59,4.5,3]]){
+test('beginner intervals are 75 percent longer than intermediate and the next wave respects them',()=>{
+ for(const [remaining,easyInterval,normalInterval] of [[180,10.5,6],[119,7,4],[59,5.25,3]]){
   for(const easy of [true,false]){
    const h=start(7,easy);h.run('beginDefenseInvasion();updateDefenseMission(10)');h.c.remaining=remaining;
    h.run('defenseState.remaining=remaining;humans=[];defenseState.spawnT=defenseWaveInterval();');
@@ -219,4 +219,17 @@ test('half as many standard infiltration props sit by walls and leave the defens
 test('standard furniture reuses cached images and no laboratory images load for beginner defense',()=>{
  const h=start();h.run("const im=indoorPropImage('cabinet');im.complete=false;const oldStamp=indoorRasterAssetStamp('props');im.complete=true;const newStamp=indoorRasterAssetStamp('props')");
  assert.equal(h.run("im===indoorPropImage('cabinet')"),true);assert.notEqual(h.run('oldStamp'),h.run('newStamp'));h.run('draw();drawMission()');assert.equal(h.run('Object.keys(laboratoryImages).length'),0);
+});
+
+
+test('production line has no movement collision but still takes enemy bullets',()=>{
+ const h=start();h.run('const q=defenseState.generator,cx=q.x+q.w/2,cy=q.y+q.h/2,grid=indoorWorld.floors[0].navigation.grid');
+ assert.equal(h.run('hitsC(cx,cy,8)'),false);assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),0);
+ assert.equal(h.run('circleHitsCover(cx,cy,8,q)'),true);
+ h.run('p.x=q.x-16;p.y=cy;for(let i=0;i<50;i++)mv(p,10,0,8)');assert.ok(h.run('p.x>q.x+q.w'));
+ h.run("beginDefenseInvasion();updateDefenseMission(10);fire(cx,q.y-24,Math.PI/2,'e','r',330,150);update(.1)");assert.ok(h.run('defenseState.hp')<100);
+});
+test('production line shadow uses rounded corners without changing its image bounds',()=>{
+ const h=start();h.run('const q=defenseState.generator;let rounded=[];g.roundRect=(...a)=>rounded.push(a);indoorUncachedProps(0,q.y-50)');
+ assert.equal(h.run('rounded.length'),1);assert.equal(h.run('rounded[0][2]'),h.run('q.w'));assert.equal(h.run('rounded[0][3]'),h.run('q.h'));assert.ok(h.run('rounded[0][4]')>0);
 });

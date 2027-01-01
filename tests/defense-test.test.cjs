@@ -514,3 +514,19 @@ test('generator smoke overlays the world health bar after lighting, below the co
   assert.equal(h.run("layers.join(',')"),'lighting,health,smoke,HUD');
  }
 });
+
+
+test('empty turret switches off only red lens pixels and keeps the source metal frame',()=>{
+ const h=start();h.run(`const pixels=new Uint8ClampedArray(32*32*4);const core=(16*32+16)*4,frame=(16*32+2)*4,innerMetal=(16*32+14)*4;
+  pixels.set([240,30,20,255],core);pixels.set([180,145,130,255],frame);pixels.set([170,160,145,255],innerMetal);
+  defenseTurretLensPixels(pixels,32,32,'off');`);
+ assert.deepEqual(Array.from(h.run('pixels.slice(frame,frame+4)')),[180,145,130,255]);
+ assert.deepEqual(Array.from(h.run('pixels.slice(innerMetal,innerMetal+4)')),[170,160,145,255]);
+ assert.ok(h.run('pixels[core]')<60);assert.equal(h.run('pixels[core+3]'),255);
+});
+
+
+test('fallback defense turret keeps a silver rim after ammunition is exhausted',()=>{
+ const h=start();h.run("beginDefenseInvasion();let frames=[];g.fillRect=(...a)=>{if(g.fillStyle==='#a7aba2')frames.push(a)};drawDefenseTurretFallback({v:0},100,100,0)");
+ assert.equal(h.run('frames.length'),1);assert.deepEqual(Array.from(h.run('frames[0]')),[-8.4,-6.4,12.8,12.8]);
+});
