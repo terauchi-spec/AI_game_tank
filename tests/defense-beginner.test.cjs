@@ -222,14 +222,17 @@ test('standard furniture reuses cached images and no laboratory images load for 
 });
 
 
-test('production line has no movement collision but still takes enemy bullets',()=>{
+test('production line blocks movement and still takes enemy bullets',()=>{
  const h=start();h.run('const q=defenseState.generator,cx=q.x+q.w/2,cy=q.y+q.h/2,grid=indoorWorld.floors[0].navigation.grid');
- assert.equal(h.run('hitsC(cx,cy,8)'),false);assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),0);
+ assert.equal(h.run('hitsC(cx,cy,8)'),true);assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),1);
  assert.equal(h.run('circleHitsCover(cx,cy,8,q)'),true);
- h.run('p.x=q.x-16;p.y=cy;for(let i=0;i<50;i++)mv(p,10,0,8)');assert.ok(h.run('p.x>q.x+q.w'));
+ h.run('p.x=q.x-16;p.y=cy;for(let i=0;i<50;i++)mv(p,10,0,8)');assert.ok(h.run('p.x<q.x'));
  h.run("beginDefenseInvasion();updateDefenseMission(10);fire(cx,q.y-24,Math.PI/2,'e','r',330,150);update(.1)");assert.ok(h.run('defenseState.hp')<100);
 });
-test('production line shadow uses rounded corners without changing its image bounds',()=>{
- const h=start();h.run('const q=defenseState.generator;let rounded=[];g.roundRect=(...a)=>rounded.push(a);indoorUncachedProps(0,q.y-50)');
- assert.equal(h.run('rounded.length'),1);assert.equal(h.run('rounded[0][2]'),h.run('q.w'));assert.equal(h.run('rounded[0][3]'),h.run('q.h'));assert.ok(h.run('rounded[0][4]')>0);
+test('production line draws no ground shadow while other furniture keeps its shadows',()=>{
+ const h=start();h.run("const q=defenseState.generator;let shadows=[],rounded=0;g.fillRect=(...a)=>{if(g.fillStyle==='rgba(0,0,0,.26)')shadows.push(a)};g.roundRect=()=>rounded++;indoorUncachedProps(0,q.y-50)");
+ assert.equal(h.run('rounded'),0);
+ assert.equal(h.run('shadows.some(a=>a[0]===q.x+4&&a[1]===q.y+5&&a[2]===q.w&&a[3]===q.h)'),false);
+ h.run('const other=indoorWorld.floors[0].props.find(o=>!o.defenseGenerator);shadows=[];indoorUncachedProps(0,other.y-40)');
+ assert.equal(h.run('shadows.some(a=>a[0]===other.x+4&&a[1]===other.y+5&&a[2]===other.w&&a[3]===other.h)'),true);
 });

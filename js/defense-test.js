@@ -182,7 +182,7 @@ function setupDefenseWorld(){
  const originalHeight=INDOOR_PROP_LENGTH.generator;
  const generator={...(original||{}),x:center.x-originalWidth,y:center.y-originalHeight,w:originalWidth*2,h:originalHeight*2,
   kd:1,indoorProp:true,propKind:'generator',propArt:'generator',propZone:'room',roomId:room.id,purpose:'utilities',hp:999999,defenseGenerator:true};
- if(beginner)Object.assign(generator,{...supply.rect,propKind:'defense_production_line',propArt:'defense_production_line',purpose:'operations',defenseProductionLine:true,noMovementCollision:true});
+ if(beginner)Object.assign(generator,{...supply.rect,propKind:'defense_production_line',propArt:'defense_production_line',purpose:'operations',defenseProductionLine:true,noMovementCollision:false});
  if(beginner)indoorPropImage('defense_production_line');
  const margin={x:generator.x-24,y:generator.y-24,w:generator.w+48,h:generator.h+48};
  if(!beginner&&![margin,{x:margin.x+margin.w,y:margin.y+margin.h,w:0,h:0}].every(q=>room.tiles.some(t=>q.x>=t.x&&q.x<=t.x+t.w&&q.y>=t.y&&q.y<=t.y+t.h)))throw Error('防衛ステージ：発電機が中央の部屋に収まりません');

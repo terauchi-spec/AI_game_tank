@@ -3285,9 +3285,8 @@ function drawInfiltrationProps(cx,cy){
         continue;
       }
       if(!indoorPropImage(o.propArt))continue;
-      g.save();g.fillStyle='rgba(0,0,0,.26)';
-      if(o.defenseProductionLine){g.beginPath();g.roundRect(x+4,y+5,w,h,Math.min(w,h)*.12);g.fill();}
-      else g.fillRect(x+4,y+5,w,h);
+      g.save();
+      if(!o.defenseProductionLine){g.fillStyle='rgba(0,0,0,.26)';g.fillRect(x+4,y+5,w,h);}
       drawInfiltrationPropSprite(o);
       g.restore();
     }
