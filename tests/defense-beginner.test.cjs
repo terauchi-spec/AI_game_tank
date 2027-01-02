@@ -27,7 +27,7 @@ test('beginner defends the production-line sprite independently of capture begin
  assert.equal(h.run('q.defenseProductionLine'),true);assert.equal(h.run('smokeDraws'),0);assert.equal(h.run('defenseSmokeSprite'),null);
  h.run("defenseState.phase='prepare';syncDefensePlacement()");assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
  assert.equal(h.run('defenseState.stock.turret'),1);
- assert.equal(h.run('defenseState.stock.ally'),6);assert.equal(h.run('defenseState.stock.commander'),4);
+ assert.equal(h.run('defenseState.stock.ally'),8);assert.equal(h.run('defenseState.stock.commander'),4);
 });
 test('one triple-width random north or south entrance stays open, connected to all rooms and separate from windows across layouts',()=>{
  for(const seed of Array.from({length:80},(_,i)=>i+1)){
@@ -117,10 +117,11 @@ test('morning uses full daylight without lighting overlays and intermediate reta
  assert.ok(h.run('overlayDraws')>0);assert.ok(h.run('indoorLightLevel(p.x,p.y)')<1);
  assert.equal(h.run('defenseState.stock.ally'),12);assert.equal(h.run('defenseState.stock.commander'),4);
 });
-test('all six regular defense soldiers can be placed and restored independently of commanders',()=>{
+test('all eight regular defense soldiers can be placed and restored independently of commanders',()=>{
  const h=start();
- for(let i=0;i<6;i++)assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+60;y<fp.y+fp.h-60;y+=45)for(let x=fp.x+45;x<fp.x+fp.w-45;x+=45)if(defensePlace('ally',x,y))return true;return false;})()`),true);
- assert.equal(h.run('defenseState.stock.ally'),0);assert.equal(h.run('allies.length'),6);
+ for(let i=0;i<8;i++)assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+60;y<fp.y+fp.h-60;y+=45)for(let x=fp.x+45;x<fp.x+fp.w-45;x+=45)if(defensePlace('ally',x,y))return true;return false;})()`),true);
+ assert.equal(h.run('defenseState.stock.ally'),0);assert.equal(h.run('allies.length'),8);
+ assert.equal(h.run('allies.every((a,i)=>a.slot===i)'),true);assert.equal(h.run("defensePlace('ally',p.x,p.y)"),false);
  assert.equal(h.run('defenseState.stock.commander'),4);
  assert.equal(h.run("defensePlacementValid('ally',defenseState.gates[0].x+110,defenseState.gates[0].y-defenseState.gates[0].side*40)"),false);
  h.run('defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(allies[0]))');
@@ -153,8 +154,8 @@ test('every beginner plan keeps a joined entrance room and a furniture-free entr
 });
 
 
-test('beginner intervals are 70 percent longer than intermediate and the next wave respects them',()=>{
- for(const [remaining,easyInterval,normalInterval] of [[180,10.2,6],[119,6.8,4],[59,5.1,3]]){
+test('beginner intervals are 75 percent longer than intermediate and the next wave respects them',()=>{
+ for(const [remaining,easyInterval,normalInterval] of [[180,10.5,6],[119,7,4],[59,5.25,3]]){
   for(const easy of [true,false]){
    const h=start(7,easy);h.run('beginDefenseInvasion();updateDefenseMission(10)');h.c.remaining=remaining;
    h.run('defenseState.remaining=remaining;humans=[];defenseState.spawnT=defenseWaveInterval();');
@@ -186,7 +187,7 @@ test('both entrance directions occur and indoor furniture retains standard world
 
 test('beginner briefing shows the current stocks and the north-or-south entrance',()=>{
  const h=start();h.run("state='briefing';syncMissionBriefing()");
- assert.equal(h.nodes.get('missionIndoorDocuments').textContent,'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵6人・指揮官4人を配置');
+ assert.equal(h.nodes.get('missionIndoorDocuments').textContent,'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵8人・指揮官4人を配置');
  assert.match(h.nodes.get('missionIndoorExitRule').textContent,/北か南の1入口/);
 });
 
