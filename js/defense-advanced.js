@@ -39,13 +39,13 @@ function setupDefenseAdvancedWorld(){
   spawnCount:0,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:8,barrel:8,turret:5,gatling:1,ally:12,commander:4}};
  p.x=WW/2;p.y=q.y+q.h+70;p.body=p.ang=-Math.PI/2;
  rebuildSpatialGrid();refreshDefenseAdvancedNavigation();
- const choices=indoorShuffle(['green','blue','red'],R).slice(0,2),placed=[];
+ const choices=indoorShuffle(['green','white','red'],R).slice(0,2),placed=[];
  for(const color of choices){
   const candidates=indoorWorld.floors[0].navigation.centers.filter(v=>v.x>80&&v.x<WW-80&&v.y>180&&v.y<WH-180&&D(v,p)>160&&
    !ov2({x:v.x-20,y:v.y-20,w:40,h:40},q,100)&&!cars.some(c=>D(c,v)<100)&&placed.every(a=>D(a,v)>200)&&!hitsC(v.x,v.y,18)&&!inWaterAt(v.x,v.y,18));
   if(!candidates.length)throw Error('防衛上級：無線機の配置場所がありません');
   const point={...candidates[R()*candidates.length|0],got:false,defenseColor:color};placed.push(point);
-  if(color==='green')radio=point;else if(color==='blue')whiteRadio=point;else redRadio=point;
+  if(color==='green')radio=point;else if(color==='white')whiteRadio=point;else redRadio=point;
  }
  defenseState.radioColors=choices;
  rebuildSpatialGrid();refreshDefenseAdvancedNavigation();captureBuildingGroundMarks();
@@ -101,5 +101,5 @@ function drawDefenseAdvancedPlanTerrain(c){
  c.fillStyle='#326c83';for(const r of water)c.fillRect(r.x,r.y,r.w,r.h);
  c.fillStyle='#9c8e68';for(const r of bridges)c.fillRect(r.x,r.y,r.w,r.h);
  for(const v of cars)if(v.defenseInitialVehicle){c.fillStyle='#c7d0b1';c.fillRect(v.x-22,v.y-30,44,60);}
- for(const r of [radio,whiteRadio,redRadio])if(r&&!r.got){c.fillStyle=r.defenseColor==='red'?'#e3756b':r.defenseColor==='blue'?'#69abd8':'#8ac681';c.fillRect(r.x-12,r.y-12,24,24);}
+ for(const r of [radio,whiteRadio,redRadio])if(r&&!r.got){c.fillStyle=r.defenseColor==='red'?'#e3756b':r.defenseColor==='white'?'#f4f3e9':'#8ac681';c.fillRect(r.x-12,r.y-12,24,24);}
 }

@@ -25,7 +25,7 @@ test('ordinary forest trees are halved with native dimensions, random roads/rive
   pairs.add(h.run("defenseState.radioColors.slice().sort().join(',')"));
   h.run('draw();drawMission();syncDefensePlacement()');
  }
- assert.ok(signatures.size>8);assert.equal(pairs.size,3);
+ assert.ok(signatures.size>8);assert.deepEqual([...pairs].sort(),['green,red','green,white','red,white']);
 });
 test('all spawn sides, radios and both objective approaches are connected by the bridge navigation',()=>{
  for(const seed of [1,7,13,42,87,120]){
@@ -109,4 +109,13 @@ test('advanced enemy infantry wade in both directions without a bridge while all
   assert.equal(h.run('enteredWater'),true,'entered water '+seed+' '+side);
   assert.equal(h.run('side*(raider.y-ry)>rh/2'),true,'crossed without bridge '+seed+' '+side);
  }
+});
+
+test('advanced reinforcement radio is white in the world and plan and keeps its reinforcement effect',()=>{
+ const h=start(7);assert.equal(h.run('!!whiteRadio'),true);assert.equal(h.run('whiteRadio.defenseColor'),'white');
+ h.run("beginDefenseInvasion();let worldCalls=[],planRects=[];const originalRadio=drawRadioPickup;drawRadioPickup=(...args)=>{worldCalls.push(args);originalRadio(...args)};p.x=whiteRadio.x;p.y=whiteRadio.y;draw();const planContext={fillRect(...args){planRects.push({args,color:this.fillStyle})}};drawDefenseAdvancedPlanTerrain(planContext)");
+ assert.equal(h.run('worldCalls.some(a=>a[0]===whiteRadio.x&&a[1]===whiteRadio.y&&a[2]===true)'),true);
+ assert.equal(h.run("planRects.some(r=>r.color==='#f4f3e9'&&r.args[0]===whiteRadio.x-12&&r.args[1]===whiteRadio.y-12)"),true);
+ h.run("let bodyColors=[];g.fillRect=(...args)=>{if(args[0]===-12&&args[1]===-11&&args[2]===24&&args[3]===24)bodyColors.push(g.fillStyle)};drawRadioPickup(0,0,true)");assert.equal(h.run('bodyColors[0]'),'#f4f3e9');
+ h.run('update(.016)');assert.equal(h.run('whiteRadio.got'),true);assert.equal(h.run('!!reinforcementPass'),true);assert.equal(h.run('!!reinforcementPass.cargoFlight'),false);
 });
