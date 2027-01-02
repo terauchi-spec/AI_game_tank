@@ -39,7 +39,7 @@ test('all spawn sides, radios and both objective approaches are connected by the
 });
 test('advanced uses intermediate stocks plus one gatling; placement, movement, rotation and stock return work',()=>{
  const h=start();h.run('syncDefensePlacement()');assert.equal(h.nodes.get('defensePlace_gatling').hidden,false);
- assert.equal(h.run('JSON.stringify(defenseState.stock)'),JSON.stringify({crate:8,barrel:8,turret:5,gatling:1,ally:12,commander:4}));
+ assert.equal(h.run('JSON.stringify(defenseState.stock)'),JSON.stringify({crate:8,barrel:8,barrier:2,turret:5,gatling:1,ally:12,commander:4}));
  assert.equal(place(h,'gatling'),true);h.run('const tower=cars.find(v=>v.defenseGatling),hit=defensePlanHit(tower)');
  assert.equal(h.run('tower.v'),500);assert.equal(h.run('hit.kind'),'gatling');assert.equal(h.run('defenseState.stock.gatling'),0);assert.equal(place(h,'gatling'),false);
  assert.equal(h.run('gunTowerAvailable(tower)'),true);assert.equal(h.run("boardEnemyGunTower(tower,{x:tower.x,y:tower.y,alive:true,elite:false})"),false);
