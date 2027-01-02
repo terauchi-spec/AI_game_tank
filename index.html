@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<title>こっそり戦車大作戦 2027.01.02.1138</title>
+<title>こっそり戦車大作戦 2027.01.02.2232</title>
 
 <style>
 .sound-control{display:flex;align-items:center;gap:7px;align-self:flex-start;width:auto;min-height:44px;margin:0;padding:0 8px 0 0;border:0;border-radius:0;background:transparent;text-align:left;color:#fff5cc;font:700 18px system-ui;cursor:pointer;touch-action:manipulation}
@@ -1029,10 +1029,11 @@ body.stage-preparing #stageLoadingScreen{display:flex;align-items:center;justify
 <button type="button" class="stage-card" data-stage="rescueAdvancedTest"><span class="stage-number" aria-hidden="true">12</span><span class="stage-copy"><strong>救出（上級）</strong><span class="stage-target">軍事バンカー</span></span><span class="stage-art"><img src="assets/ui/stages/rescue_advanced_bunker.webp" alt="" width="144" height="96" loading="lazy" decoding="async"></span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 <button type="button" class="stage-card" data-stage="decisive"><span class="stage-number" aria-hidden="true">13</span><span class="stage-copy"><strong>決戦</strong><span class="stage-target">機動要塞</span></span><span class="stage-art"><img src="assets/ui/stages/decisive_geared_fortress.webp" alt="" width="144" height="96" loading="lazy" decoding="async"></span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 <button type="button" class="stage-card stage-concealed" data-stage="defenseBeginner"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>防衛（初級）</strong><span class="stage-target">兵器生産ラインを3分防衛（テスト）</span></span><span class="stage-art"><img src="assets/objectives/weapon_production_line.webp" alt="兵器生産ライン" loading="lazy" width="144" height="96"></span></button>
+<button type="button" class="stage-card stage-concealed" data-stage="defenseAdvanced"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>防衛（上級）</strong><span class="stage-target">森林の軍司令施設を3分防衛（テスト）</span></span><span class="stage-art"><img src="assets/ui/stages/headquarters.webp" alt="軍司令施設" loading="lazy" width="144" height="96"></span></button>
 <button type="button" class="stage-card stage-concealed" data-stage="defenseTest"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>防衛（中級）</strong><span class="stage-target">大型発電機を3分防衛（テスト）</span></span><span class="stage-art"><img src="assets/indoor/generator.webp" alt="大型発電機" loading="lazy" width="144" height="96"></span></button>
 <button type="button" class="stage-card" data-stage="areaDebug"><span class="stage-number" aria-hidden="true">EX</span><span class="stage-copy"><strong>エリアデバッグ</strong><span class="stage-target">エリアを選んで地形・遮蔽物を確認</span></span><span class="stage-art stage-debug-art" aria-hidden="true">⚙</span><span class="stage-records" hidden><span class="stage-record-metrics"><span><small>最高スコア</small><b class="stage-record-score">—</b></span><span class="stage-record-rank-group"><small>最高ランク</small><span class="stage-record-rank-value"><img alt="" width="42" height="42" decoding="async"><b class="stage-record-rank">—</b></span></span><span><small>成功/出撃回数</small><b class="stage-record-count">0 / 0回</b></span></span><small class="stage-record-note"></small></span></button>
 </div><footer class="sk-bottom stage-bottom"><button type="button" class="sk-toggle" id="stageDebugAll" aria-pressed="false">全ステージを表示</button><button type="button" class="sk-deploy" id="stageDeploy" disabled>ステージを選択してください</button></footer></div></div>
-<section id="defensePlanning" hidden aria-label="防衛設備の準備"><header><div><h2>作戦室 : 防衛ユニットを配置</h2><p id="defensePlanLegend">黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官</p></div><button type="button" id="defensePlanPause" aria-label="一時停止">☰</button></header><div id="defensePlanTools" aria-label="平面図の操作"><button type="button" id="defenseZoomToggle" aria-label="平面図を拡大" aria-expanded="false" title="拡大"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="defense-expand"><path d="M9 9 3 3m0 5V3h5m7 6 6-6m-5 0h5v5M9 15l-6 6m5 0H3v-5m12-1 6 6m0-5v5h-5"/></g><g class="defense-collapse"><path d="m3 3 6 6m-5 0h5V4m12-1-6 6m0-5v5h5M3 21l6-6m0 5v-5H4m17 6-6-6m5 0h-5v5"/></g></svg></button><button type="button" id="defensePan" aria-label="平面図の移動" title="移動" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg></button><button type="button" id="defenseDelete" aria-label="削除 OFF" title="削除 OFF" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span id="defenseRotateHint">ユニット長押しで回転</span></div><div class="defense-plan-body"><canvas id="defensePlanMap" aria-label="建物の平面図。タップで配置、長押し後に指を動かして方向指定、移動モードでドラッグ"></canvas><aside id="defensePlacement" aria-label="防衛設備の配置"><button type="button" id="defensePlace_crate" aria-label="木箱" title="木箱" aria-pressed="false"><img src="assets/cover/crate.webp" alt="" width="38" height="38"><span class="defense-item-name">木箱</span><span id="defenseStock_crate"></span></button><button type="button" id="defensePlace_barrel" aria-label="ドラム缶" title="ドラム缶" aria-pressed="false"><img src="assets/cover/barrel.webp" alt="" width="38" height="38"><span class="defense-item-name">ドラム缶</span><span id="defenseStock_barrel"></span></button><button type="button" id="defensePlace_turret" aria-label="タレット" title="タレット" aria-pressed="false"><canvas id="defenseIcon_turret" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">タレット</span><span id="defenseStock_turret"></span></button><button type="button" id="defensePlace_ally" aria-label="味方兵" title="味方兵" aria-pressed="false"><canvas id="defenseIcon_ally" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">味方兵</span><span id="defenseStock_ally"></span></button><button type="button" id="defensePlace_commander" aria-label="指揮官" title="指揮官" aria-pressed="false"><canvas id="defenseIcon_commander" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">指揮官</span><span id="defenseStock_commander"></span></button></aside></div><footer><p id="defensePlanStatus">配置するものを右から選択。時間制限はありません</p><button type="button" id="defenseReady">準備完了</button></footer></section>
+<section id="defensePlanning" hidden aria-label="防衛設備の準備"><header><div><h2>作戦室 : 防衛ユニットを配置</h2><p id="defensePlanLegend">黄色：発電機 ／ 水色：タレット ／ 緑：味方兵 ／ 橙：指揮官</p></div><button type="button" id="defensePlanPause" aria-label="一時停止">☰</button></header><div id="defensePlanTools" aria-label="平面図の操作"><button type="button" id="defenseZoomToggle" aria-label="平面図を拡大" aria-expanded="false" title="拡大"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g class="defense-expand"><path d="M9 9 3 3m0 5V3h5m7 6 6-6m-5 0h5v5M9 15l-6 6m5 0H3v-5m12-1 6 6m0-5v5h-5"/></g><g class="defense-collapse"><path d="m3 3 6 6m-5 0h5V4m12-1-6 6m0-5v5h5M3 21l6-6m0 5v-5H4m17 6-6-6m5 0h-5v5"/></g></svg></button><button type="button" id="defensePan" aria-label="平面図の移動" title="移動" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg></button><button type="button" id="defenseDelete" aria-label="削除 OFF" title="削除 OFF" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button><span id="defenseRotateHint">ユニット長押しで回転</span></div><div class="defense-plan-body"><canvas id="defensePlanMap" aria-label="建物の平面図。タップで配置、長押し後に指を動かして方向指定、移動モードでドラッグ"></canvas><aside id="defensePlacement" aria-label="防衛設備の配置"><button type="button" id="defensePlace_crate" aria-label="木箱" title="木箱" aria-pressed="false"><img src="assets/cover/crate.webp" alt="" width="38" height="38"><span class="defense-item-name">木箱</span><span id="defenseStock_crate"></span></button><button type="button" id="defensePlace_barrel" aria-label="ドラム缶" title="ドラム缶" aria-pressed="false"><img src="assets/cover/barrel.webp" alt="" width="38" height="38"><span class="defense-item-name">ドラム缶</span><span id="defenseStock_barrel"></span></button><button type="button" id="defensePlace_turret" aria-label="タレット" title="タレット" aria-pressed="false"><canvas id="defenseIcon_turret" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">タレット</span><span id="defenseStock_turret"></span></button><button type="button" id="defensePlace_ally" aria-label="味方兵" title="味方兵" aria-pressed="false"><canvas id="defenseIcon_ally" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">味方兵</span><span id="defenseStock_ally"></span></button><button type="button" id="defensePlace_gatling" hidden aria-label="ガトリング" title="ガトリング" aria-pressed="false"><img src="assets/vehicles/gatling_body.webp" alt="" width="38" height="38"><span class="defense-item-name">ガトリング</span><span id="defenseStock_gatling"></span></button><button type="button" id="defensePlace_commander" aria-label="指揮官" title="指揮官" aria-pressed="false"><canvas id="defenseIcon_commander" width="96" height="96" aria-hidden="true"></canvas><span class="defense-item-name">指揮官</span><span id="defenseStock_commander"></span></button></aside></div><footer><p id="defensePlanStatus">配置するものを右から選択。時間制限はありません</p><button type="button" id="defenseReady">準備完了</button></footer></section>
 <div id="missionHud" role="status"></div>
 
 <script src="js/player-tank-art.js?v=2026.11.22.1924"></script>
@@ -1051,7 +1052,7 @@ const cv=document.getElementById('c'),gm=gameCanvasContext(cv,{alpha:false}),oc=
 const canvasCreationDiagnostics={requested:MOBILE_READBACK_CANVAS,accepted:null};
 try{const attributes=gm.getContextAttributes?.();if(attributes&&typeof attributes.willReadFrequently==='boolean')canvasCreationDiagnostics.accepted=attributes.willReadFrequently;}catch(_){}
 window.tankCanvasDiagnostics=canvasCreationDiagnostics;
-const GAME_VERSION='2027.01.02.1138',FILE_CREATED_AT='2027/01/02 11:38',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
+const GAME_VERSION='2027.01.02.2232',FILE_CREATED_AT='2027/01/02 22:32',DRILL_ACTIVE=5,DRILL_RECHARGE=6,DIG_PREP_DURATION=.5;
 // 表示・保存用のm換算。移動・評価は内部座標のまま扱う。
 const distanceMeters=distance=>Math.round(Math.max(0,distance)/10);
 let audioCtx=null,gameAudioOutput=null;
@@ -1508,6 +1509,7 @@ function coverVisualRect(c){
  return{x:c.x,y:c.y,w:c.w,h:c.h};
 }
 function coverHitRect(c){
+ if(c?.defenseHeadquarters)return{x:c.x+c.w*4/256,y:c.y+c.h*6/221,w:c.w*244/256,h:c.h*207/221};
  // 生産ラインWebPの本体範囲（1024×512中のx=7..1019、y=40..471）。透過余白は衝突させない。
  if(c?.defenseProductionLine&&!c.fr)return{x:c.x+c.w*7/1024,y:c.y+c.h*40/512,w:c.w*1012/1024,h:c.h*431/512};
  return c?.frontAntenna?{x:c.x,y:c.y,w:c.w,h:c.h}:coverVisualRect(c);
@@ -1810,6 +1812,7 @@ function drawDefensePerimeterWall(c){
  g.restore();return true;
 }
 function drawCoverAsset(c){
+ if(c.defenseHeadquarters)return drawDefenseHeadquarters(c);
  if(c.jungleAsset){
   const im=COVER_IMG['jungle_'+c.jungleAsset];
   if(assetOK(im)){
@@ -3238,7 +3241,7 @@ function rollRiverCrossing(ry,{jungle=false,chance=.75,maxWidth=jungle?250:600}=
  return {x:0,y:ry-riverH/2,w:WW,h:riverH,bridge:bridges[bridges.length-1]};
 }
 function reset(rerollSkills=true){
- if(typeof defenseTest!=='undefined'&&stageMode!=='indoor'){defenseTest=false;defenseBeginner=false;}
+ if(typeof defenseTest!=='undefined'&&stageMode!=='indoor'&&stageMode!=='defenseAdvanced'){defenseTest=false;defenseBeginner=false;}
  if(typeof defenseState!=='undefined')defenseState=null;
  jungleStartledBirds.length=0;jungleBirdsUsedTrees.clear();
  if(typeof clearFallenEnemies==='function'){clearFallenEnemies();loadFallenEnemyArtwork();}
@@ -3256,6 +3259,7 @@ function reset(rerollSkills=true){
  if(areaDebugEnabled&&selectedAreaDebug){setupSelectedAreaDebugStage();setupForestBroadleafTrees();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='escapeTest'){setupEscapeTestWorld();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='training'){setupTrainingWorld();return;}
+ if(stageMode==='defenseAdvanced'){setupDefenseAdvancedWorld();if(skill==='hound')spawnHound();setupMission();return;}
  if(stageMode==='indoor'){setupInfiltrationWorld();if(typeof defenseTest!=='undefined'&&defenseTest)setupDefenseWorld();else defenseState=null;if(skill==='hound')spawnHound();setupMission();return;}
  const beginner=stageMode==='beginner'&&!areaDebugEnabled;
  const missileFacility=stageMode==='base'&&!areaDebugEnabled&&currentStageId()==='base';
@@ -4125,7 +4129,7 @@ function calculateScore(s,cleared,front=false){
 }
 function finalizeScore(cleared){
  if(!scoreStats||scoreStats.finalized)return;
- if(typeof defenseTest!=='undefined'&&defenseTest&&stageMode==='indoor'){scoreStats.debugUsed=true;scoreStats.finalized=true;scoreStats.final=calculateScore(scoreStats,cleared,false);return;}
+ if(typeof isDefenseTest==='function'&&isDefenseTest()){scoreStats.debugUsed=true;scoreStats.finalized=true;scoreStats.final=calculateScore(scoreStats,cleared,false);return;}
  if(stageMode==='training'){scoreStats.training=true;scoreStats.finalized=true;scoreStats.final={cleared:!!cleared,total:0,rank:'F'};return;}
  trackEnemyDeaths();if(['indoor','decisive'].includes(scoreStats.stage)&&typeof indoorWorld!=='undefined'&&indoorWorld?.alarm?.active)scoreStats.indoorAlarm=true;scoreStats.finalized=true;
  scoreStats.final=calculateScore(scoreStats,cleared,stageMode==='front'||scoreStats.stage==='decisive');
@@ -4882,7 +4886,7 @@ function damageBridgeByBomb(x,y,r=42){
   water.push({x:br.x,y:holeTop,w:bw,h:holeH,flowDir:riverFlowDir(br),flowSpeed:riverFlowSpeed(br)});
   cannonCoverDebris(br.x+bw/2,(holeTop+holeBottom)/2,'#7a4a25',8);
  }
- if(damaged){bridges=next;shake=Math.max(shake,10);}
+ if(damaged){bridges=next;shake=Math.max(shake,10);if(typeof isDefenseAdvanced==='function'&&isDefenseAdvanced())refreshDefenseAdvancedNavigation();}
  return damaged;
 }
 function bombBlast(x,y,actionId=0,selfHit=false,placed=false){if(placed&&typeof isDecisiveFacility==='function'&&isDecisiveFacility())damageDecisiveComputer(x,y);damageRoadTrucksInRadius(x,y,95);if(typeof gunTowerBlast==='function')gunTowerBlast(x,y,95);scatterSpinifexAt(x,y,95);if(scoreStats&&!scoreStats.finalized)scoreStats.bombBlasts++;if(!actionId)actionId=newCombatAction('bomb');sfx('bombExplosion',{x,y});stunHoundAtBlast(x,y,95);stunPartnerByOwnBlast(x,y);if(stageMode==='escapeTest')stunEscapeVipAtBlast(x,y,95);suspectHumansNear(x,y,500,true);/* 設置爆弾の爆風で相棒は気絶（HPは減らない）。 */if(p&&!p.tank&&!(p.dig>0))beginBlastFlight(p,x,y,95,58,8,0);for(const a of (allies||[]))if(a.alive&&!(a.chute>0))beginBlastFlight(a,x,y,95,42,8,0);damageBridgeByBomb(x,y,42);/* 外側の爆風は炎上、近距離の爆芯は即爆発。 */damageObjectsInRadius(x,y,95,'bombBlast');damageObjectsInRadius(x,y,28,'bombDirect');carve(x,y,28,true,null);fb(x,y,52);burst(x,y,70,'#ff8a3a',420);burst(x,y,25,'#fff3b0',520);shake=18;flash=.7;waves.push({x,y,r:0,max:95,hit:!!selfHit,actionId});return actionId;}
@@ -6887,7 +6891,7 @@ function carve(x,y,r,credit=false,objectDamageSource='impact',preserveNature=fal
   const removedHere=Math.max(0,ow*oh-keptArea);if(removedHere>0&&c.indoorWall)recordIndoorWallGroundMark(c,fragmentGroup);removedArea+=removedHere;if(!c.playerBuilt&&!c.pb)styleRemoved+=removedHere;if(removedHere>0&&objectDamageSource==='cannonBlast')cannonDebris.push({x,y,col:(FRAG_COLORS[c.kd]||[CCol[c.kd]||'#8a7a55'])[0],n:Math.max(2,Math.min(6,Math.round(removedHere/2600)))});
  }
  // 形が変わらない接触では配列を差し替えず、空間グリッドの全再構築を避ける。
- if(coverChanged){if(removedArea>0&&typeof sfx==='function')sfx('coverBreak',{x,y});covers=out;if(typeof indoorWorld!=='undefined'&&indoorWorld&&stageMode==='indoor')indoorRefreshDamagedNavigation(x,y,r);}
+ if(coverChanged){if(removedArea>0&&typeof sfx==='function')sfx('coverBreak',{x,y});covers=out;if(typeof indoorWorld!=='undefined'&&indoorWorld&&(stageMode==='indoor'||typeof isDefenseAdvanced==='function'&&isDefenseAdvanced()))indoorRefreshDamagedNavigation(x,y,r);}
  if(removedArea>0&&objectDamageSource==='cannonBlast')for(const d of cannonDebris)cannonCoverDebris(d.x,d.y,d.col,d.n);
  if(credit&&scoreStats&&!scoreStats.finalized){scoreStats.coverDestroyed+=removedArea;scoreStats.styleDestroyed+=styleRemoved;}
  return removedArea;
@@ -7659,10 +7663,10 @@ function drawFuelPickup(x,y){
  g.beginPath();g.moveTo(-6,-5);g.lineTo(8,8);g.moveTo(8,-5);g.lineTo(-6,8);g.stroke();
  g.restore();
 }
-function drawRadioPickup(x,y,white=false,yellow=false,red=false){
+function drawRadioPickup(x,y,white=false,yellow=false,red=false,blue=false){
  g.save();g.translate(x,y);g.lineJoin='round';g.lineCap='round';g.lineWidth=2;
  g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(1,13,15,5,0,0,Math.PI*2);g.fill();
- g.strokeStyle='#18221b';g.fillStyle=white?'#f4f3e9':yellow?'#d5ae42':red?'#bb463e':'#667860';g.fillRect(-12,-11,24,24);g.strokeRect(-12,-11,24,24);
+ g.strokeStyle='#18221b';g.fillStyle=blue?'#477fa5':white?'#f4f3e9':yellow?'#d5ae42':red?'#bb463e':'#667860';g.fillRect(-12,-11,24,24);g.strokeRect(-12,-11,24,24);
  g.strokeStyle='#202b23';g.lineWidth=3;g.beginPath();g.moveTo(7,-12);g.lineTo(10,-26);g.stroke();
  g.fillStyle='#13261d';g.fillRect(-8,-7,14,7);g.fillStyle='#a9e9b1';g.fillRect(-6,-5,8,2);g.fillStyle='#dbdbad';g.beginPath();g.arc(8,-6,2,0,Math.PI*2);g.fill();
  g.strokeStyle='#29372b';g.lineWidth=1.5;for(let j=0;j<3;j++){g.beginPath();g.moveTo(-8,3+j*3);g.lineTo(3,3+j*3);g.stroke();}
@@ -7733,7 +7737,7 @@ function armoredShape(x,y,body,ang,vehicle=null){
  g.fillStyle='#5a606a';g.fillRect(-1,-30,2,21);g.fillStyle='#333d31';g.beginPath();g.arc(0,0,10,0,Math.PI*2);g.fill();
  g.fillStyle='#73826b';g.beginPath();g.arc(0,0,8,0,Math.PI*2);g.fill();g.strokeStyle='#9baa8e';g.lineWidth=1;g.stroke();g.fillStyle='#29332a';g.fillRect(-3,-3,6,6);g.restore();
 }
-function drawVehicle(v,x,y,body,ang,layer='both'){if(v&&v.kind==='tower'){if(layer==='both')drawGunTower(v,x,y,p?.tank===v?ang:v.aim??ang);}else if(v&&v.t.id==='armored'){if(layer==='both')armoredShape(x,y,body,ang,v);}else if(v&&v.kind==='truck'){if(layer==='both')truckShape(x,y,body,28,false,v);}else if(v&&v.kind==='fighter'){if(layer==='both')fighterShape(x,y,body,36);}else if(v){const trackPhase=layer==='turret'?null:playerTankTrackPhase(v,x,y,body),trackTurn=layer==='turret'?0:tankTrackTurnPhase(v,body);tankShape(x,y,body,ang,v.t,TANK_DRAW,layer,trackPhase,trackTurn);}}
+function drawVehicle(v,x,y,body,ang,layer='both'){if(v?.defenseJeep){if(layer!=='turret'){g.save();g.translate(x,y);g.rotate(body);g.drawImage(infiltrationJeepSprite(),-48,-28.5,96,57);g.restore();}return;}if(v&&v.kind==='tower'){if(layer==='both')drawGunTower(v,x,y,p?.tank===v?ang:v.aim??ang);}else if(v&&v.t.id==='armored'){if(layer==='both')armoredShape(x,y,body,ang,v);}else if(v&&v.kind==='truck'){if(layer==='both')truckShape(x,y,body,28,false,v);}else if(v&&v.kind==='fighter'){if(layer==='both')fighterShape(x,y,body,36);}else if(v){const trackPhase=layer==='turret'?null:playerTankTrackPhase(v,x,y,body),trackTurn=layer==='turret'?0:tankTrackTurnPhase(v,body);tankShape(x,y,body,ang,v.t,TANK_DRAW,layer,trackPhase,trackTurn);}}
 function enemyIsWalking(h){return !!(h.alive&&!(h.stun>0)&&!(h.stunRecover>0)&&!h.houndPinned&&!(h.blastAirT>0)&&Math.hypot(h.x-h.walkStartX,h.y-h.walkStartY)>.02);}
 function soldier(x,y,face,isP,alert,moving,elite=false,commander='',weaponVisible=alert,playerStripe=isP,actor=null){
  if(actor?.alive&&actor.stun>0&&typeof drawStunnedEnemy==='function'){
@@ -8435,7 +8439,7 @@ function drawWorld(near,cx,cy,shakeX,shakeY){
  drawPatrolRoutes(cx,cy);
  for(const it of items)if((p.tank||it.areaDebug)&&!it.got&&drawPointInView(it.x,it.y,cx,cy,100))drawFuelPickup(it.x,it.y);
  if(radio&&!radio.got&&drawPointInView(radio.x,radio.y,cx,cy,100))drawRadioPickup(radio.x,radio.y);
- if(whiteRadio&&!whiteRadio.got&&drawPointInView(whiteRadio.x,whiteRadio.y,cx,cy,100))drawRadioPickup(whiteRadio.x,whiteRadio.y,true);
+ if(whiteRadio&&!whiteRadio.got&&drawPointInView(whiteRadio.x,whiteRadio.y,cx,cy,100))drawRadioPickup(whiteRadio.x,whiteRadio.y,!isDefenseAdvanced(),false,false,isDefenseAdvanced());
  if(redRadio&&!redRadio.got&&drawPointInView(redRadio.x,redRadio.y,cx,cy,100))drawRadioPickup(redRadio.x,redRadio.y,false,false,true);
  if(decisiveBattle)drawDecisiveDesertRadios(cx,cy);
  if(base&&drawBoundsInView(base.x,base.y,base.w,base.h,cx,cy,80))drawBase();
@@ -9142,7 +9146,7 @@ document.getElementById('specVersion').textContent=GAME_VERSION;
 
 
 let stageMode='beginner',frontlineBeginner=false,frontlineOni=false,indoorBeginner=false,indoorLaboratory=false,mission=null;
-const STAGE_NAMES={get escapeTest(){return rescueBeginner?'救出（初級）：要人警護':'救出（中級）：ジャングル';},training:'準備：訓練場',decisive:'決戦：機動要塞',beginner:'破壊（初級）：軍事衛星施設',get base(){return currentStageId()==='baseIntermediate'?'破壊（中級）：軍司令施設':'破壊（上級）：戦略ミサイル基地';},get front(){return typeof isDecisiveStage==='function'&&isDecisiveStage()?'決戦：機動要塞':frontlineBeginner?'制圧（初級）：軍需物資':currentStageId()==='frontIntermediate'?'制圧（中級）：戦術アンテナ':'制圧（上級）：組立式SRBM';},stealth:'潜入',indoorBeginner:'潜入（初級）：重要資料2箇所',get indoor(){return typeof defenseTest!=='undefined'&&defenseTest?(isDefenseBeginner()?'防衛（初級）：兵器生産ライン':'防衛（中級）：大型発電機'):rescueAdvancedTest?'救出（上級）：軍事バンカー':typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（上級）：先端科学研究所':indoorBeginner?'潜入（初級）：重要資料2箇所':'潜入（中級）：重要資料3箇所';}};
+const STAGE_NAMES={defenseAdvanced:'防衛（上級）：軍司令施設',get escapeTest(){return rescueBeginner?'救出（初級）：要人警護':'救出（中級）：ジャングル';},training:'準備：訓練場',decisive:'決戦：機動要塞',beginner:'破壊（初級）：軍事衛星施設',get base(){return currentStageId()==='baseIntermediate'?'破壊（中級）：軍司令施設':'破壊（上級）：戦略ミサイル基地';},get front(){return typeof isDecisiveStage==='function'&&isDecisiveStage()?'決戦：機動要塞':frontlineBeginner?'制圧（初級）：軍需物資':currentStageId()==='frontIntermediate'?'制圧（中級）：戦術アンテナ':'制圧（上級）：組立式SRBM';},stealth:'潜入',indoorBeginner:'潜入（初級）：重要資料2箇所',get indoor(){return typeof defenseTest!=='undefined'&&defenseTest?(isDefenseBeginner()?'防衛（初級）：兵器生産ライン':'防衛（中級）：大型発電機'):rescueAdvancedTest?'救出（上級）：軍事バンカー':typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（上級）：先端科学研究所':indoorBeginner?'潜入（初級）：重要資料2箇所':'潜入（中級）：重要資料3箇所';}};
 document.querySelectorAll('[data-stage]').forEach(b=>b.addEventListener('click',()=>{if(state!=='stage')return;if(setSelectedStage(b.dataset.stage))sfx('skill');}));
 document.getElementById('stageDeploy').addEventListener('click',()=>{deploySelectedStage();});
 document.getElementById('stageDebugAll').addEventListener('click',()=>{if(state!=='stage'||!isDeveloperMode())return;stageDebugAll=!stageDebugAll;renderStageLocks();sfx('skill');});
@@ -9182,7 +9186,7 @@ function syncMissionBriefing(){
    screen.classList.toggle('rescue-briefing',rescue);
    screen.classList.toggle('decisive-briefing',decisive);
    screen.classList.toggle('front-briefing',front);
-   screen.classList.toggle('indoor-briefing',stageMode==='indoor');
+   screen.classList.toggle('indoor-briefing',stageMode==='indoor'||isDefenseAdvanced());
    document.getElementById('missionFrontlineOrder').textContent=(isFrontlineBeginner()?2:3)+'拠点を順番に制圧';
    const imageSrc=rescue?'assets/ui/mission_rescue.webp?v=8856c813037d':isTraining?'assets/characters/battlefield-assistant.webp':decisive?'assets/ui/mission_decisive.webp?v=70cc73fbcc3a':stageMode==='indoor'?'assets/ui/mission_infiltration.webp?v=2026.10.21':front?'assets/ui/mission_frontline.webp?v=2026.10.17':'assets/ui/mission_hero.webp?v=2026.10.14.1653';
    if(image.getAttribute('src')!==imageSrc)image.src=imageSrc;
@@ -9193,12 +9197,12 @@ function syncMissionBriefing(){
    document.getElementById('missionRescueTerrain').hidden=rescueBeginner;
    document.getElementById('missionDecisiveRules').hidden=!decisive;
    document.getElementById('missionFrontlineRules').hidden=!front;
-   document.getElementById('missionIndoorRules').hidden=stageMode!=='indoor';
+   document.getElementById('missionIndoorRules').hidden=stageMode!=='indoor'&&!isDefenseAdvanced();
    document.getElementById('missionIndoorDocuments').textContent=rescueAdvancedTest?'地下2階で要人に接触（鍵と解錠は任意）':'円に入り、重要資料'+(indoorBeginner?2:3)+'か所を回収';
    document.getElementById('missionIndoorExitRule').textContent=rescueAdvancedTest?'1階屋外のEXITで要人と5秒待つ':'回収後は施設外のEXITから脱出';
    document.getElementById('missionBriefingTitle').textContent=STAGE_ORDER.find(q=>q.id===currentStageId())?.name||(isTraining?'訓練開始':decisive?'決戦':stageMode==='indoor'?(typeof isLaboratoryStage==='function'&&isLaboratoryStage()?'潜入（中級）':indoorBeginner?'潜入（初級）':'潜入（上級）'):front?(isFrontlineBeginner()?'制圧（初級）':'制圧（上級）'):stageMode==='beginner'?'破壊（初級）':'破壊（上級）');
    document.getElementById('missionBriefingGoal').textContent=escape?'要人女性を護衛し、最後の草原のEXITへ':isTraining?'アイラと基本的な戦い方を学ぼう':decisive?'最高指揮通信施設に潜入し、脱出後は砂漠の移動要塞を破壊せよ':stageMode==='indoor'?(rescueAdvancedTest?'地下2階の要人を救出し、1階屋外のEXITへ':'重要資料を回収し、敵施設から脱出せよ'):front?(isFrontlineBeginner()?'軍需物資':'戦術アンテナ')+'の'+(isFrontlineBeginner()?2:3)+'拠点を制圧せよ':stageMode==='beginner'?'軍事衛星施設を破壊せよ':currentStageId()==='base'?'戦略ミサイル基地を破壊せよ':'軍司令施設を破壊せよ';
-   if(typeof defenseTest!=='undefined'&&defenseTest){const easy=isDefenseBeginner(),target=easy?'兵器生産ライン':'大型発電機';document.getElementById('missionBriefingTitle').textContent=(easy?'防衛（初級）':'防衛（中級）')+'・テスト';document.getElementById('missionBriefingGoal').textContent='平面図で準備し、'+target+'を3分間守れ';document.getElementById('missionIndoorDocuments').textContent=easy?'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵8人・指揮官2人を配置':'全体平面図で木箱・ドラム缶・タレット5基・味方兵12人・指揮官4人を配置';document.getElementById('missionIndoorExitRule').textContent='「準備完了」で作戦開始、10秒後に'+(easy?'北か南の1入口':'3入口')+'から侵攻。'+target+'破壊、またはプレイヤー死亡で失敗';}
+   if(typeof defenseTest!=='undefined'&&defenseTest){const easy=isDefenseBeginner(),advanced=isDefenseAdvanced(),target=advanced?'軍司令施設':easy?'兵器生産ライン':'大型発電機';document.getElementById('missionBriefingTitle').textContent=(advanced?'防衛（上級）':easy?'防衛（初級）':'防衛（中級）')+'・テスト';document.getElementById('missionBriefingGoal').textContent='平面図で準備し、'+target+'を3分間守れ';document.getElementById('missionIndoorDocuments').textContent=advanced?'森林の平面図で木箱8個・ドラム缶8個・タレット5基・ガトリング1基・味方兵12人・指揮官4人を配置':easy?'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵8人・指揮官2人を配置':'全体平面図で木箱・ドラム缶・タレット5基・味方兵12人・指揮官4人を配置';document.getElementById('missionIndoorExitRule').textContent='「準備完了」で作戦開始、10秒後に'+(advanced?'北と南':easy?'北か南の1入口':'3入口')+'から侵攻。'+target+'破壊、またはプレイヤー死亡で失敗';}
    document.getElementById('missionBegin').textContent=isTraining?'訓練開始':'作戦開始';
    document.getElementById('missionBegin').focus({preventScroll:true});
   }}
@@ -9247,6 +9251,7 @@ function assignHighPerformanceEnemyTanks(){
 }
 function setupMission(){
  assignHighPerformanceEnemyTanks();
+ if(stageMode==='defenseAdvanced'){setupDefenseMission();return;}
  if(stageMode==='escapeTest'){setupEscapeTestMission();return;}
  if(stageMode==='training'){mission=null;return;}
  if(stageMode==='decisive'){mission=null;return;}
@@ -9269,6 +9274,7 @@ function setupMission(){
 }
 function completeMission(){if(state!=='play')return;if(stageMode==='escapeTest'){state='succeeded';shake=0;finalizeScore(true);return;}const frontline=beginFrontlineVictory();if(!frontline)state='win';shake=0;finalizeScore(true);if(!frontline&&state==='win'&&stageMode!=='indoor')sfx('win');}
 function updateMission(dt){
+ if(stageMode==='defenseAdvanced'){updateDefenseMission(dt);return;}
  if(areaDebugEnabled&&decisiveBattle?.phase==='fortressDebug'){updateDecisiveFortress(dt);return;}
  if(stageMode==='escapeTest'){updateEscapeTestMission(dt);return;}
  if(stageMode==='training'){updateTrainingMission(dt);return;}
@@ -9329,7 +9335,7 @@ function updateMission(dt){
 let missionHudNextAt=0,missionHudText="";
 function drawMission(){
  if(typeof syncDefensePlacement==='function')syncDefensePlacement();
- if(typeof defenseTest!=='undefined'&&defenseTest&&stageMode==='indoor'){drawDefenseMission();return;}
+ if(typeof isDefenseTest==='function'&&isDefenseTest()){drawDefenseMission();return;}
  if(stageMode==='escapeTest'){drawEscapeTestMission();return;}
  if(typeof syncTrainingHud==='function')syncTrainingHud();
  if(stageMode==='training'){const hud=document.getElementById('missionHud');if(hud.style.display!=='none')hud.style.display='none';return;}
@@ -9460,7 +9466,7 @@ function reportGameError(error){
 }
 </script>
 <script src="js/road-trucks.js?v=2026.12.01.2353"></script>
-<script src="js/stage-progress.js?v=2026.12.28.1036"></script>
+<script src="js/stage-progress.js?v=2027.01.02.2232"></script>
 <script src="js/decisive.js?v=2026.12.05.0805"></script>
 <script src="js/frontline.js?v=2026.12.15.2129"></script>
 <script src="js/award-icons.js?v=2026.10.31.0807"></script>
@@ -9474,7 +9480,7 @@ function reportGameError(error){
 <script src="js/fallen-enemies.js?v=2026.11.26.1500"></script>
 <script src="js/enemy-dogs.js?v=2026.10.28.0713"></script>
 <script src="js/training.js?v=2026.12.15.2129"></script>
-<script src="js/gun-tower.js?v=2026.12.06.1156"></script>
+<script src="js/gun-tower.js?v=2027.01.02.2232"></script>
 <script src="js/partner.js?v=2026.11.26.2242"></script>
 <script src="js/maze-walls.js?v=2026.10.14.1653"></script>
 <script src="js/jungle-hit-masks.js?v=2026.11.08.1710"></script>
@@ -9484,9 +9490,10 @@ function reportGameError(error){
 <script src="js/canyon.js?v=2026.11.22.1924"></script>
 <script src="js/vegetation.js?v=2026.11.21.1237"></script>
 <script src="js/laboratory.js?v=2026.11.19.0817"></script>
-<script src="js/infiltration-world.js?v=2027.01.01.1110"></script>
+<script src="js/infiltration-world.js?v=2027.01.02.2232"></script>
 <script src="js/infiltration-render.js?v=2026.12.29.1805"></script>
-<script src="js/defense-test.js?v=2027.01.02.1138"></script>
+<script src="js/defense-test.js?v=2027.01.02.2232"></script>
+<script src="js/defense-advanced.js?v=2027.01.02.2232"></script>
 <script src="js/input-diagnostics.js?v=2026.10.28.0713"></script>
 <script>
 (function(){

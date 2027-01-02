@@ -1768,6 +1768,7 @@ function indoorMakeGuardGrid(raw,off){
 }
 // 破壊があった階だけ更新。毎フレームのレイアウト再生成は行わない。
 function indoorRefreshDamagedNavigation(x,y,r){
+ if(typeof isDefenseAdvanced==='function'&&isDefenseAdvanced()){refreshDefenseAdvancedNavigation();return;}
  if(!indoorWorld)return;
  for(const floor of indoorWorld.floors){
   const f=floor.footprint;if(x+r<f.x||x-r>f.x+f.w||y+r<f.y||y-r>f.y+f.h)continue;
@@ -2252,6 +2253,7 @@ function indoorGuardSeesPlayer(h,sample=null){
 }
 
 function indoorMoveGuardTo(h,goal,dt,sp,moveState=null){
+ if(typeof isDefenseAdvanced==='function'&&isDefenseAdvanced())return moveDefenseAdvancedActor(h,goal,dt,sp,moveState);
  const nav=indoorWorld?.floors[h.indoorFloor-1]?.navigation,a=moveState||h.indoorAlert;
  if(!nav||!goal||!a)return false;
  const from=indoorGuardCell(nav,h),to=indoorGuardCell(nav,goal);

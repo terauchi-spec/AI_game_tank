@@ -13,7 +13,7 @@ function releaseGunTower(v){
  v.gunner=null;v.reboardT=10;v.scanTarget=null;v.lostTargetT=0;v.spinActive=false;v.spinTime=0;v.enemyMinBurstT=0;v.enemyBurstActive=false;v.enemyLostBurstT=0;v.enemySightLost=false;
 }
 function boardEnemyGunTower(v,h){
- if(!gunTowerAvailable(v)||v.v<=0||!h.alive||h.elite||h.commander==='white'||h.stun>0||h.stunRecover>0||h.blastAirT>0||h.dog||h.houndPinned)return false;
+ if(v.defenseGatling||!gunTowerAvailable(v)||v.v<=0||!h.alive||h.elite||h.commander==='white'||h.stun>0||h.stunRecover>0||h.blastAirT>0||h.dog||h.houndPinned)return false;
  h.gunTower=v;v.gunner=h;v.scanCenter=v.aim??v.body??0;v.scanOffset=0;v.scanDirection=1;v.lostTargetT=0;h.face=v.aim=v.scanCenter;h.x=v.x-Math.cos(h.face)*GUN_TOWER_TYPE.seatOffset;h.y=v.y-Math.sin(h.face)*GUN_TOWER_TYPE.seatOffset;h.walking=false;h.frontMarch=false;h.chatT=0;h.chatMate=null;return true;
 }
 function findFrontlineGunTowerSpot(index,clear){
@@ -141,7 +141,7 @@ function updateGunTowers(dt){
  for(const v of cars||[])if(v.kind==='tower'){
   updateGunTowerBurst(v,dt);v.f=0;v.reboardT=Math.max(0,(v.reboardT||0)-dt);gunTowerAvailable(v);
   if(!v.defenseFriendly&&!v.gunner&&p?.tank!==v&&partner?.vehicle!==v)updateGunTowerSpin(v,dt,false);
-  if(!v.defenseFriendly&&!v.gunner&&v.v>0&&v.reboardT<=0){
+  if(!v.defenseFriendly&&!v.defenseGatling&&!v.gunner&&v.v>0&&v.reboardT<=0){
    v.reboardT=.5;
    const h=(humans||[]).find(h=>h.alive&&!h.gunTower&&!h.elite&&!h.dog&&!h.commander&&!(h.stun>0)&&!(h.stunRecover>0)&&!(h.blastAirT>0)&&!h.houndPinned&&D(h,v)<90&&los(h,v));
    if(h)boardEnemyGunTower(v,h);
