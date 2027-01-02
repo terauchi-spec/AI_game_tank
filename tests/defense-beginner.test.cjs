@@ -27,7 +27,7 @@ test('beginner defends the production-line sprite independently of capture begin
  assert.equal(h.run('q.defenseProductionLine'),true);assert.equal(h.run('smokeDraws'),0);assert.equal(h.run('defenseSmokeSprite'),null);
  h.run("defenseState.phase='prepare';syncDefensePlacement()");assert.equal(h.nodes.get('defensePlace_turret').hidden,false);
  assert.equal(h.run('defenseState.stock.turret'),1);
- assert.equal(h.run('defenseState.stock.ally'),8);assert.equal(h.run('defenseState.stock.commander'),4);
+ assert.equal(h.run('defenseState.stock.ally'),8);assert.equal(h.run('defenseState.stock.commander'),2);
 });
 test('one triple-width random north or south entrance stays open, connected to all rooms and separate from windows across layouts',()=>{
  for(const seed of Array.from({length:80},(_,i)=>i+1)){
@@ -122,7 +122,7 @@ test('all eight regular defense soldiers can be placed and restored independentl
  for(let i=0;i<8;i++)assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+60;y<fp.y+fp.h-60;y+=45)for(let x=fp.x+45;x<fp.x+fp.w-45;x+=45)if(defensePlace('ally',x,y))return true;return false;})()`),true);
  assert.equal(h.run('defenseState.stock.ally'),0);assert.equal(h.run('allies.length'),8);
  assert.equal(h.run('allies.every((a,i)=>a.slot===i)'),true);assert.equal(h.run("defensePlace('ally',p.x,p.y)"),false);
- assert.equal(h.run('defenseState.stock.commander'),4);
+ assert.equal(h.run('defenseState.stock.commander'),2);
  assert.equal(h.run("defensePlacementValid('ally',defenseState.gates[0].x+110,defenseState.gates[0].y-defenseState.gates[0].side*40)"),false);
  h.run('defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(allies[0]))');
  assert.equal(h.run('defenseState.stock.ally'),1);
@@ -187,7 +187,7 @@ test('both entrance directions occur and indoor furniture retains standard world
 
 test('beginner briefing shows the current stocks and the north-or-south entrance',()=>{
  const h=start();h.run("state='briefing';syncMissionBriefing()");
- assert.equal(h.nodes.get('missionIndoorDocuments').textContent,'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵8人・指揮官4人を配置');
+ assert.equal(h.nodes.get('missionIndoorDocuments').textContent,'全体平面図で木箱4個・ドラム缶4個・タレット1基・味方兵8人・指揮官2人を配置');
  assert.match(h.nodes.get('missionIndoorExitRule').textContent,/北か南の1入口/);
 });
 
@@ -255,4 +255,40 @@ test('production-line collision follows visible artwork rather than transparent 
  h.run('p.x=cx;p.y=rc.y-10;for(let i=0;i<15;i++)mv(p,0,2,1)');assert.ok(h.run('p.y<=rc.y-1'));
  h.run('const grid=indoorWorld.floors[0].navigation.grid');assert.equal(h.run('grid.solid[indoorGridPoint(grid,{x:cx,y:cy})]'),1);
  h.run('defenseBeginner=false;reset(false);const normal=defenseState.generator');assert.equal(h.run('JSON.stringify(coverHitRect(normal))'),h.run('JSON.stringify({x:normal.x,y:normal.y,w:normal.w,h:normal.h})'));
+});
+
+test('beginner has two commanders with independent stock and deletion restores it',()=>{
+ const h=start();h.run('syncDefensePlacement()');assert.equal(h.nodes.get('defenseStock_commander').textContent,2);
+ for(let i=0;i<2;i++)assert.equal(h.run(`(()=>{const fp=indoorWorld.floors[0].footprint;for(let y=fp.y+60;y<fp.y+fp.h-60;y+=45)for(let x=fp.x+45;x<fp.x+fp.w-45;x+=45)if(defensePlace('commander',x,y))return true;return false;})()`),true);
+ assert.equal(h.run('defenseState.stock.commander'),0);assert.equal(h.run('allies.filter(a=>a.frontCommander).length'),2);assert.equal(h.run('defenseState.stock.ally'),8);
+ assert.equal(h.run("defensePlace('commander',p.x,p.y)"),false);
+ h.run('defenseState.deleteMode=true;defenseRemovePlacement(defensePlanHit(allies[0]))');assert.equal(h.run('defenseState.stock.commander'),1);
+ h.run('defenseBeginner=false;reset(false)');assert.equal(h.run('defenseState.stock.commander'),4);
+});
+test('beginner arrivals sample the full horizontal width on either entrance side and reach the entrance',()=>{
+ const sides=new Set();
+ for(const seed of [7,17,42,87,120]){
+  const h=start(seed);sides.add(h.run('defenseState.gates[0].side'));
+  h.run("beginDefenseInvasion();defenseState.phase='defend';const samples=[];for(let i=0;i<100;i++){humans=[];defenseSpawnWave();samples.push(...humans.map(h=>h.x));}humans=[];defenseSpawnWave();const arrivals=[...humans],gate=defenseState.gates[0],bounds=defenseState.outdoorBounds;arrivals.sort((a,b)=>a.x-b.x);arrivals[0].x=24;arrivals[1].x=WW-24");
+  assert.equal(h.run('arrivals.length'),2);assert.equal(h.run('samples.every(x=>x>=24&&x<=WW-24)'),true);assert.ok(h.run('Math.min(...samples)<24+(WW-48)*.05&&Math.max(...samples)>WW-24-(WW-48)*.05'));
+  assert.equal(h.run('arrivals.every(h=>h.y===(gate.side<0?bounds.top+12:bounds.bottom-12)&&h.defenseGate===gate)'),true);
+  h.run('for(let i=0;i<700;i++)for(const h of arrivals)if(h.defenseEntering)updateDefenseRaider(h,.05)');
+  assert.equal(h.run('arrivals.every(h=>!h.defenseEntering)'),true,'edge arrivals seed '+seed);
+ }
+ assert.deepEqual([...sides].sort(),[-1,1]);
+});
+test('beginner entrance highlight spans its full opening at both zoom levels and entrance sides',()=>{
+ const sides=new Set();
+ for(const seed of [7,17,42,87,120]){
+  const h=start(seed);sides.add(h.run('defenseState.gates[0].side'));
+  h.run('const originalMarker=drawDefensePlanEntrance;let markers=[];drawDefensePlanEntrance=(c,...args)=>{markers.push(args);originalMarker(c,...args)}');
+  for(const zoom of [1,2]){
+   h.c.zoom=zoom;h.run('markers=[];defenseState.planZoom=zoom;defenseState.planPanX=25;defenseState.planPanY=-15;defenseState.planDirty=true;drawDefensePlan();var gate=defenseState.gates[0],t=defenseState.planTransform');
+   assert.equal(h.run('markers.length'),1);assert.equal(h.run('markers[0][3]'),h.run('gate.w*t.scale'));
+   assert.equal(h.run('markers[0][0]-markers[0][3]/2'),h.run('t.ox+gate.x*t.scale-gate.w*t.scale/2'));
+   assert.equal(h.run('markers[0][1]'),h.run('t.oy+gate.y*t.scale'));assert.equal(h.run('markers[0][2]'),h.run('gate.side'));
+  }
+ }
+ assert.deepEqual([...sides].sort(),[-1,1]);
+ const h=start(7,false);h.run('let rects=[];drawDefensePlanEntrance({save(){},restore(){},fillRect(...a){rects.push(a)},beginPath(){},moveTo(){},lineTo(){},stroke(){}},100,100,-1)');assert.equal(h.run('rects[0][2]'),14);
 });

@@ -192,7 +192,7 @@ function setupDefenseWorld(){
 
  defenseCancelPlanGesture();
  defenseState={beginner,...(beginner?{entranceSpace,entranceRoom}:{}),targetName:beginner?'兵器生産ライン':'大型発電機',outdoorBounds,smokeTime:0,phase:'prepare',planDirty:true,planZoom:1,planPanX:0,planPanY:0,deleteMode:false,remaining:DEFENSE_SECONDS,hp:DEFENSE_GENERATOR_HP,maxHp:DEFENSE_GENERATOR_HP,
-  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:beginner?4:8,barrel:beginner?4:8,turret:beginner?1:5,ally:beginner?8:12,commander:4}};
+  spawnCount:0,generator,generatorRoom:room,originalGeneratorSize:{w:originalWidth,h:originalHeight},gates,spawnT:0,waves:0,selection:null,facing:-Math.PI/2,stock:{crate:beginner?4:8,barrel:beginner?4:8,turret:beginner?1:5,ally:beginner?8:12,commander:beginner?2:4}};
  setupDefenseApproaches(f,room);
  setupDefenseOutdoorTrees(f,outdoorBounds,gates);
  rebuildSpatialGrid();indoorRefreshDamagedNavigation(fp.x+fp.w/2,fp.y+fp.h/2,Math.max(fp.w,fp.h));
@@ -264,18 +264,24 @@ function defenseSpawnWave(){
  // Hard cap limits path searches and rendering on phones; blocked gates defer arrivals.
  const cap=24*defenseWaveScale(),live=humans.filter(h=>h.alive);if(live.length>=cap)return;
  // Preserve beginner's two arrivals per wave while using the single entrance.
- const arrivals=d.beginner?2:d.gates.length;
+ const arrivals=d.beginner?2:d.gates.length,wave=[];
  for(let lane=0;lane<arrivals;lane++){
   const gate=d.gates[lane%d.gates.length];
   if(humans.filter(h=>h.alive).length>=cap)break;
-  const bounds=d.outdoorBounds,entryOffset=d.beginner?(lane?1:-1)*gate.w/3:0;
-  const spot={x:Math.max(24,Math.min(WW-24,gate.x+entryOffset+(R()-.5)*(d.beginner?100:240))),y:gate.side<0?bounds.top+12:bounds.bottom-12};
-  if(hitsC(spot.x,spot.y,9)||humans.some(h=>h.alive&&D(h,spot)<28))continue;
+  const bounds=d.outdoorBounds,entryOffset=0;let spot=null;
+  for(let attempt=0;attempt<(d.beginner?8:1);attempt++){
+   const candidate={x:d.beginner?24+R()*(WW-48):Math.max(24,Math.min(WW-24,gate.x+(R()-.5)*240)),y:gate.side<0?bounds.top+12:bounds.bottom-12};
+   if(!hitsC(candidate.x,candidate.y,9)&&!humans.some(h=>h.alive&&D(h,candidate)<28)){spot=candidate;break;}
+  }
+  if(!spot)continue;
   const sequence=++d.spawnCount,elapsed=DEFENSE_SECONDS-d.remaining,shield=!d.beginner&&sequence%(elapsed>=60?3:5)===0,commander=defenseCommanderSpawn(elapsed,shield),elite=elapsed>=60&&!shield&&!commander&&sequence%4===0;
   humans.push({...spot,defenseShield:shield,defenseRoute:sequence%d.approaches.length,defenseRouteDone:false,alive:true,elite,commander:commander?'blue':null,st:0,sus:0,lost:0,cd:1,burstLeft:0,face:-gate.side*Math.PI/2,
    path:[],wi:0,dir:1,loop:false,stk:0,target:null,indoorFloor:1,defenseRaider:true,defenseGate:gate,...(d.beginner?{defenseGateOffset:entryOffset}:{}),defenseEntering:true,
    defenseApproach:{x:gate.x,y:gate.y+gate.side*55},defenseMove:{},defenseMode:'制圧',bu:true,chatCooldown:99999});
+  if(d.beginner)wave.push(humans[humans.length-1]);
  }
+ // Preserve left-to-right order so arrivals never cross or queue behind the same entry lane.
+ if(d.beginner)wave.sort((a,b)=>a.x-b.x).forEach((h,i)=>h.defenseGateOffset=(i?1:-1)*h.defenseGate.w/3);
  indoorWorld.floors[0].guards=humans;d.waves++;
 }
 // Visual interpolation leaves targeting, shot timing and accuracy unchanged.
@@ -370,6 +376,9 @@ function defenseMoveRaiderTo(h,goal,dt,speed,visible=null){
   // First get clear of the wall, then align with the opening, then cross it.
   dest=Math.abs(h.x-gateX)>8?{x:h.x,y:outerY}:{x:gateX,y:gate.y-gate.side*64};
   if(Math.abs(h.x-gateX)>8&&Math.abs(h.y-outerY)<3)dest={x:gateX,y:outerY};
+  // Full-width beginner arrivals align along the clear outer strip before passing the trees.
+  const d=defenseState,spawnY=gate.side<0?d.outdoorBounds.top+12:d.outdoorBounds.bottom-12;
+  if(d.beginner&&h.defenseEntering&&Math.abs(h.y-spawnY)<28&&Math.abs(h.x-gateX)>8)dest={x:gateX,y:spawnY};
  }
  const distance=D(h,dest);if(distance<.01)return false;
  const angle=Math.atan2(dest.y-h.y,dest.x-h.x),step=Math.min(distance,speed*dt);
@@ -489,12 +498,12 @@ function drawDefensePlan(){
  marker(p.x,p.y,'#fff5d2',10);c.restore();
  c.textAlign='center';c.textBaseline='middle';c.font='bold 12px system-ui';c.fillStyle='#18251b';
  c.font='bold 11px system-ui';
- for(const gate of d.gates)drawDefensePlanEntrance(c,ox+gate.x*scale,oy+gate.y*scale,gate.side);
+ for(const gate of d.gates)drawDefensePlanEntrance(c,ox+gate.x*scale,oy+gate.y*scale,gate.side,d.beginner?gate.w*scale:14);
 }
 // Screen-space markers keep a readable size at either planning zoom level.
-function drawDefensePlanEntrance(c,x,y,side){
+function drawDefensePlanEntrance(c,x,y,side,width=14){
  c.save();c.fillStyle=c.strokeStyle='#ffaf87';c.lineWidth=2;c.lineCap='round';c.lineJoin='round';
- c.fillRect(x-7,y-3,14,6);
+ c.fillRect(x-width/2,y-3,width,6);
  const tip=y-side*14;
  c.beginPath();c.moveTo(x,y+side*18);c.lineTo(x,tip);
  c.moveTo(x-5,tip+side*6);c.lineTo(x,tip);c.lineTo(x+5,tip+side*6);c.stroke();c.restore();
