@@ -85,7 +85,28 @@ test('placed gatling can be boarded with A and fires the existing 500-round weap
 
 test('bridge destruction and tree destruction refresh the outdoor navigation grid',()=>{
  const h=start();h.run('const grid=indoorWorld.floors[0].navigation.grid,br=bridges[0],bx=br.x+br.w/2,by=br.y+br.h/2,bridgeCell=indoorGridPoint(grid,{x:bx,y:by})');
- assert.equal(h.run('grid.solid[bridgeCell]'),0);h.run('damageBridgeByBomb(bx,by,42)');assert.equal(h.run('grid.solid[bridgeCell]'),1);
+ h.run('const raiderGrid=indoorWorld.floors[0].navigation.raiderNavigation.grid');assert.equal(h.run('grid.solid[bridgeCell]'),0);h.run('damageBridgeByBomb(bx,by,42)');assert.equal(h.run('grid.solid[bridgeCell]'),1);assert.equal(h.run('raiderGrid===indoorWorld.floors[0].navigation.raiderNavigation.grid'),true);assert.equal(h.run('raiderGrid.solid[bridgeCell]'),0);
  h.run('const tree=covers.find(c=>c.kd===6&&!c.jungleAsset&&!water.some(w=>ov2(c,w,70))),tx=tree.x+tree.w/2,ty=tree.y+tree.h/2,treeCell=indoorGridPoint(grid,{x:tx,y:ty})');
- assert.equal(h.run('grid.solid[treeCell]'),1);h.run('carve(tx,ty,tree.w*2,true)');assert.equal(h.run('grid.solid[treeCell]'),0);
+ assert.equal(h.run('grid.solid[treeCell]'),1);assert.equal(h.run('raiderGrid.solid[treeCell]'),1);h.run('carve(tx,ty,tree.w*2,true)');assert.equal(h.run('grid.solid[treeCell]'),0);assert.equal(h.run('raiderGrid.solid[treeCell]'),0);
+});
+
+test('advanced hides world health bars while preserving the corner HUD and indoor bars',()=>{
+ for(const mode of ['advanced','beginner','intermediate']){
+  const h=start();if(mode!=='advanced')h.run(`defenseTest=true;defenseBeginner=${mode==='beginner'};stageMode='indoor';reset(false)`);
+  h.run("defenseState.phase='defend';let rects=[],hudCalls=0;const oldHud=drawDefenseStatusHud;drawDefenseStatusHud=(...args)=>{hudCalls++;oldHud(...args)};g.fillRect=(x,y,w,h)=>rects.push({x,y,w,h,color:g.fillStyle});const defender={x:p.x,y:p.y,defenseHp:3,defensePlaced:true};drawDefenseAllyHealth(defender);drawDefenseMission()");
+  assert.equal(h.run("rects.some(r=>r.color==='#a6de87'&&r.w===6&&r.h===4)"),mode!=='advanced');
+  assert.equal(h.run("rects.some(r=>r.color==='#9ed16c'&&r.w===112&&r.h===5)"),mode!=='advanced');
+  assert.equal(h.run('hudCalls'),1);assert.equal(h.run('defenseState.hp'),100);assert.equal(h.run('defenseAllySurvives(defender)'),true);assert.equal(h.run('defender.defenseHp'),2);
+ }
+});
+test('advanced enemy infantry wade in both directions without a bridge while allies retain dry routes',()=>{
+ for(const seed of [1,7,13,42,87,120])for(const side of [-1,1]){
+  const h=start(seed);h.c.side=side;
+  h.run(`const br=bridges[0],ry=br.y+br.h/2,rh=br.h;bridges=[];water=[{x:0,y:ry-rh/2,w:WW,h:rh,flowDir:1,flowSpeed:12}];refreshDefenseAdvancedNavigation();
+   const nav=indoorWorld.floors[0].navigation,riverCell=indoorGridPoint(nav.grid,{x:WW/2,y:ry}),raider={x:WW/2,y:ry-side*(rh/2+70),alive:true,defenseRaider:true},goal={x:WW/2,y:ry+side*(rh/2+90)};
+   humans=[raider];let enteredWater=false;for(let i=0;i<1200&&side*(raider.y-goal.y)<-12;i++){moveDefenseAdvancedActor(raider,goal,.05,72);if(inWaterAt(raider.x,raider.y,0))enteredWater=true;}`);
+  assert.equal(h.run('nav.grid.solid[riverCell]'),1);assert.equal(h.run('nav.raiderNavigation.grid.solid[riverCell]'),0);
+  assert.equal(h.run('enteredWater'),true,'entered water '+seed+' '+side);
+  assert.equal(h.run('side*(raider.y-ry)>rh/2'),true,'crossed without bridge '+seed+' '+side);
+ }
 });

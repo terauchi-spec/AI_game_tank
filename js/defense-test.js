@@ -651,7 +651,7 @@ function drawDefenseMission(){
  if(!isDefenseTest()||defenseState.phase==='prepare'||!['play','paused','defenseEnding'].includes(state))return;
  const d=defenseState;g.save();g.setTransform(1,0,0,1,0,0);g.textAlign='center';
  const q=d.generator,x=q.x+q.w/2-camX,y=q.y-cam-18;
- g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);
+ if(!d.advanced){g.fillStyle='#17241c';g.fillRect(x-58,y,116,9);g.fillStyle=d.hp<30?'#ef645b':'#9ed16c';g.fillRect(x-56,y+2,112*d.hp/d.maxHp,5);}
  // Exhaust overlays the generator's world health bar; the corner HUD stays above it.
  g.save();g.translate(-camX,-cam);drawDefenseGeneratorSmoke(camX,cam);g.restore();
  drawDefenseStatusHud(d);
@@ -833,8 +833,8 @@ function defenseAllySurvives(a){
 }
 function drawDefenseAllyHealth(a){
  if(!isDefenseTest())return;
- g.fillStyle='#182b22';g.fillRect(a.x-camX-12,a.y-cam-25,24,6);
- g.fillStyle='#a6de87';for(let i=0;i<(a.defenseHp??3);i++)g.fillRect(a.x-camX-11+i*8,a.y-cam-24,6,4);
+ if(!defenseState.advanced){g.fillStyle='#182b22';g.fillRect(a.x-camX-12,a.y-cam-25,24,6);
+ g.fillStyle='#a6de87';for(let i=0;i<(a.defenseHp??3);i++)g.fillRect(a.x-camX-11+i*8,a.y-cam-24,6,4);}
  if(a.defensePlaced&&a.defenseMode==='発見'&&a.defenseEnemy?.alive&&!(a.stun>0||a.stunRecover>0||a.blastAirT>0)){lab('!',a.x,a.y-30,'bold 18px system-ui','#8ddfff');
   if(a.frontCommander&&a.frontAimT>0&&a.shotCd<=0&&!(a.whistleT>0)){g.save();g.fillStyle='rgba(0,0,0,.58)';g.fillRect(a.x-camX-22,a.y-cam+24,44,5);g.fillStyle='#8ddfff';g.fillRect(a.x-camX-22,a.y-cam+24,44*Math.min(1,a.frontAimT/.5),5);g.restore();}
  }

@@ -54,13 +54,20 @@ function setupDefenseAdvancedWorld(){
 }
 function refreshDefenseAdvancedNavigation(){
  if(!isDefenseAdvanced()||!indoorWorld?.outdoorDefense)return;
- const floor=indoorWorld.floors[0],grid=floor.navigation.grid;grid.solid.fill(0);grid.seen.fill(0);grid.epoch=0;
+ const floor=indoorWorld.floors[0],nav=floor.navigation,grid=nav.grid;grid.solid.fill(0);grid.seen.fill(0);grid.epoch=0;
+ // Enemy infantry can ford anywhere; allies and placement keep the existing dry-land grid.
+ const raider=nav.raiderNavigation??={grid:{...grid,solid:new Uint8Array(grid.solid.length),parents:new Int32Array(grid.solid.length),seen:new Uint16Array(grid.solid.length),queue:new Int32Array(grid.solid.length),epoch:0}};
  const rects=[...covers.filter(c=>!c.noHit&&!c.noMovementCollision).map(coverHitRect),...objects.map(objectHitRect),...water];
- for(const rect of rects){if(!rect)continue;
+ for(let i=0;i<rects.length;i++){
+  // Copy obstacle occupancy before water is added to the dry-land grid.
+  if(i===rects.length-water.length)raider.grid.solid.set(grid.solid);
+  const rect=rects[i];if(!rect)continue;
   const x0=Math.max(0,Math.ceil((rect.x-11)/grid.step-.5)),x1=Math.min(grid.cols-1,Math.floor((rect.x+rect.w+11)/grid.step-.5));
   const y0=Math.max(0,Math.ceil((rect.y-11)/grid.step-.5)),y1=Math.min(grid.rows-1,Math.floor((rect.y+rect.h+11)/grid.step-.5));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid.solid[y*grid.cols+x]=1;
  }
+ if(!water.length)raider.grid.solid.set(grid.solid);
+ raider.grid.seen.fill(0);raider.grid.epoch=0;
  floor.navigation.centers=[];
  for(let id=0;id<grid.solid.length;id++)if(!grid.solid[id]&&id%grid.cols>0&&id%grid.cols<grid.cols-1&&Math.floor(id/grid.cols)<grid.rows-1){
   floor.navigation.centers.push({x:(id%grid.cols+.5)*grid.step,y:(Math.floor(id/grid.cols)+.5)*grid.step});
@@ -69,7 +76,7 @@ function refreshDefenseAdvancedNavigation(){
 }
 function moveDefenseAdvancedActor(actor,goal,dt,speed,moveState=null){
  if(!goal)return false;
- const a=moveState||(actor.defenseMove??={}),nav=indoorWorld.floors[0].navigation;
+ const a=moveState||(actor.defenseMove??={}),floorNav=indoorWorld.floors[0].navigation,nav=actor.defenseRaider?floorNav.raiderNavigation:floorNav;
  a.routeT=Math.max(0,(a.routeT||0)-dt);
  if(!a.routePath?.length||a.routeT<=0||!a.routeGoal||D(a.routeGoal,goal)>50){
   a.routeGoal={x:goal.x,y:goal.y};a.routePath=indoorGridDetour(nav,actor,goal,nav.grid.solid.length);a.routeT=2;
