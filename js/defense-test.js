@@ -257,7 +257,7 @@ function defensePlace(kind,x,y,facing=defenseState?.facing){
  else objects.push({...rect,kind,mgHits:0,indoorExplosive:true,defensePlaced:true});
  d.planNotice=null;d.stock[kind]--;if(d.stock[kind]===0)d.selection=null;d.planDirty=true;rebuildSpatialGrid();indoorRefreshDamagedNavigation(x,y,radius+20);burst(x,y,8,'#c6c9c5',75);sfx('build');say('配置しました。続けて配置するか、準備完了を押してください');syncDefensePlacement();return true;
 }
-function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.6:1);}
+function defenseWaveInterval(){return 6/defenseWaveScale()*(defenseState.beginner?1.7:1);}
 function defenseWaveScale(){const elapsed=DEFENSE_SECONDS-defenseState.remaining;return elapsed>=120?2:elapsed>=60?1.5:1;}
 function defenseSpawnWave(){
  const d=defenseState;if(d.phase!=='defend')return;
